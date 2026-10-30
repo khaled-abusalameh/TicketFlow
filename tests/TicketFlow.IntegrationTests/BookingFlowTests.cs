@@ -80,12 +80,16 @@ public sealed class BookingFlowTests(SqlServerFixture fixture)
         Assert.Null(inventory.SoldOrderId);
     }
 
-    [Fact]
-    public async Task Hundreds_of_parallel_reservations_have_exactly_one_winner_and_no_orphan_orders()
+    [Theory]
+    [InlineData(ReservationMode.Pessimistic)]
+    [InlineData(ReservationMode.Optimistic)]
+    [InlineData(ReservationMode.RedisTtl)]
+    public async Task Hundreds_of_parallel_reservations_have_exactly_one_winner_and_no_orphan_orders(ReservationMode mode)
     {
         var (show, seat) = await SeedAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        var contenders = Enumerable.Range(0, 256).Select(_ => Store.HoldAsync(
+        var store = new SqlBookingStore(new ContextFactory(fixture), clock, mode, new RedisSeatLeases(fixture.Redis));
+        var contenders = Enumerable.Range(0, 256).Select(_ => store.HoldAsync(
             new HoldCommand(show.Id, seat.Id, CustomerId.New(), Guid.NewGuid()), timeout.Token));
         var results = await Task.WhenAll(contenders);
         var winner = Assert.Single(results, result => result.IsSuccess);
@@ -93,6 +97,31 @@ public sealed class BookingFlowTests(SqlServerFixture fixture)
         Assert.Equal(1, await db.Orders.CountAsync(x => x.SeatId == seat.Id, timeout.Token));
         Assert.Equal(1, await db.Holds.CountAsync(x => x.SeatId == seat.Id, timeout.Token));
         Assert.Equal(new HoldId(winner.Value.HoldId), (await db.Seats.SingleAsync(x => x.Id == seat.Id, timeout.Token)).ActiveHoldId);
+    }
+
+    [Fact]
+    public async Task A_stale_redis_owner_cannot_release_a_new_owners_hold()
+    {
+        var leases = new RedisSeatLeases(fixture.Redis);
+        var seat = SeatId.New();
+        var first = HoldId.New();
+        var next = HoldId.New();
+        Assert.True(await leases.AcquireAsync(seat, first, Hold.Duration, CancellationToken.None));
+        await leases.ReleaseAsync(seat, first, CancellationToken.None);
+        Assert.True(await leases.AcquireAsync(seat, next, Hold.Duration, CancellationToken.None));
+        await leases.ReleaseAsync(seat, first, CancellationToken.None);
+        Assert.False(await leases.AcquireAsync(seat, HoldId.New(), Hold.Duration, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Redis_holds_expire_without_a_cleanup_worker()
+    {
+        var leases = new RedisSeatLeases(fixture.Redis);
+        var seat = SeatId.New();
+        Assert.True(await leases.AcquireAsync(seat, HoldId.New(), TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!await leases.AcquireAsync(seat, HoldId.New(), Hold.Duration, timeout.Token))
+            await Task.Delay(TimeSpan.FromMilliseconds(25), timeout.Token);
     }
 
     private async Task<(Event Show, Seat Seat)> SeedAsync()

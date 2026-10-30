@@ -6,10 +6,15 @@ using TicketFlow.Domain.Common;
 using TicketFlow.Domain.Events;
 using TicketFlow.Domain.Orders;
 using TicketFlow.Infrastructure.Persistence;
+using RedisException = StackExchange.Redis.RedisException;
 
 namespace TicketFlow.Infrastructure.Booking;
 
-public sealed class SqlBookingStore(IDbContextFactory<TicketFlowDbContext> contextFactory, TimeProvider clock) : IBookingStore
+public sealed class SqlBookingStore(
+    IDbContextFactory<TicketFlowDbContext> contextFactory,
+    TimeProvider clock,
+    ReservationMode mode = ReservationMode.Pessimistic,
+    RedisSeatLeases? leases = null) : IBookingStore
 {
     private const string HoldOperation = "hold";
     private const string PaymentOperation = "payment";
@@ -19,6 +24,8 @@ public sealed class SqlBookingStore(IDbContextFactory<TicketFlowDbContext> conte
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        HoldId? leaseAttempt = null;
+        var committed = false;
         try
         {
             await LockRequestAsync(db, command.CustomerId, command.IdempotencyKey, HoldOperation, cancellationToken);
@@ -29,7 +36,7 @@ public sealed class SqlBookingStore(IDbContextFactory<TicketFlowDbContext> conte
                 if (replay.Request != request) return Conflict();
                 return await ReadOrderAsync(db, new OrderId(replay.OrderId), command.CustomerId, cancellationToken);
             }
-            await LockSeatAsync(db, command.SeatId, cancellationToken);
+            if (mode == ReservationMode.Pessimistic) await LockSeatAsync(db, command.SeatId, cancellationToken);
             var now = clock.GetUtcNow();
             var show = await db.Events.SingleOrDefaultAsync(x => x.Id == command.EventId, cancellationToken);
             if (show is null || show.Status != EventStatus.Published || show.StartsAt <= now)
@@ -39,10 +46,18 @@ public sealed class SqlBookingStore(IDbContextFactory<TicketFlowDbContext> conte
             var hold = Hold.Create(command.EventId, command.SeatId, command.CustomerId, now).Value;
             var reserved = seat.Reserve(hold, now);
             if (!reserved.IsSuccess) return Result<BookingReceipt>.Failure(reserved.Error!);
+            if (mode == ReservationMode.RedisTtl)
+            {
+                if (leases is null) throw new InvalidOperationException("Redis TTL strategy requires RedisSeatLeases.");
+                leaseAttempt = hold.Id;
+                if (!await leases.AcquireAsync(seat.Id, hold.Id, Hold.Duration, cancellationToken))
+                    return Result<BookingReceipt>.Failure("seat.unavailable", "Another customer just reserved this seat.");
+            }
             var order = Order.Start(hold, seat, command.CustomerId, now).Value;
             db.AddRange(hold, order, NewRequest(command.CustomerId, command.IdempotencyKey, HoldOperation, request, order.Id, now));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            committed = true;
             return Result<BookingReceipt>.Success(ToReceipt(order));
         }
         catch (DbUpdateConcurrencyException)
@@ -52,6 +67,25 @@ public sealed class SqlBookingStore(IDbContextFactory<TicketFlowDbContext> conte
         catch (SqlException error) when (error.Number is 1205 or 1222 or 51002)
         {
             return Result<BookingReceipt>.Failure("booking.busy", "Booking is busy. Retry with the same idempotency key.");
+        }
+        catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 1205 or 1222 })
+        {
+            return Result<BookingReceipt>.Failure("booking.busy", "Booking is busy. Retry with the same idempotency key.");
+        }
+        catch (RedisException)
+        {
+            return Result<BookingReceipt>.Failure("booking.unavailable", "Reservations are temporarily unavailable. Retry with the same key.");
+        }
+        finally
+        {
+            if (!committed && leaseAttempt is { } holdId && leases is not null)
+            {
+                // An ambiguous/cancelled Redis SET is cleaned up with its ownership token. TTL is the final fallback.
+                using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                try { await leases.ReleaseAsync(command.SeatId, holdId, cleanup.Token); }
+                catch (RedisException) { /* The ten-minute TTL bounds an abandoned lease. */ }
+                catch (OperationCanceledException) { /* Cleanup has a bounded budget independent of the caller. */ }
+            }
         }
     }
 
