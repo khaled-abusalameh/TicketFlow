@@ -2,7 +2,7 @@
 
 Event ticketing built around one hard constraint: competing customers must never buy the same seat.
 
-**Work in progress.** This repository is built in verified milestones. Booking, payment and product screens are not implemented yet. No performance or scalability claims are made at this stage.
+**Work in progress.** This repository is built in verified milestones. The domain model and walking skeleton are implemented. Persisted booking, payment integration and product screens are not implemented yet. No performance or scalability claims are made at this stage.
 
 ## Stack
 
@@ -38,7 +38,7 @@ Architecture tests enforce inward dependencies. API contract tests use WebApplic
 
 | Measure | Result |
 | --- | --- |
-| Backend tests | 5 passed: 2 architecture, 3 API contracts |
+| Backend tests | 36 passed: 31 domain, 2 architecture, 3 API contracts |
 | Frontend tests | 4 passed across 2 files |
 | Skeleton browser bundle | 229.45 kB raw; CLI estimated transfer 64.01 kB |
 | Booking latency / throughput | Not measured; flow not implemented |

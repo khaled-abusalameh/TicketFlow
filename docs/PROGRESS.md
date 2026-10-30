@@ -3,8 +3,8 @@
 | Milestone | State | Acceptance |
 | --- | --- | --- |
 | Version and license research | In progress | Official metadata retained; direct dependencies reviewed before use |
-| Walking skeleton | Local checks passed; publishing | Both builds passed; 5 backend and 4 frontend tests; format/lint clean |
-| Domain | Planned | Invariants, value equality and lifecycle tests |
+| Walking skeleton | Published, CI passed | Commit 1a75136; GitHub Actions run 41119105579 succeeded |
+| Domain | Local checks passed | 31 domain tests; invariants, money equality, typed IDs and lifecycle |
 | Data | Planned | Fluent mapping, migrations, seed, real SQL tests |
 | Booking | Planned | Hold, expiry, simulated payment, idempotency |
 | Concurrency | Planned | Three strategies, contested requests, zero duplicate sales |
