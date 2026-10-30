@@ -2,11 +2,11 @@
 
 Event ticketing built around one hard constraint: competing customers must never buy the same seat.
 
-**Work in progress.** Authenticated booking, rotating sessions, three inventory strategies, cache-aside, durable RabbitMQ projections and cross-host SignalR passed real-infrastructure CI. Product screens await design approval. Measured experiments are scoped below; production capacity is not claimed.
+**Work in progress — design approval gate.** Authenticated booking, rotating sessions, three inventory strategies, cache-aside, durable RabbitMQ projections, cross-host SignalR, expiry cleanup and queued revenue exports passed real-infrastructure CI. Product screens await approval of the [design brief](docs/design/BRIEF.md). Measured experiments are scoped below; production capacity is not claimed.
 
 ## Stack
 
-.NET 10 LTS, Angular 22 standalone/zoneless with SSR and Vitest. Planned infrastructure: SQL Server, Redis, RabbitMQ and SignalR. See [dependency decisions](docs/DEPENDENCIES.md).
+.NET 10 LTS, Angular 22 standalone/zoneless with SSR and Vitest. SQL Server, Redis, RabbitMQ and SignalR are exercised in integration tests; the full Compose deployment is still pending. See [dependency decisions](docs/DEPENDENCIES.md).
 
 ## Run the walking skeleton
 
@@ -34,12 +34,20 @@ flowchart LR
 
 Architecture tests enforce inward dependencies. API contract tests use WebApplicationFactory. Angular tests cover bootstrapping and server-clock skew. Run `pwsh scripts/verify.ps1` to verify both stacks.
 
+The full verification script requires Docker for integration tests. On a machine without Docker, `pwsh scripts/verify.ps1 -SkipContainers` explicitly runs the smaller local subset. Both modes exclude the opt-in benchmark/load experiments, which have separate GitHub workflows. A subset pass does not imply that container tests ran locally.
+
+## Proposed design
+
+A neighbourhood box office: bold concert posters, warm paper and numbered ticket stubs.
+English display typography and considered Arabic RTL share one coherent identity, with separately designed light/dark palettes.
+A ticket tear marks confirmed payment; precise seating and useful organizer data remain the focus. [Approval brief](docs/design/BRIEF.md).
+
 ## Evidence
 
 | Measure | Result |
 | --- | --- |
-| Backend tests on commit faec2d9 | 50 passed: 31 domain, 4 application, 2 architecture, 3 API contracts, 10 real-SQL tests; [CI run](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41122062849) |
-| Frontend tests | 4 passed across 2 files |
+| Backend tests on commit 798ee0c | 89 passed: 39 unit/application, 2 architecture, 48 integration/API/resilience; [test breakdown and CI](docs/evidence/003-backend-gate.md) |
+| Frontend tests on the same commit | 4 passed across 2 files; lint and production build passed |
 | Skeleton browser bundle | 229.45 kB raw; CLI estimated transfer 64.01 kB |
 | 5,000 customers / 500 seats | 500 paid winners, zero duplicates; 256 max in-flight; [exact workload](docs/evidence/contention-cb24a2f/README.md) |
 | Contended hold attempts (TestServer, 2 CPUs) | 162.93/s; median 1,470.69 ms; p95 2,380.80 ms; includes rejected contenders, excludes network/proxy |

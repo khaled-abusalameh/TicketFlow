@@ -1,26 +1,44 @@
 # Delivery ledger
 
+Current gate: **awaiting approval of [The Box Office design brief](design/BRIEF.md)**. No product tokens, styleguide or product screens have been implemented. This is the explicit stop requested in the project workflow, not completion of the whole project.
+
 | Milestone | State | Acceptance |
 | --- | --- | --- |
-| Version and license research | In progress | Official metadata retained; direct dependencies reviewed before use |
+| Version and license research | Reviewed incrementally | Official metadata and exact lockfiles; final inventory remains pending |
 | Walking skeleton | Published, CI passed | Commit 1a75136; GitHub Actions run 41119105579 succeeded |
 | Domain | Published, CI passed | 31 domain tests; commit 212f951; run 41119827746 succeeded |
 | Data | Published, CI passed | Fluent mapping, generated migrations, million-seat seed, 5 real SQL tests; PKCS advisory patched to 10.0.14; SQL evidence run 41121566565 passed |
-| Booking | Store/service CI passed; HTTP pending | Commit faec2d9, run 41122062849: transactional hold, simulated payment, idempotency and 256 contested SQL calls; API endpoints pending authentication |
-| Concurrency | Store tests passed; HTTP/load pending | Commit 2f0cb2a, run 41122900765: 256 contenders for each SQL locking/rowversion/Redis TTL strategy, one winning hold/order; stale Redis owner and TTL tests passed |
+| Booking | Store and HTTP checks passed | Owner-scoped transactional hold/payment, idempotency and simulated provider; HTTP checks in run 41127479928 |
+| Concurrency | Three store strategies and bounded HTTP load checked | Run 41122900765 races SQL locking/rowversion/Redis TTL; run 41127638403 covers 5,000 customers/500 seats at max 256 in-flight requests |
 | Cache | Components and real-Redis tests passed | Run 41124405246: versioned invalidation, two-instance stampede protection, actual server outage fallback; 500-seat median 3.0321ms SQL → 1.0260ms cache (sequential lab) |
 | Messaging | Published, real-broker tests passed | Commit 8fee4dd, run 41125144024: outbox/inbox, all three idempotent projections, delayed retry/DLQ, actual child-worker kill and redelivery passed |
 | Real-time | Two-host tests passed | Commit 78cc460, run 41126202073: authenticated viewers on separate hosts share Redis broadcasts; anonymous negotiation rejected; Compose/proxy validation pending |
 | Security | Published, attack tests passed | Commit cb24a2f, run 41127479928: JWT attacks, rotation/reuse, ownership/IDOR, rate limits, conditional GET and authenticated HTTP contention passed |
-| Observability | Implemented; trace/readiness CI pending | Structured logs, trace propagation, liveness/readiness, metrics and Polly provider budgets; local resilience checks passed |
-| Design brief | Approval gate | Stop before tokens and product screens |
+| Observability | Trace/readiness/resilience checks passed | Run 41129057016: structured logging, broker trace propagation, dependency readiness and Polly provider budgets |
+| Expiry and revenue exports | Real-SQL/API checks passed | Commit 798ee0c; run 41130205076: successor-safe expiry, window query, currency isolation, CSV and owner-scoped 202/status |
+| Design brief | Proposed; approval required | Concrete concept, palette/contrast, bilingual typography, scales, motion and five reference descriptions |
 | Design system and screens | Planned | Light/dark/RTL, screenshots reviewed |
 | E2E and accessibility | Planned | Two-context race, axe, keyboard |
 | CI and evidence | Incremental | Full checks, benchmarks and honest results |
 | Final review | Planned | Correctness, security, accessibility, performance |
 
-Local environment: Windows; no Docker daemon detected. Container-backed tests must run on a Docker-capable runner. This limitation is not a passing integration-test result.
+Latest backend milestone: **89 backend tests + 4 frontend tests passed** in [run 41130205076](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41130205076), on commit `798ee0c82112c11f55f37b70ac32c7c1d82a812b`. See [the exact breakdown](evidence/003-backend-gate.md).
+
+Local environment: Windows; no Docker daemon detected. Container checks ran on GitHub's Docker-capable runner. The local subset passed separately; it is not a local container-test claim.
 
 The SQL evidence workflow passed on commit bec0194. Actual plans, logical reads and equivalent row results are retained in docs/evidence/sql-bec0194. The README links to methodology and limitations.
 
 The 5,000-customer/500-seat TestServer experiment passed in run 41127638403 on cb24a2f with 500 paid winners and zero duplicate sales. Maximum in-flight requests was 256; network/proxy/Compose capacity remains unmeasured.
+
+## Work after design approval
+
+1. Implement tokens and `/styleguide`, then Discover, event/map, checkout, tickets, organizer and authentication screens. Include typed forms, stores/signals, single-flight refresh, server-time countdown, reconnect/resync, real content and all loading/empty/error states.
+2. Complete screen-supporting server contracts: customer ticket/notification reads and downloads, designed bilingual PDF/QR, organizer KPIs/tier data and pricing/discount Strategy with evidence of the problem it solves. The current PDF is a minimal technical receipt, not the final ticket design.
+3. Finish API versioning/documentation: response metadata/examples, development-only Scalar with JWT authorization, generated TypeScript client, checked-in specification and breaking-change/drift CI. Existing routes are explicitly `/api/v1`; a full contract-evolution workflow is not yet delivered.
+4. Ship and validate Dockerfiles/Compose with two APIs, worker, SQL, Redis, RabbitMQ, reverse proxy and telemetry. Add repeatable migrations/seed/setup, safe secret generation, image digests and readiness. Exercise authenticated SignalR through the actual proxy and document affinity/transport choices.
+5. Run the browser race, axe/keyboard checks and screenshots across mobile/desktop, RTL and both themes. Capture the requested race GIF. Measure seat-map responsiveness and Lighthouse after real screens exist.
+6. Run Stryker.NET, BenchmarkDotNet and k6; retain commands, raw outputs, environment, limitations and fixes. The current HTTP contention harness and cache stopwatch experiment do not substitute for these named tools.
+7. Finish dependency/vulnerability inventory, the pattern/problem/downside matrix, architectural diagrams and operational runbooks. Document retention/cleanup for jobs, sessions and messaging/idempotency records. Real payment-provider integration and durable real-money compensation remain outside the simulated-provider implementation.
+8. Perform the requested strict final review and fix findings before claiming completion. Update README with actual screenshots, GIF, test pyramid and measured results only.
+
+All repository, tooling, cache and temporary project artifacts are maintained under `E:\TicketFlow`. Changes are committed and pushed incrementally to the private GitHub repository.

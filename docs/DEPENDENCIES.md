@@ -22,12 +22,16 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 - Do not add MassTransit 9: it [requires a license](https://masstransit.massient.com/configuration/license). Use RabbitMQ.Client 7.2.2 (Apache-2.0 OR MPL-2.0) for the planned explicit reliability implementation.
 - SQL/Redis test modules: Testcontainers 4.16.0 (MIT), now exercised in CI. RabbitMQ uses the same reviewed version.
 - StackExchange.Redis 3.4.29 is MIT. SQL Server's dependency chain initially restored System.Security.Cryptography.Pkcs 9.0.11; CI vulnerability auditing rejected it. A direct 10.0.14 reference patches the transitive component without suppressing NU1902/NU1903.
+- Installed observability/resilience packages, checked against their restored nuspec manifests: Polly 8.9.0 (BSD-3-Clause), Serilog.AspNetCore 10.0.0 (Apache-2.0), OpenTelemetry.Extensions.Hosting, Instrumentation.AspNetCore, Instrumentation.Http and Exporter.OpenTelemetryProtocol 1.20.1 (Apache-2.0). Their exact transitive dependencies are in the project lockfiles.
+- JWT bearer authentication, SignalR Redis backplane/client and ASP.NET Core testing packages use the aligned 10.0.14 Microsoft release (MIT). The PDF receipt currently uses no commercial PDF library; final typography/QR implementation remains pending.
 
-## Infrastructure images: research only
+## Infrastructure images: tested fixtures, deployment pending
 
 Docker Official Images manifests checked: [Redis](https://github.com/docker-library/official-images/blob/master/library/redis), [RabbitMQ](https://github.com/docker-library/official-images/blob/master/library/rabbitmq), [Nginx](https://github.com/docker-library/official-images/blob/master/library/nginx), [Node](https://github.com/docker-library/official-images/blob/master/library/node).
 
 Observed tags: Redis 8.10.3; RabbitMQ 4.4.0; Nginx mainline 1.31.8; Node 24.22.2 runtime selected for Angular. Exact platform digests will be resolved when Dockerfiles and Compose are introduced.
+
+CI fixtures have exercised `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04`, `redis:8.10.3-alpine` and `rabbitmq:4.4.0-management-alpine`. Nginx and the full Compose stack are not yet deployed or tested.
 
 Redis 8 is tri-licensed (RSALv2 / SSPLv1 / AGPLv3): [vendor terms](https://redis.io/legal/licenses/). This project plans an unmodified standalone server under the AGPLv3 option; preserve license/source notices. RabbitMQ server is MPL-2.0; Nginx is BSD-2-Clause; OS layers carry their own notices. SQL Server Developer is proprietary, limited to development/test; its explicit EULA acceptance belongs in the local setup, and no paid production license is implied.
 
