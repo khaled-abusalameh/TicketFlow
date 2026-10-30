@@ -8,8 +8,8 @@
 | Data | Published, CI passed | Fluent mapping, generated migrations, million-seat seed, 5 real SQL tests; PKCS advisory patched to 10.0.14; SQL evidence run 41121566565 passed |
 | Booking | Store/service CI passed; HTTP pending | Commit faec2d9, run 41122062849: transactional hold, simulated payment, idempotency and 256 contested SQL calls; API endpoints pending authentication |
 | Concurrency | Store tests passed; HTTP/load pending | Commit 2f0cb2a, run 41122900765: 256 contenders for each SQL locking/rowversion/Redis TTL strategy, one winning hold/order; stale Redis owner and TTL tests passed |
-| Cache | Components implemented; container CI pending | Versioned cache-aside decorator, two-instance stampede protection, outage fallback; latency harness added, measurements pending |
-| Messaging | Planned | Outbox/inbox, retries, DLQ, restart test |
+| Cache | Components and real-Redis tests passed | Run 41124405246: versioned invalidation, two-instance stampede protection, actual server outage fallback; 500-seat median 3.0321ms SQL → 1.0260ms cache (sequential lab) |
+| Messaging | Implemented; real-broker CI pending | Transactional outbox/inbox, three projections, confirms, delayed retry/DLQ, actual worker process-kill test; real-time seat delivery next |
 | Real-time | Planned | Authenticated SignalR across two instances |
 | Security | Planned | Rotation/reuse detection, policy/resource authorization |
 | Observability | Planned | Logs, traces, health, resilience |

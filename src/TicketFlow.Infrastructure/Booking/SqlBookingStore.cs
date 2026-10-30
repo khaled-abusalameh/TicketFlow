@@ -1,10 +1,12 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TicketFlow.Application.Booking;
+using TicketFlow.Application.Messaging;
 using TicketFlow.Domain.Booking;
 using TicketFlow.Domain.Common;
 using TicketFlow.Domain.Events;
 using TicketFlow.Domain.Orders;
+using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
 using RedisException = StackExchange.Redis.RedisException;
 
@@ -55,6 +57,7 @@ public sealed class SqlBookingStore(
             }
             var order = Order.Start(hold, seat, command.CustomerId, now).Value;
             db.AddRange(hold, order, NewRequest(command.CustomerId, command.IdempotencyKey, HoldOperation, request, order.Id, now));
+            db.Add(OutboxMessage.Create(EventKinds.SeatChanged, new SeatChangedV1(command.EventId.Value, command.SeatId.Value), now));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             committed = true;
@@ -130,6 +133,9 @@ public sealed class SqlBookingStore(
         if (!paid.IsSuccess) return Result<BookingReceipt>.Failure(paid.Error!);
         var consumed = hold.Consume(customerId, now);
         if (!consumed.IsSuccess) return Result<BookingReceipt>.Failure(consumed.Error!);
+        db.Add(OutboxMessage.Create(EventKinds.OrderPaid, new OrderPaidV1(order.Id.Value, order.EventId.Value,
+            order.SeatId.Value, order.CustomerId.Value, order.Total.Amount, order.Total.Currency, now), now));
+        db.Add(OutboxMessage.Create(EventKinds.SeatChanged, new SeatChangedV1(order.EventId.Value, order.SeatId.Value), now));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<BookingReceipt>.Success(ToReceipt(order));

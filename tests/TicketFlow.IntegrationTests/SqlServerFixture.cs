@@ -14,6 +14,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
 {
     private readonly MsSqlContainer container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04").Build();
     private string connectionString = string.Empty;
+    public string ConnectionString => connectionString;
     private readonly RedisContainer redisContainer = new RedisBuilder("redis:8.10.3-alpine").Build();
     public IConnectionMultiplexer Redis { get; private set; } = null!;
 

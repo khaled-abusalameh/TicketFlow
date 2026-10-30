@@ -182,6 +182,11 @@
         "resolved": "1.0.0",
         "contentHash": "N4KeF3cpcm1PUHym1RmakkzfkEv3GRMyofVv40uXsQhCQeglr2OHNcUk2WOG51AKpGO8ynGpo9M/kFXSzghwug=="
       },
+      "RabbitMQ.Client": {
+        "type": "Transitive",
+        "resolved": "7.2.2",
+        "contentHash": "k4b6RnTXpLbsF96V93ooNYxgPMnoA2tEm24B6AXNJr1mG8wwNYdA1XJtgU66L5xqeGyveS7SJriRzlX3cbqQNA=="
+      },
       "RESPite": {
         "type": "Transitive",
         "resolved": "3.4.29",
@@ -254,6 +259,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.14, )",
+          "RabbitMQ.Client": "[7.2.2, )",
           "StackExchange.Redis": "[3.4.29, )",
           "System.Security.Cryptography.Pkcs": "[10.0.14, )",
           "TicketFlow.Application": "[1.0.0, )"
