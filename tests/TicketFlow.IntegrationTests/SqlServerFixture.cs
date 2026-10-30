@@ -10,8 +10,13 @@ public sealed class SqlServerFixture : IAsyncLifetime
     private readonly MsSqlContainer container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04").Build();
     private string connectionString = string.Empty;
 
-    public TicketFlowDbContext CreateContext() => new(new DbContextOptionsBuilder<TicketFlowDbContext>()
-        .UseSqlServer(connectionString).Options);
+    public TicketFlowDbContext CreateContext(string? database = null)
+    {
+        var connection = new SqlConnectionStringBuilder(connectionString);
+        if (database is not null) connection.InitialCatalog = database;
+        return new TicketFlowDbContext(new DbContextOptionsBuilder<TicketFlowDbContext>()
+            .UseSqlServer(connection.ConnectionString).Options);
+    }
 
     public async Task InitializeAsync()
     {
