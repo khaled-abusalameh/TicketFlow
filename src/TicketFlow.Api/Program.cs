@@ -1,13 +1,22 @@
+using TicketFlow.Api;
 using TicketFlow.Application;
+using TicketFlow.Infrastructure.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(TimeProvider.System);
+var configured = await builder.AddConfiguredServicesAsync();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+if (configured)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.MapHub<SeatHub>("/hubs/seats", options => options.CloseOnAuthenticationExpiration = true);
+}
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

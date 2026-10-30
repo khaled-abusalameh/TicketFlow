@@ -9,8 +9,8 @@
 | Booking | Store/service CI passed; HTTP pending | Commit faec2d9, run 41122062849: transactional hold, simulated payment, idempotency and 256 contested SQL calls; API endpoints pending authentication |
 | Concurrency | Store tests passed; HTTP/load pending | Commit 2f0cb2a, run 41122900765: 256 contenders for each SQL locking/rowversion/Redis TTL strategy, one winning hold/order; stale Redis owner and TTL tests passed |
 | Cache | Components and real-Redis tests passed | Run 41124405246: versioned invalidation, two-instance stampede protection, actual server outage fallback; 500-seat median 3.0321ms SQL → 1.0260ms cache (sequential lab) |
-| Messaging | Implemented; real-broker CI pending | Transactional outbox/inbox, three projections, confirms, delayed retry/DLQ, actual worker process-kill test; real-time seat delivery next |
-| Real-time | Planned | Authenticated SignalR across two instances |
+| Messaging | Published, real-broker tests passed | Commit 8fee4dd, run 41125144024: outbox/inbox, all three idempotent projections, delayed retry/DLQ, actual child-worker kill and redelivery passed |
+| Real-time | Implemented; two-host CI pending | JWT-protected typed hub, Redis backplane, current SQL snapshot/revision; Compose/proxy validation pending |
 | Security | Planned | Rotation/reuse detection, policy/resource authorization |
 | Observability | Planned | Logs, traces, health, resilience |
 | Design brief | Approval gate | Stop before tokens and product screens |

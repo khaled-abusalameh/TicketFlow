@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using StackExchange.Redis;
 using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
+using TicketFlow.Infrastructure.Realtime;
 using TicketFlow.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -10,5 +12,9 @@ builder.Services.AddDbContextFactory<TicketFlowDbContext>(options => options.Use
     builder.Configuration["ConnectionStrings:Sql"] ?? throw new InvalidOperationException("ConnectionStrings:Sql is required.")));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ProjectionConsumer>();
+var signalR = builder.Services.AddSignalR();
+if (builder.Configuration["ConnectionStrings:Redis"] is { } redis)
+    signalR.AddStackExchangeRedis(redis, options => options.Configuration.ChannelPrefix = RedisChannel.Literal("ticketflow:signalr"));
+builder.Services.AddSingleton<SeatRealtimePublisher>();
 builder.Services.AddHostedService<DeliveryWorker>();
 await builder.Build().RunAsync();

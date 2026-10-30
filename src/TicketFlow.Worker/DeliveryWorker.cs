@@ -9,12 +9,13 @@ using TicketFlow.Application.Messaging;
 using TicketFlow.Infrastructure.Caching;
 using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
+using TicketFlow.Infrastructure.Realtime;
 
 namespace TicketFlow.Worker;
 
 public sealed class DeliveryWorker(IConfiguration configuration, IHostEnvironment environment,
     IDbContextFactory<TicketFlowDbContext> contexts, ProjectionConsumer projections, TimeProvider clock,
-    ILogger<DeliveryWorker> logger, ILoggerFactory loggers) : BackgroundService
+    ILogger<DeliveryWorker> logger, ILoggerFactory loggers, SeatRealtimePublisher realtime) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -50,6 +51,7 @@ public sealed class DeliveryWorker(IConfiguration configuration, IHostEnvironmen
                             catch (JsonException) { throw new PoisonMessageException("Invalid seat event."); }
                             if (data.EventId == Guid.Empty || data.SeatId == Guid.Empty) throw new PoisonMessageException("Invalid seat identifiers.");
                             await cache!.InvalidateAsync("event:" + data.EventId.ToString("D"), ct);
+                            await realtime.PublishAsync(data, ct);
                         }
                         else
                         {

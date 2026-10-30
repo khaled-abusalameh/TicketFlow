@@ -1,6 +1,6 @@
 # ADR 008: At-least-once delivery with transactional business effects
 
-Status: implemented; real-broker verification pending. Date: 2026-10-30.
+Status: accepted; real-broker verification passed in run 41125144024 on commit 8fee4dd. Date: 2026-10-30.
 
 SeatChanged and OrderPaid are inserted into SQL Outbox in the same transaction as their inventory/order changes. A worker claims one due row with UPDLOCK/READPAST, publishes a persistent mandatory message with publisher-confirm tracking, then records publication. A crash after broker confirmation and before SQL commit republishes the event. This is deliberately at-least-once, not a claim of exactly-once transport.
 

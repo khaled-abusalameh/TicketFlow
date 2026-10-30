@@ -6,7 +6,7 @@ using TicketFlow.Infrastructure.Persistence;
 
 namespace TicketFlow.Infrastructure.Catalog;
 
-public sealed class SqlEventCatalog(IDbContextFactory<TicketFlowDbContext> contexts) : IEventCatalog
+public sealed class SqlEventCatalog(IDbContextFactory<TicketFlowDbContext> contexts, TimeProvider? clock = null) : IEventCatalog
 {
     public async Task<EventDetails?> FindAsync(Guid eventId, CancellationToken cancellationToken)
     {
@@ -22,10 +22,12 @@ public sealed class SqlEventCatalog(IDbContextFactory<TicketFlowDbContext> conte
         var id = new EventId(eventId);
         if (!await db.Events.AnyAsync(x => x.Id == id && x.Status == EventStatus.Published, cancellationToken)) return null;
         // HoldExpiresAt is returned so clients can derive expiry against server time, including cached snapshots.
-        var seats = await db.Seats.Where(x => x.EventId == id).OrderBy(x => x.Label)
-            .Select(x => new SeatView(x.Id.Value, x.Label, x.Tier, x.Price.Amount, x.Price.Currency,
-                x.SoldOrderId != null ? "Sold" : x.ActiveHoldId != null ? "Held" : "Available", x.HoldExpiresAt))
+        var rows = await db.Seats.Where(x => x.EventId == id).OrderBy(x => x.Label)
+            .Select(x => new { x.Id, x.Label, x.Tier, x.Price.Amount, x.Price.Currency, x.SoldOrderId, x.HoldExpiresAt, Version = EF.Property<byte[]>(x, "RowVersion") })
             .ToListAsync(cancellationToken);
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
+        var seats = rows.Select(x => new SeatView(x.Id.Value, x.Label, x.Tier, x.Amount, x.Currency,
+            x.SoldOrderId != null ? "Sold" : x.HoldExpiresAt > now ? "Held" : "Available", x.HoldExpiresAt, Convert.ToHexString(x.Version))).ToArray();
         return new SeatMap(eventId, seats);
     }
 }
