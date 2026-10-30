@@ -1,0 +1,16 @@
+$ErrorActionPreference = 'Stop'
+function Invoke-Check([scriptblock]$Command) { & $Command; if ($LASTEXITCODE -ne 0) { throw "Check failed: $Command" } }
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    Invoke-Check { dotnet restore --locked-mode }
+    Invoke-Check { dotnet build --no-restore -c Release }
+    Invoke-Check { dotnet test --no-build -c Release --logger trx }
+    Invoke-Check { dotnet format --verify-no-changes --no-restore }
+    Push-Location web
+    try {
+        Invoke-Check { npm ci }
+        Invoke-Check { npm run lint }
+        Invoke-Check { npm test -- --watch=false }
+        Invoke-Check { npm run build }
+    } finally { Pop-Location }
+} finally { Pop-Location }

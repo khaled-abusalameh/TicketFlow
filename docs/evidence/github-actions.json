@@ -1,0 +1,17 @@
+[
+  {
+    "name": "checkout",
+    "tag": "v7.0.1",
+    "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+  },
+  {
+    "name": "setup-dotnet",
+    "tag": "v6.0.0",
+    "sha": "a98b56852c35b8e3190ac28c8c2271da59106c68"
+  },
+  {
+    "name": "setup-node",
+    "tag": "v7.1.0",
+    "sha": "949feb2413d6458794dcd2491c4babbbce0c15c1"
+  }
+]
