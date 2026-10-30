@@ -21,6 +21,19 @@ namespace TicketFlow.IntegrationTests;
 public sealed class SecurityApiTests(SqlServerFixture fixture)
 {
     [Fact]
+    public async Task Readiness_checks_the_migrated_database_and_returns_a_safe_correlation_id()
+    {
+        await using var host = new ConfiguredApiFactory(fixture);
+        using var http = host.CreateClient();
+        http.DefaultRequestHeaders.Add("X-Correlation-ID", "ticketflow-readiness-check");
+        using var live = await http.GetAsync("/health/live", CancellationToken.None);
+        using var ready = await http.GetAsync("/health/ready", CancellationToken.None);
+        Assert.Equal(HttpStatusCode.OK, live.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
+        Assert.Equal("ticketflow-readiness-check", ready.Headers.GetValues("X-Correlation-ID").Single());
+    }
+
+    [Fact]
     public async Task Rotation_detects_reuse_and_revokes_the_successor_refresh_token()
     {
         await using var host = new ConfiguredApiFactory(fixture);

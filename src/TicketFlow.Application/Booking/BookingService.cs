@@ -1,15 +1,26 @@
+using System.Diagnostics;
 using TicketFlow.Domain.Common;
 
 namespace TicketFlow.Application.Booking;
 
 public sealed class BookingService(IBookingStore store, IPaymentGateway payments)
 {
-    public Task<Result<BookingReceipt>> HoldAsync(Guid eventId, Guid seatId, Guid customerId, string idempotencyKey, CancellationToken cancellationToken)
+    public async Task<Result<BookingReceipt>> HoldAsync(Guid eventId, Guid seatId, Guid customerId, string idempotencyKey, CancellationToken cancellationToken)
     {
         if (eventId == Guid.Empty || seatId == Guid.Empty || customerId == Guid.Empty
             || !Guid.TryParse(idempotencyKey, out var key) || key == Guid.Empty)
-            return Task.FromResult(Result<BookingReceipt>.Failure("booking.validation", "Event, seat, customer and a UUID Idempotency-Key are required."));
-        return store.HoldAsync(new HoldCommand(new EventId(eventId), new SeatId(seatId), new CustomerId(customerId), key), cancellationToken);
+            return Result<BookingReceipt>.Failure("booking.validation", "Event, seat, customer and a UUID Idempotency-Key are required.");
+        using var activity = BookingTelemetry.Activities.StartActivity("booking.hold");
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            var result = await store.HoldAsync(new HoldCommand(new EventId(eventId), new SeatId(seatId), new CustomerId(customerId), key), cancellationToken);
+            var outcome = result.IsSuccess ? "success" : result.Error!.Code;
+            BookingTelemetry.Holds.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
+            activity?.SetTag("booking.outcome", outcome);
+            return result;
+        }
+        finally { BookingTelemetry.HoldDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds); }
     }
 
     public async Task<Result<BookingReceipt>> PayAsync(Guid orderId, Guid customerId, string idempotencyKey, CancellationToken cancellationToken)

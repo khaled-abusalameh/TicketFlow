@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using RabbitMQ.Client;
 
@@ -60,7 +61,7 @@ public sealed class RabbitMessageBus(IConnection connection) : IMessagePublisher
                 ContentType = "application/json",
                 Type = message.Kind,
                 MessageId = message.Id.ToString("D"),
-                Headers = new Dictionary<string, object?> { ["traceparent"] = message.TraceParent ?? string.Empty, ["attempt"] = 0 },
+                Headers = new Dictionary<string, object?> { ["traceparent"] = Activity.Current?.Id ?? message.TraceParent ?? string.Empty, ["attempt"] = 0 },
             };
             // Tracking-enabled confirms + mandatory routing complete only after the broker accepts the publication.
             await publisher.BasicPublishAsync(Exchange, message.Kind, mandatory: true, properties, Encoding.UTF8.GetBytes(message.Payload), cancellationToken);

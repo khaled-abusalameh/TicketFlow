@@ -1,6 +1,6 @@
 # ADR 010: Short access tokens and rotating refresh families
 
-Status: implemented; API attack/concurrency CI pending. Date: 2026-10-30.
+Status: accepted; API attack/concurrency CI passed in run 41127479928 on cb24a2f. Date: 2026-10-30.
 
 This closed portfolio application issues five-minute HS256 access tokens using at least 32 random key bytes supplied outside source control. The bearer handler explicitly requires issuer, audience, signature, expiration and HS256, with five seconds of clock skew. A production identity platform should use an established OIDC provider with managed key rotation rather than expand this small issuer into a general identity service.
 

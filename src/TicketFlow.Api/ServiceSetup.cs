@@ -12,6 +12,7 @@ using TicketFlow.Application.Security;
 using TicketFlow.Infrastructure.Booking;
 using TicketFlow.Infrastructure.Caching;
 using TicketFlow.Infrastructure.Catalog;
+using TicketFlow.Infrastructure.Diagnostics;
 using TicketFlow.Infrastructure.Payments;
 using TicketFlow.Infrastructure.Persistence;
 using TicketFlow.Infrastructure.Realtime;
@@ -50,6 +51,7 @@ internal static class ServiceSetup
         });
         builder.Services.AddAuthorization(options => options.AddPolicy("Organizer", policy => policy.RequireRole("Organizer")));
         builder.Services.AddPooledDbContextFactory<TicketFlowDbContext>(options => options.UseSqlServer(sql));
+        builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("sql", tags: ["ready"]);
         builder.Services.AddScoped<SqlEventCatalog>();
         builder.Services.AddScoped<IEventDiscovery, SqlEventDiscovery>();
         builder.Services.AddScoped<IOrganizerStore, SqlOrganizerStore>();
@@ -88,7 +90,8 @@ internal static class ServiceSetup
             ? parsed : throw new InvalidOperationException("Unknown Booking:Strategy.");
         builder.Services.AddScoped<IBookingStore>(services => new SqlBookingStore(services.GetRequiredService<IDbContextFactory<TicketFlowDbContext>>(),
             services.GetRequiredService<TimeProvider>(), mode, services.GetService<RedisSeatLeases>()));
-        builder.Services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
+        var failureProbability = builder.Configuration.GetValue("Payments:FailureProbability", 0.15);
+        builder.Services.AddSingleton<IPaymentGateway>(_ => new ResilientPaymentGateway(new UnstablePaymentSimulator(failureProbability)));
         builder.Services.AddScoped<BookingService>();
         builder.Services.AddSingleton<SeatRealtimePublisher>();
         return true;

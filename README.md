@@ -2,7 +2,7 @@
 
 Event ticketing built around one hard constraint: competing customers must never buy the same seat.
 
-**Work in progress.** The domain, EF mappings/migrations, transactional booking store and simulated payment service passed GitHub Actions with real SQL Server. Booking HTTP endpoints and product screens are pending. The SQL evidence lab has measured results; production throughput remains unmeasured.
+**Work in progress.** Authenticated booking, rotating sessions, three inventory strategies, cache-aside, durable RabbitMQ projections and cross-host SignalR passed real-infrastructure CI. Product screens await design approval. Measured experiments are scoped below; production capacity is not claimed.
 
 ## Stack
 
@@ -41,7 +41,8 @@ Architecture tests enforce inward dependencies. API contract tests use WebApplic
 | Backend tests on commit faec2d9 | 50 passed: 31 domain, 4 application, 2 architecture, 3 API contracts, 10 real-SQL tests; [CI run](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41122062849) |
 | Frontend tests | 4 passed across 2 files |
 | Skeleton browser bundle | 229.45 kB raw; CLI estimated transfer 64.01 kB |
-| Booking latency / throughput | Not measured; store implemented, HTTP flow pending |
+| 5,000 customers / 500 seats | 500 paid winners, zero duplicates; 256 max in-flight; [exact workload](docs/evidence/contention-cb24a2f/README.md) |
+| Contended hold attempts (TestServer, 2 CPUs) | 162.93/s; median 1,470.69 ms; p95 2,380.80 ms; includes rejected contenders, excludes network/proxy |
 | SQL logical reads, 1M seats | SARGability 19,562 → 5; covering 1,106 → 16; keyset 95 → 3; [plans and methodology](docs/sql/README.md) |
 | 500-seat read model, SQL → cache | Median 3.0321 → 1.0260 ms; p95 5.3988 → 2.0646 ms; [workload and limitations](docs/evidence/cache-b8ccd90/README.md) |
 | Lighthouse / seat-map frame rate | Not measured; design approval pending |

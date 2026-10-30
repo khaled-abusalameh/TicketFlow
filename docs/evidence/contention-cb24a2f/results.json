@@ -1,0 +1,15 @@
+{
+  "Users": 5000,
+  "Seats": 500,
+  "MaxInFlight": 256,
+  "Winners": 500,
+  "DuplicateSales": 0,
+  "HoldSeconds": 30.6884678,
+  "HoldRequestsPerSecond": 162.9276519305405,
+  "HoldMedianMs": 1470.6872,
+  "HoldP95Ms": 2380.8033,
+  "Transport": "WebApplicationFactory/TestServer; real SQL and Redis; excludes network/proxy",
+  "Runtime": ".NET 10.0.14",
+  "OS": "Ubuntu 26.04.1 LTS",
+  "ProcessorCount": 2
+}

@@ -13,5 +13,6 @@ public sealed class ConfiguredApiFactory(SqlServerFixture fixture) : WebApplicat
         builder.UseSetting("ConnectionStrings:Sql", fixture.ConnectionString);
         builder.UseSetting("ConnectionStrings:Redis", fixture.Redis.Configuration);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        builder.UseSetting("Payments:FailureProbability", "0");
     }
 }

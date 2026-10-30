@@ -14,6 +14,51 @@ namespace TicketFlow.IntegrationTests;
 [Collection("SQL Server")]
 public sealed class MessagingTests(SqlServerFixture fixture)
 {
+    [Fact]
+    public async Task Broker_headers_preserve_trace_parentage_into_the_consumer_span()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        var ct = timeout.Token;
+        var observed = new TaskCompletionSource<Activity>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name is "TicketFlow.Messaging" or "TicketFlow.TraceTest",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => { if (activity.OperationName == "consume.tickets") observed.TrySetResult(activity); },
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var source = new ActivitySource("TicketFlow.TraceTest");
+        using var request = source.StartActivity("api.request")!;
+        var message = NewMessage();
+        Assert.Equal(request.Id, message.TraceParent);
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.4.0-management-alpine").Build();
+        await broker.StartAsync(ct);
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync(ct);
+        await using (var topology = await connection.CreateChannelAsync(cancellationToken: ct)) await RabbitMessageBus.DeclareTopologyAsync(topology, ct);
+        await using var bus = new RabbitMessageBus(connection);
+        ActivitySpanId publishedSpan;
+        using (var publish = OutboxPump.Activities.StartActivity("outbox.publish", ActivityKind.Producer, message.TraceParent)!)
+        {
+            publishedSpan = publish.SpanId;
+            await bus.PublishAsync(message, ct);
+        }
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var projection = new ProjectionConsumer(new Factory(fixture), TimeProvider.System);
+        var acknowledged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var loop = new RabbitConsumerLoop(connection).RunAsync("tickets",
+            (id, kind, body, parent, token) => projection.HandleAsync("tickets", id, kind, body, parent, token), stop.Token,
+            _ => acknowledged.TrySetResult());
+        try
+        {
+            await acknowledged.Task.WaitAsync(ct);
+            var consumed = await observed.Task.WaitAsync(ct);
+            Assert.Equal(request.TraceId, consumed.TraceId);
+            Assert.Equal(publishedSpan, consumed.ParentSpanId);
+        }
+        finally { await stop.CancelAsync(); await loop; }
+    }
+
     [Theory]
     [InlineData("tickets")]
     [InlineData("notifications")]

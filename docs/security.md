@@ -1,6 +1,6 @@
 # Attacks exercised
 
-The executable specifications live in SecurityApiTests and RealtimeTests. These tests have been added; the security milestone is not accepted until its CI run passes.
+The executable specifications live in SecurityApiTests and RealtimeTests. Security CI run 41127479928 passed on commit cb24a2f; the two-host real-time gate passed earlier in run 41126202073.
 
 | Attempt | Enforced outcome |
 | --- | --- |
