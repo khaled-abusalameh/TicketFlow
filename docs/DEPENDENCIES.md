@@ -20,7 +20,8 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 - Use xUnit Assert (Apache-2.0). Do not add FluentAssertions 8, whose [licensing](https://fluentassertions.com/documentation/) requires reviewing eligibility rather than assuming the old terms.
 - Do not add MediatR 14: direct handlers suffice. [Current vendor licensing](https://mediatr.io/) was reviewed.
 - Do not add MassTransit 9: it [requires a license](https://masstransit.massient.com/configuration/license). Use RabbitMQ.Client 7.2.2 (Apache-2.0 OR MPL-2.0) for the planned explicit reliability implementation.
-- Planned SQL/Redis/RabbitMQ test modules: Testcontainers 4.16.0 (MIT). Container tests are not implemented or passed in the walking skeleton.
+- SQL/Redis test modules: Testcontainers 4.16.0 (MIT), now exercised in CI. RabbitMQ uses the same reviewed version.
+- StackExchange.Redis 3.4.29 is MIT. SQL Server's dependency chain initially restored System.Security.Cryptography.Pkcs 9.0.11; CI vulnerability auditing rejected it. A direct 10.0.14 reference patches the transitive component without suppressing NU1902/NU1903.
 
 ## Infrastructure images: research only
 

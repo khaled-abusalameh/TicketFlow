@@ -1,0 +1,16 @@
+{
+  "Seats": 500,
+  "Samples": 250,
+  "Runtime": ".NET 10.0.14",
+  "OS": "Ubuntu 26.04.1 LTS",
+  "ProcessorCount": 2,
+  "AvailableMemoryBytes": 8317026304,
+  "Direct": {
+    "MedianMs": 3.0321,
+    "P95Ms": 5.3988
+  },
+  "Cached": {
+    "MedianMs": 1.026,
+    "P95Ms": 2.0646
+  }
+}

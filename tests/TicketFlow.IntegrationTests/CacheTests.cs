@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using StackExchange.Redis;
+using Testcontainers.Redis;
 using TicketFlow.Infrastructure.Caching;
 
 namespace TicketFlow.IntegrationTests;
@@ -48,11 +49,17 @@ public sealed class CacheTests(SqlServerFixture fixture)
     }
 
     [Fact]
-    public async Task A_disconnected_redis_connection_falls_back_to_the_source_without_a_500()
+    public async Task A_stopped_redis_server_falls_back_to_the_source_without_a_500()
     {
-        using var disconnected = await ConnectionMultiplexer.ConnectAsync(fixture.Redis.Configuration);
-        await disconnected.CloseAsync();
-        var cache = new RedisReadCache(disconnected, TimeProvider.System, NullLogger<RedisReadCache>.Instance);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var server = new RedisBuilder("redis:8.10.3-alpine").Build();
+        await server.StartAsync(timeout.Token);
+        var options = ConfigurationOptions.Parse(server.GetConnectionString());
+        options.AbortOnConnectFail = false;
+        options.AsyncTimeout = 250;
+        using var connection = await ConnectionMultiplexer.ConnectAsync(options);
+        await server.StopAsync(timeout.Token);
+        var cache = new RedisReadCache(connection, TimeProvider.System, NullLogger<RedisReadCache>.Instance);
         var result = await cache.GetAsync<Value>(Guid.NewGuid().ToString(), "detail", TimeSpan.FromSeconds(1), _ => Task.FromResult<Value?>(new("sql")), CancellationToken.None);
         Assert.Equal("sql", result!.Text);
     }

@@ -43,6 +43,7 @@ Architecture tests enforce inward dependencies. API contract tests use WebApplic
 | Skeleton browser bundle | 229.45 kB raw; CLI estimated transfer 64.01 kB |
 | Booking latency / throughput | Not measured; store implemented, HTTP flow pending |
 | SQL logical reads, 1M seats | SARGability 19,562 → 5; covering 1,106 → 16; keyset 95 → 3; [plans and methodology](docs/sql/README.md) |
+| 500-seat read model, SQL → cache | Median 3.0321 → 1.0260 ms; p95 5.3988 → 2.0646 ms; [workload and limitations](docs/evidence/cache-b8ccd90/README.md) |
 | Lighthouse / seat-map frame rate | Not measured; design approval pending |
 
 [Milestones](docs/PROGRESS.md) distinguish delivered work from planned work. Measurements will link to raw output and document the hardware, workload and commit used.
