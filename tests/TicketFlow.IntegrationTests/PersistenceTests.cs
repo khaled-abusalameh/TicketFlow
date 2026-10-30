@@ -8,7 +8,8 @@ using TicketFlow.Domain.Orders;
 namespace TicketFlow.IntegrationTests;
 
 [Trait("Category", "Container")]
-public sealed class PersistenceTests(SqlServerFixture fixture) : IClassFixture<SqlServerFixture>
+[Collection("SQL Server")]
+public sealed class PersistenceTests(SqlServerFixture fixture)
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
 

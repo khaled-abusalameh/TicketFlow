@@ -5,6 +5,9 @@ using TicketFlow.Infrastructure.Persistence;
 
 namespace TicketFlow.IntegrationTests;
 
+[CollectionDefinition("SQL Server")]
+public sealed class SqlServerCollection : ICollectionFixture<SqlServerFixture>;
+
 public sealed class SqlServerFixture : IAsyncLifetime
 {
     private readonly MsSqlContainer container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04").Build();
