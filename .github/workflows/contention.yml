@@ -1,0 +1,25 @@
+name: Contention evidence
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  five-thousand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TICKETFLOW_EVIDENCE: artifacts/http
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          global-json-file: global.json
+      - run: dotnet restore --locked-mode
+      - run: dotnet build -c Release --no-restore
+      - run: dotnet test tests/TicketFlow.IntegrationTests -c Release --no-build --filter 'Category=Load' --logger trx
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: contention-evidence
+          path: '**/artifacts/http/**'
+          if-no-files-found: error

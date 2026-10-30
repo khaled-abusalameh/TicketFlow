@@ -15,7 +15,9 @@ if (configured)
 {
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
     app.MapHub<SeatHub>("/hubs/seats", options => options.CloseOnAuthenticationExpiration = true);
+    app.MapTicketFlow();
 }
 if (app.Environment.IsDevelopment())
 {

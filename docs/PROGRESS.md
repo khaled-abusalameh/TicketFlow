@@ -10,8 +10,8 @@
 | Concurrency | Store tests passed; HTTP/load pending | Commit 2f0cb2a, run 41122900765: 256 contenders for each SQL locking/rowversion/Redis TTL strategy, one winning hold/order; stale Redis owner and TTL tests passed |
 | Cache | Components and real-Redis tests passed | Run 41124405246: versioned invalidation, two-instance stampede protection, actual server outage fallback; 500-seat median 3.0321ms SQL → 1.0260ms cache (sequential lab) |
 | Messaging | Published, real-broker tests passed | Commit 8fee4dd, run 41125144024: outbox/inbox, all three idempotent projections, delayed retry/DLQ, actual child-worker kill and redelivery passed |
-| Real-time | Implemented; two-host CI pending | JWT-protected typed hub, Redis backplane, current SQL snapshot/revision; Compose/proxy validation pending |
-| Security | Planned | Rotation/reuse detection, policy/resource authorization |
+| Real-time | Two-host tests passed | Commit 78cc460, run 41126202073: authenticated viewers on separate hosts share Redis broadcasts; anonymous negotiation rejected; Compose/proxy validation pending |
+| Security | Implemented; attack tests pending CI | Hashed rotating refresh families, JWT validation, cookie protections, organizer policy/resource ownership, order scoping and rate limits |
 | Observability | Planned | Logs, traces, health, resilience |
 | Design brief | Approval gate | Stop before tokens and product screens |
 | Design system and screens | Planned | Light/dark/RTL, screenshots reviewed |

@@ -1,6 +1,6 @@
 # ADR 009: SignalR notifications carry SQL inventory revisions
 
-Status: implemented; two-host verification pending. Date: 2026-10-30.
+Status: accepted; two-host verification passed in run 41126202073 on commit 78cc460. Date: 2026-10-30.
 
 The strongly typed SeatHub requires JWT authentication, checks that an event is published, and permits one event group per connection. Joining precedes loading the snapshot so a client can merge changes received during snapshot retrieval. Each seat carries the fixed-width hexadecimal SQL rowversion; clients must keep the newest revision and resync after reconnect. Expiry is derived from server time as well as durable inventory state.
 

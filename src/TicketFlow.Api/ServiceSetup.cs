@@ -1,8 +1,14 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 using TicketFlow.Application.Booking;
 using TicketFlow.Application.Catalog;
+using TicketFlow.Application.Organizing;
+using TicketFlow.Application.Security;
 using TicketFlow.Infrastructure.Booking;
 using TicketFlow.Infrastructure.Caching;
 using TicketFlow.Infrastructure.Catalog;
@@ -34,11 +40,35 @@ internal static class ServiceSetup
                         context.Token = token;
                     return Task.CompletedTask;
                 },
+                OnTokenValidated = context =>
+                {
+                    if (!Guid.TryParse(context.Principal?.FindFirst("sub")?.Value, out var subject) || subject == Guid.Empty)
+                        context.Fail("Invalid token subject.");
+                    return Task.CompletedTask;
+                },
             };
         });
         builder.Services.AddAuthorization(options => options.AddPolicy("Organizer", policy => policy.RequireRole("Organizer")));
         builder.Services.AddPooledDbContextFactory<TicketFlowDbContext>(options => options.UseSqlServer(sql));
         builder.Services.AddScoped<SqlEventCatalog>();
+        builder.Services.AddScoped<IEventDiscovery, SqlEventDiscovery>();
+        builder.Services.AddScoped<IOrganizerStore, SqlOrganizerStore>();
+        builder.Services.AddSingleton<IAuthorizationHandler, OwnEventAuthorization>();
+        builder.Services.AddSingleton(new PasswordHasher<UserRecord>(Options.Create(new PasswordHasherOptions { IterationCount = 220_000 })));
+        builder.Services.AddSingleton<IIdentityStore, SqlIdentityStore>();
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = 429;
+            options.OnRejected = async (context, ct) =>
+            {
+                context.HttpContext.Response.Headers.RetryAfter = "60";
+                await Results.Problem(statusCode: 429, title: "Too many attempts. Wait a minute before trying again.").ExecuteAsync(context.HttpContext);
+            };
+            options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.AddPolicy("booking", context => RateLimitPartition.GetFixedWindowLimiter(context.User.FindFirst("sub")?.Value ?? "anonymous",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        });
         var signalR = builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4096);
         var redisString = builder.Configuration.GetConnectionString("Redis");
         if (!string.IsNullOrWhiteSpace(redisString))
