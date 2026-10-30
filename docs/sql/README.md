@@ -11,3 +11,19 @@ The dedicated SQL evidence workflow runs QueryEvidenceTests on a real SQL Server
 3. **Keyset vs OFFSET:** both return the same 50-seat page after 9,000 rows. OFFSET reads through the earlier range; keyset seeks after a unique label within one event. The cursor lookup is setup, not part of the measured keyset query; a real client carries the previous page's last label.
 
 Numbers belong in results.json only after the workflow executes. Logical reads are page accesses, not elapsed time or a production throughput claim. This lab's distribution, indexes and warm-cache behavior are deliberately controlled; results do not generalize to every workload.
+
+## Executed evidence
+
+[Run 41121566565](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41121566565) passed on commit `bec0194` on 2026-10-30. SQL Server reported engine 16.00.4295; the verified seed contained exactly 1,000,000 seats across 100 events. It ran on GitHub-hosted ubuntu-latest with a SQL Server 2022 CU27 container. CPU/memory were not captured in this first lab; these are logical-read comparisons, not a latency or hardware capacity claim.
+
+| Query change | Logical reads before | After | Rows returned by each |
+| --- | ---: | ---: | ---: |
+| SUBSTRING predicate → indexed literal label | 19,562 | 5 | 100 |
+| Event/label covering index | 1,106 | 16 | 1,112 |
+| OFFSET 9,000 → keyset cursor | 95 | 3 | 50 |
+
+Raw [results](../evidence/sql-bec0194/results.json), SQL, STATISTICS IO text and actual `.sqlplan` files are committed in [the evidence directory](../evidence/sql-bec0194).
+
+The actual label plan changed from a parallel clustered index scan to a label index seek. For the covering case, the optimizer chose a **label-index seek with a residual EventId filter**, not a key lookup: the label index from the first experiment already covered the projection. The improved composite index seeks the event and label range together and includes the projected values. This reduces the pages traversed even though both operators are called Index Seek. A lookup would retrieve missing projected columns from the clustered index once per qualifying key; the optimizer avoided that option in this run. Do not infer efficiency from the word "seek" alone.
+
+OFFSET and keyset both use a seek/top plan, but OFFSET must traverse and discard the preceding rows. The keyset plan starts after the carried cursor. All pairs assert exact row equality, not just matching counts. The lab does not automatically promote experimental indexes to the production schema; write/storage costs still need workload validation.

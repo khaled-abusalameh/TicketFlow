@@ -1,0 +1,1 @@
+SELECT Label, Tier, PriceAmount FROM Seats WHERE SUBSTRING(Label, 3, 20) = N'9999' ORDER BY EventId

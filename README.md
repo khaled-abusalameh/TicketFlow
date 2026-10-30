@@ -2,7 +2,7 @@
 
 Event ticketing built around one hard constraint: competing customers must never buy the same seat.
 
-**Work in progress.** The domain, EF mappings/migrations, transactional booking store and simulated payment service are implemented. Container-backed validation is pending on GitHub Actions; booking HTTP endpoints and product screens are pending. No performance or scalability claims are made at this stage.
+**Work in progress.** The domain, EF mappings/migrations, transactional booking store and simulated payment service passed GitHub Actions with real SQL Server. Booking HTTP endpoints and product screens are pending. The SQL evidence lab has measured results; production throughput remains unmeasured.
 
 ## Stack
 
@@ -38,11 +38,11 @@ Architecture tests enforce inward dependencies. API contract tests use WebApplic
 
 | Measure | Result |
 | --- | --- |
-| Local backend tests | 40 passed: 31 domain, 4 application, 2 architecture, 3 API contracts; container tests excluded |
+| Backend tests on commit faec2d9 | 50 passed: 31 domain, 4 application, 2 architecture, 3 API contracts, 10 real-SQL tests; [CI run](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41122062849) |
 | Frontend tests | 4 passed across 2 files |
 | Skeleton browser bundle | 229.45 kB raw; CLI estimated transfer 64.01 kB |
 | Booking latency / throughput | Not measured; store implemented, HTTP flow pending |
-| SQL logical reads | Not measured |
+| SQL logical reads, 1M seats | SARGability 19,562 → 5; covering 1,106 → 16; keyset 95 → 3; [plans and methodology](docs/sql/README.md) |
 | Lighthouse / seat-map frame rate | Not measured; design approval pending |
 
 [Milestones](docs/PROGRESS.md) distinguish delivered work from planned work. Measurements will link to raw output and document the hardware, workload and commit used.

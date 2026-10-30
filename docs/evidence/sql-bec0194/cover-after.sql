@@ -1,0 +1,1 @@
+SELECT Label, Tier, PriceAmount FROM Seats WHERE EventId = '6c1cf872-c817-49a5-8209-68f9d9860875' AND Label >= N'S-1' AND Label < N'S-2' ORDER BY Label

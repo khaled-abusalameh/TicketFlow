@@ -1,0 +1,1 @@
+SELECT Label, Tier, PriceAmount FROM Seats WHERE Label = N'S-9999' ORDER BY EventId

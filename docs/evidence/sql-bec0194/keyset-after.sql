@@ -1,0 +1,1 @@
+SELECT TOP (50) Label, Tier, PriceAmount FROM Seats WHERE EventId = '6c1cf872-c817-49a5-8209-68f9d9860875' AND Label > N'S-9098' ORDER BY Label

@@ -1,0 +1,36 @@
+{
+  "SeededSeats": 1000000,
+  "Engine": "16.00.4295",
+  "Measurements": [
+    {
+      "Name": "label-before",
+      "LogicalReads": 19562,
+      "RowCount": 100
+    },
+    {
+      "Name": "label-after",
+      "LogicalReads": 5,
+      "RowCount": 100
+    },
+    {
+      "Name": "cover-before",
+      "LogicalReads": 1106,
+      "RowCount": 1112
+    },
+    {
+      "Name": "cover-after",
+      "LogicalReads": 16,
+      "RowCount": 1112
+    },
+    {
+      "Name": "offset-before",
+      "LogicalReads": 95,
+      "RowCount": 50
+    },
+    {
+      "Name": "keyset-after",
+      "LogicalReads": 3,
+      "RowCount": 50
+    }
+  ]
+}
