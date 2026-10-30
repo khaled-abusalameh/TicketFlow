@@ -7,8 +7,8 @@
 | Domain | Published, CI passed | 31 domain tests; commit 212f951; run 41119827746 succeeded |
 | Data | Published, CI passed | Fluent mapping, generated migrations, million-seat seed, 5 real SQL tests; PKCS advisory patched to 10.0.14; SQL evidence run 41121566565 passed |
 | Booking | Store/service CI passed; HTTP pending | Commit faec2d9, run 41122062849: transactional hold, simulated payment, idempotency and 256 contested SQL calls; API endpoints pending authentication |
-| Concurrency | Planned | Three strategies, contested requests, zero duplicate sales |
-| Cache | Planned | Cache-aside, outage behavior, measured latency |
+| Concurrency | Store tests passed; HTTP/load pending | Commit 2f0cb2a, run 41122900765: 256 contenders for each SQL locking/rowversion/Redis TTL strategy, one winning hold/order; stale Redis owner and TTL tests passed |
+| Cache | Components implemented; container CI pending | Versioned cache-aside decorator, two-instance stampede protection, outage fallback; latency harness added, measurements pending |
 | Messaging | Planned | Outbox/inbox, retries, DLQ, restart test |
 | Real-time | Planned | Authenticated SignalR across two instances |
 | Security | Planned | Rotation/reuse detection, policy/resource authorization |

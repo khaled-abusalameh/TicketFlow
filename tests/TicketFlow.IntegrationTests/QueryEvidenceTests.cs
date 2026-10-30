@@ -8,7 +8,8 @@ namespace TicketFlow.IntegrationTests;
 
 [Trait("Category", "Benchmark")]
 [Trait("Category", "Container")]
-public sealed class QueryEvidenceTests(SqlServerFixture fixture) : IClassFixture<SqlServerFixture>
+[Collection("SQL Server")]
+public sealed class QueryEvidenceTests(SqlServerFixture fixture)
 {
     [Fact]
     public async Task Million_seat_query_lab_records_real_plans_reads_and_equivalent_results()
