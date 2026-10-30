@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using TicketFlow.Application.Booking;
 using TicketFlow.Application.Catalog;
 using TicketFlow.Application.Organizing;
+using TicketFlow.Application.Reporting;
 using TicketFlow.Application.Security;
 using TicketFlow.Domain.Common;
 
@@ -88,6 +90,25 @@ internal static class ApiEndpoints
         }).RequireRateLimiting("booking").Produces<BookingReceipt>().ProducesProblem(409).ProducesProblem(404);
 
         var organizer = app.MapGroup("/api/v1/organizer/events").RequireAuthorization("Organizer").WithTags("Organizer");
+        var reports = app.MapGroup("/api/v1/reports").RequireAuthorization("Organizer").RequireRateLimiting("booking").WithTags("Reports");
+        reports.MapPost("", async (ExportRequest request, IReportStore store, HttpContext context, CancellationToken ct) =>
+        {
+            var result = await store.EnqueueAsync(UserId(context.User), request, ct);
+            return result.IsSuccess ? Results.Accepted("/api/v1/reports/" + result.Value.Id, result.Value) : Failure(result.Error!);
+        }).Produces<ExportStatus>(202).ProducesProblem(400);
+        reports.MapGet("/{id:guid}", async (Guid id, IReportStore store, HttpContext context, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var status = await store.StatusAsync(id, UserId(context.User), ct);
+            return status is null ? Results.Problem(statusCode: 404, title: "Report not found.") : Results.Ok(status);
+        }).Produces<ExportStatus>().ProducesProblem(404);
+        reports.MapGet("/{id:guid}/download", async (Guid id, IReportStore store, HttpContext context, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var csv = await store.DownloadAsync(id, UserId(context.User), ct);
+            return csv is null ? Results.Problem(statusCode: 404, title: "No completed report is available.")
+                : Results.File(Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", "ticketflow-revenue-" + id + ".csv");
+        }).Produces(200, contentType: "text/csv").ProducesProblem(404);
         organizer.MapPost("", async (EventDraft draft, IOrganizerStore store, HttpContext context, CancellationToken ct) =>
         {
             var result = await store.CreateAsync(draft, UserId(context.User), ct);

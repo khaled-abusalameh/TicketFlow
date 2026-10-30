@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TicketFlow.Application\TicketFlow.Application.csproj" />
+    <EmbeddedResource Include="../../docs/sql/weekly-revenue.sql" LogicalName="TicketFlow.WeeklyRevenue.sql" />
   </ItemGroup>
 
   <ItemGroup>

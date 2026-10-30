@@ -18,6 +18,33 @@ public sealed class BookingFlowTests(SqlServerFixture fixture)
     private SqlBookingStore Store => new(new ContextFactory(fixture), clock);
 
     [Fact]
+    public async Task Expiry_persists_terminal_order_state_and_is_safe_to_repeat()
+    {
+        var (show, seat) = await SeedAsync();
+        var held = await Store.HoldAsync(new HoldCommand(show.Id, seat.Id, CustomerId.New(), Guid.NewGuid()), CancellationToken.None);
+        clock.Advance(Hold.Duration);
+        var expiry = new HoldExpiryWorker(new ContextFactory(fixture), clock);
+        Assert.True(await expiry.ExpireAsync(new HoldId(held.Value.HoldId), CancellationToken.None));
+        Assert.False(await expiry.ExpireAsync(new HoldId(held.Value.HoldId), CancellationToken.None));
+        await using var db = fixture.CreateContext();
+        Assert.Null((await db.Seats.SingleAsync(x => x.Id == seat.Id, CancellationToken.None)).ActiveHoldId);
+        Assert.Equal(OrderStatus.Expired, (await db.Orders.SingleAsync(x => x.Id == new OrderId(held.Value.OrderId), CancellationToken.None)).Status);
+    }
+
+    [Fact]
+    public async Task Delayed_expiry_cleanup_never_releases_a_new_customers_hold()
+    {
+        var (show, seat) = await SeedAsync();
+        var old = await Store.HoldAsync(new HoldCommand(show.Id, seat.Id, CustomerId.New(), Guid.NewGuid()), CancellationToken.None);
+        clock.Advance(Hold.Duration);
+        var next = await Store.HoldAsync(new HoldCommand(show.Id, seat.Id, CustomerId.New(), Guid.NewGuid()), CancellationToken.None);
+        Assert.True(next.IsSuccess);
+        Assert.True(await new HoldExpiryWorker(new ContextFactory(fixture), clock).ExpireAsync(new HoldId(old.Value.HoldId), CancellationToken.None));
+        await using var db = fixture.CreateContext();
+        Assert.Equal(new HoldId(next.Value.HoldId), (await db.Seats.SingleAsync(x => x.Id == seat.Id, CancellationToken.None)).ActiveHoldId);
+    }
+
+    [Fact]
     public async Task A_hold_retry_replays_one_order_and_reusing_its_key_for_another_seat_fails()
     {
         var (show, seat) = await SeedAsync();

@@ -6,10 +6,12 @@ using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using StackExchange.Redis;
 using TicketFlow.Application.Messaging;
+using TicketFlow.Infrastructure.Booking;
 using TicketFlow.Infrastructure.Caching;
 using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
 using TicketFlow.Infrastructure.Realtime;
+using TicketFlow.Infrastructure.Reporting;
 
 namespace TicketFlow.Worker;
 
@@ -32,7 +34,12 @@ public sealed class DeliveryWorker(IConfiguration configuration, IHostEnvironmen
             configuration["ConnectionStrings:Redis"] ?? throw new InvalidOperationException("ConnectionStrings:Redis is required."));
         var cache = redis is null ? null : new RedisReadCache(redis, clock, loggers.CreateLogger<RedisReadCache>());
         var tasks = names.Select(name => ConsumeWithRecoveryAsync(name)).ToList();
-        if (testConsumer is null) tasks.Add(PublishWithRecoveryAsync());
+        if (testConsumer is null)
+        {
+            tasks.Add(PublishWithRecoveryAsync());
+            tasks.Add(ExpireWithRecoveryAsync());
+            tasks.Add(ReportsWithRecoveryAsync());
+        }
         await Task.WhenAll(tasks);
 
         async Task ConsumeWithRecoveryAsync(string name)
@@ -82,6 +89,30 @@ public sealed class DeliveryWorker(IConfiguration configuration, IHostEnvironmen
                     logger.LogWarning(error, "Outbox scan failed; retained messages will be retried");
                     await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
                 }
+            }
+        }
+
+        async Task ExpireWithRecoveryAsync()
+        {
+            var expiry = new HoldExpiryWorker(contexts, clock);
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try { await expiry.ExpireBatchAsync(stoppingToken); }
+                catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+                { logger.LogWarning(error, "Hold expiry sweep failed; inventory expiry checks remain authoritative"); }
+                await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+            }
+        }
+
+        async Task ReportsWithRecoveryAsync()
+        {
+            var pump = new ReportPump(contexts, loggers.CreateLogger<ReportPump>());
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try { await pump.RunOneAsync(stoppingToken); }
+                catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+                { logger.LogWarning(error, "Report queue scan failed; uncommitted jobs remain queued"); }
+                await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
             }
         }
     }

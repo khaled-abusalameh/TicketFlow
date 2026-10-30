@@ -8,6 +8,7 @@ using StackExchange.Redis;
 using TicketFlow.Application.Booking;
 using TicketFlow.Application.Catalog;
 using TicketFlow.Application.Organizing;
+using TicketFlow.Application.Reporting;
 using TicketFlow.Application.Security;
 using TicketFlow.Infrastructure.Booking;
 using TicketFlow.Infrastructure.Caching;
@@ -16,6 +17,7 @@ using TicketFlow.Infrastructure.Diagnostics;
 using TicketFlow.Infrastructure.Payments;
 using TicketFlow.Infrastructure.Persistence;
 using TicketFlow.Infrastructure.Realtime;
+using TicketFlow.Infrastructure.Reporting;
 using TicketFlow.Infrastructure.Security;
 
 namespace TicketFlow.Api;
@@ -55,6 +57,7 @@ internal static class ServiceSetup
         builder.Services.AddScoped<SqlEventCatalog>();
         builder.Services.AddScoped<IEventDiscovery, SqlEventDiscovery>();
         builder.Services.AddScoped<IOrganizerStore, SqlOrganizerStore>();
+        builder.Services.AddScoped<IReportStore, SqlReportStore>();
         builder.Services.AddSingleton<IAuthorizationHandler, OwnEventAuthorization>();
         builder.Services.AddSingleton(new PasswordHasher<UserRecord>(Options.Create(new PasswordHasherOptions { IterationCount = 220_000 })));
         builder.Services.AddSingleton<IIdentityStore, SqlIdentityStore>();
