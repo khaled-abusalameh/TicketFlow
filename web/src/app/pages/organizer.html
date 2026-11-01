@@ -1,0 +1,329 @@
+<div class="wrap">
+  <header class="page-head dashboard-head">
+    <div>
+      <span class="eyebrow">{{
+        ui.t('THE WORKING SIDE OF A GOOD NIGHT', 'الشغل اللي ورا الليلة الحلوة')
+      }}</span>
+      <h1>{{ ui.t('YOUR BOX OFFICE.', 'شباك تذاكرك.') }}</h1>
+      <p class="muted">
+        {{ session.user()?.displayName }} ·
+        {{ ui.t('A clear view of every seat and sale.', 'صورة واضحة لكل مقعد وبيعة.') }}
+      </p>
+    </div>
+    <button class="button" (click)="export()" [disabled]="exporting() || loading()">
+      <app-icon name="download" />{{
+        exporting()
+          ? ui.t('Preparing export…', 'تجهيز التقرير…')
+          : ui.t('Export revenue', 'تصدير الإيرادات')
+      }}
+    </button>
+  </header>
+  @if (loading()) {
+    <div class="stack section" role="status" aria-busy="true">
+      <span class="sr-only">{{ ui.t('Loading your box office', 'تحميل شباك تذاكرك') }}</span>
+      <div class="skeleton tall"></div>
+    </div>
+  } @else if (error()) {
+    <div class="empty">
+      <p class="notice error" role="alert">{{ error() }}</p>
+      <button class="button" (click)="load()">{{ ui.t('Try again', 'جرّب كمان مرة') }}</button>
+    </div>
+  } @else if (data(); as dashboard) {
+    @if (actionError()) {
+      <p class="notice error" role="alert">{{ actionError() }}</p>
+    }
+    @if (report(); as job) {
+      <div class="notice row between" role="status">
+        <span>{{
+          job.status === 'Ready'
+            ? ui.t('Your revenue export is ready.', 'تقرير الإيرادات جاهز.')
+            : job.status === 'Failed'
+              ? ui.t(
+                  job.failure || 'Export failed. Choose a shorter period.',
+                  'تعذّر تجهيز التقرير. جرّب كمان مرة.'
+                )
+              : ui.t(
+                  'Your export is being prepared. Last 30 days, all currencies.',
+                  'عم نجهّز التقرير. آخر ٣٠ يوم، كل العملات.'
+                )
+        }}</span>
+        @if (job.status === 'Ready') {
+          <button class="button small" (click)="downloadReport()">
+            {{ ui.t('Download CSV', 'تنزيل CSV') }}
+          </button>
+        } @else if (job.status === 'Queued' && !exporting()) {
+          <button class="button small" (click)="checkReport()">
+            {{ ui.t('Check status', 'راجع الحالة') }}
+          </button>
+        }
+      </div>
+    }
+    <div class="dashboard-filter">
+      <span class="eyebrow">{{
+        ui.t('ALL-TIME TOTALS / PAID ORDERS', 'الإجماليات / الطلبات المدفوعة')
+      }}</span
+      ><label class="field small" for="dashboard-currency"
+        ><span class="sr-only">{{ ui.t('Reporting currency', 'عملة التقرير') }}</span
+        ><select id="dashboard-currency" [value]="currency()" (change)="changeCurrency($event)">
+          @for (item of currencies().length ? currencies() : ['JOD']; track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select></label
+      >
+    </div>
+    <section class="kpis" [attr.aria-label]="ui.t('Sales totals', 'إجماليات المبيعات')">
+      <div>
+        <span class="eyebrow">{{ ui.t('PAID GROSS REVENUE', 'إجمالي الإيراد المدفوع') }}</span
+        ><strong>{{ ui.money(revenue()?.amount || 0, currency()) }}</strong
+        ><span class="small muted">{{
+          ui.t('Before any refunds; currencies kept separate', 'قبل أي استرداد؛ كل عملة لحالها')
+        }}</span>
+      </div>
+      <div>
+        <span class="eyebrow">{{ ui.t('PAID TICKETS', 'التذاكر المدفوعة') }}</span
+        ><strong>{{ revenue()?.tickets || 0 }}</strong
+        ><span class="small muted"
+          >{{ currency() }} · {{ ui.t('Confirmed purchases', 'مشتريات مؤكّدة') }}</span
+        >
+      </div>
+      <div>
+        <span class="eyebrow">{{ ui.t('SEAT SELL-THROUGH', 'نسبة المقاعد المباعة') }}</span
+        ><strong>{{ total() ? ((sold() / total()) * 100).toFixed(1) : '0' }}<small>%</small></strong
+        ><span class="small muted"
+          ><bdi dir="ltr">{{ sold() }} / {{ total() }}</bdi> {{ ui.t('seats', 'مقعد') }}</span
+        >
+      </div>
+    </section>
+    <section class="section rule">
+      <app-sales-chart [sales]="dashboard.sales" [currency]="currency()" />
+    </section>
+    <section class="section">
+      <div class="section-head">
+        <h2>{{ ui.t('ON YOUR BILL', 'فعالياتك') }}</h2>
+        <span class="small muted">{{ ui.t('Latest 100 events', 'آخر ١٠٠ فعالية') }}</span>
+      </div>
+      @if (!dashboard.events.length) {
+        <div class="empty">
+          <h3>{{ ui.t('Your stage is ready.', 'المسرح جاهز إلك.') }}</h3>
+          <p class="muted">
+            {{
+              ui.t(
+                'Create your first event below. Save a draft before opening the doors.',
+                'اعمل أول فعالية تحت. احفظ مسودة قبل ما تفتح الأبواب.'
+              )
+            }}
+          </p>
+        </div>
+      } @else {
+        <p class="small muted mobile-table-hint">
+          {{
+            ui.t(
+              'Scroll the table sideways to see every column.',
+              'مرّر الجدول أفقيًا لتشوف كل الأعمدة.'
+            )
+          }}
+        </p>
+        <div
+          class="table-scroll"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="ui.t('Your events table', 'جدول فعالياتك')"
+        >
+          <table class="data-table">
+            <caption class="sr-only">
+              {{
+                ui.t('Your events and publication status', 'فعالياتك وحالة نشرها')
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ ui.t('Event', 'الفعالية') }}</th>
+                <th scope="col">{{ ui.t('Date', 'الموعد') }}</th>
+                <th scope="col">{{ ui.t('Status', 'الحالة') }}</th>
+                <th scope="col">{{ ui.t('Action', 'الإجراء') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of dashboard.events; track item.event.id) {
+                <tr>
+                  <td>
+                    <strong>{{ item.event.title }}</strong
+                    ><br /><span class="small muted">{{ item.event.venue }}</span>
+                  </td>
+                  <td class="small">{{ ui.date(item.event.startsAt) }}</td>
+                  <td>
+                    <span class="badge" [class.success]="item.status === 'Published'">{{
+                      item.status === 'Published'
+                        ? ui.t('Live', 'منشورة')
+                        : item.status === 'Draft'
+                          ? ui.t('Draft', 'مسودة')
+                          : ui.t('Cancelled', 'ملغاة')
+                    }}</span>
+                  </td>
+                  <td>
+                    @if (item.status === 'Draft') {
+                      <button
+                        class="button small"
+                        [disabled]="publishing() === item.event.id"
+                        (click)="publish(item.event.id)"
+                      >
+                        {{ ui.t('Publish', 'انشر') }}
+                      </button>
+                    } @else {
+                      <a class="button quiet small" [routerLink]="['/events', item.event.id]"
+                        >{{ ui.t('View', 'عرض') }}<app-icon
+                      /></a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+    <section class="section rule">
+      <h2>{{ ui.t('SECTION BY SECTION', 'قسم بقسم') }}</h2>
+      <div class="tier-grid">
+        @for (tier of tiers(); track tier.eventId + tier.tier) {
+          <div class="tier">
+            <div class="row between">
+              <strong>{{ tier.tier }}</strong
+              ><bdi class="small" dir="ltr">{{ tier.sold }} / {{ tier.capacity }}</bdi>
+            </div>
+            <progress
+              [value]="tier.sold"
+              [max]="tier.capacity"
+              [attr.aria-label]="tier.tier + ' ' + ui.t('sold seats', 'مقاعد مباعة')"
+            ></progress
+            ><span class="small muted">
+              @for (item of dashboard.events; track item.event.id) {
+                @if (item.event.id === tier.eventId) {
+                  {{ item.event.title }}
+                }
+              }
+            </span>
+          </div>
+        } @empty {
+          <p class="muted">
+            {{
+              ui.t(
+                'Section totals appear after you create an event.',
+                'إجماليات الأقسام بتظهر بعد إنشاء فعالية.'
+              )
+            }}
+          </p>
+        }
+      </div>
+    </section>
+    <section class="section admin-tools">
+      <details class="create-event">
+        <summary>
+          <app-icon name="plus" />{{ ui.t('Create a new event', 'إنشاء فعالية جديدة') }}
+        </summary>
+        <form [formGroup]="form" (ngSubmit)="create()" class="stack" novalidate>
+          <p class="muted small">
+            {{
+              ui.t(
+                'Start with a numbered seating layout. Review your draft before publishing.',
+                'ابدأ بمخطط مقاعد مرقّم. راجع المسودة قبل النشر.'
+              )
+            }}
+          </p>
+          @if (createError()) {
+            <p id="create-error" tabindex="-1" class="notice error" role="alert">
+              {{ createError() }}
+            </p>
+          }
+          @if (created()) {
+            <p class="notice success" role="status">{{ created() }}</p>
+          }
+          <div class="form-grid">
+            <label class="field" for="draft-title"
+              >{{ ui.t('Event name', 'اسم الفعالية')
+              }}<input id="draft-title" formControlName="title" maxlength="160" required /></label
+            ><label class="field" for="draft-venue"
+              >{{ ui.t('Venue', 'المكان')
+              }}<input id="draft-venue" formControlName="venue" maxlength="160" required /></label
+            ><label class="field" for="draft-date"
+              >{{ ui.t('Start · your device’s local time', 'الموعد · حسب توقيت جهازك')
+              }}<input
+                id="draft-date"
+                type="datetime-local"
+                formControlName="startsAt"
+                required /></label
+            ><label class="field" for="draft-tier"
+              >{{ ui.t('Section name', 'اسم القسم')
+              }}<input id="draft-tier" formControlName="tier" maxlength="40" required /></label
+            ><label class="field" for="draft-rows"
+              >{{ ui.t('Rows · 1–26', 'الصفوف · ١–٢٦')
+              }}<input
+                id="draft-rows"
+                type="number"
+                formControlName="rows"
+                min="1"
+                max="26"
+                step="1" /></label
+            ><label class="field" for="draft-cols"
+              >{{ ui.t('Seats per row · 1–40', 'المقاعد بالصف · ١–٤٠')
+              }}<input
+                id="draft-cols"
+                type="number"
+                formControlName="columns"
+                min="1"
+                max="40"
+                step="1" /></label
+            ><label class="field" for="draft-price"
+              >{{ ui.t('Ticket price', 'سعر التذكرة')
+              }}<input
+                id="draft-price"
+                type="number"
+                formControlName="amount"
+                min="0"
+                max="1000000"
+                step="0.001" /></label
+            ><label class="field" for="draft-currency"
+              >{{ ui.t('Currency', 'العملة')
+              }}<select id="draft-currency" formControlName="currency">
+                <option>JOD</option>
+                <option>USD</option>
+                <option>EUR</option>
+              </select></label
+            >
+          </div>
+          <div class="row between">
+            <span class="small">{{ capacity() }} {{ ui.t('numbered seats', 'مقعد مرقّم') }}</span
+            ><button type="submit" class="button primary" [disabled]="creating()">
+              {{ creating() ? ui.t('Saving…', 'حفظ…') : ui.t('Save draft', 'حفظ المسودة') }}
+            </button>
+          </div>
+        </form>
+      </details>
+      <details class="verify-ticket">
+        <summary><app-icon name="ticket" />{{ ui.t('Verify a ticket', 'تحقق من تذكرة') }}</summary>
+        <form class="stack" (submit)="$event.preventDefault(); checkTicket(ticketCode.value)">
+          <label class="field" for="ticket-code"
+            >{{ ui.t('Scan or paste the ticket code', 'امسح أو الصق رمز التذكرة')
+            }}<input id="ticket-code" #ticketCode maxlength="200" autocomplete="off" /></label
+          ><button class="button" type="submit" [disabled]="checking()">
+            {{ ui.t('Verify ticket', 'تحقق من التذكرة') }}
+          </button>
+          @if (checkError()) {
+            <p class="notice error" role="alert">{{ checkError() }}</p>
+          }
+          @if (checked(); as ticket) {
+            <p class="notice success" role="status">
+              ✓ {{ ticket.event.title }} · {{ ticket.seatLabel }} ·
+              {{
+                ui.t(
+                  'Valid paid ticket. Verification does not mark admission.',
+                  'تذكرة مدفوعة وصالحة. التحقق ما بسجّل الدخول.'
+                )
+              }}
+            </p>
+          }
+        </form>
+      </details>
+    </section>
+  }
+</div>

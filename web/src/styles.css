@@ -258,6 +258,7 @@ small,
   }
 }
 .skip {
+  clip-path: inset(50%);
   position: fixed;
   top: -100px;
   inset-inline-start: 16px;
@@ -267,6 +268,7 @@ small,
   padding: 12px 24px;
 }
 .skip:focus {
+  clip-path: none;
   top: 8px;
 }
 .sr-only {
@@ -403,4 +405,37 @@ small,
   .button {
     padding-inline: 16px;
   }
+}
+@media print {
+  :root {
+    --paper: #fff;
+    --surface: #fff;
+    --ink: #1c2623;
+    --muted: #444;
+    --line: #777;
+    color-scheme: light;
+  }
+  .site-header,
+  .site-footer,
+  .skip {
+    display: none !important;
+  }
+  .wrap {
+    width: 100%;
+    margin: 0;
+  }
+  body {
+    background: white;
+    color: #1c2623;
+  }
+  main {
+    min-height: 0;
+  }
+  @page {
+    margin: 18mm;
+    size: A4;
+  }
+}
+.split > * {
+  min-width: 0;
 }

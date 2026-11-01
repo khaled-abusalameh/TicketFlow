@@ -1,0 +1,147 @@
+<div class="wrap">
+  <a class="back-link" routerLink="/">{{ ui.t('← Back to the programme', 'الرجوع للبرنامج ←') }}</a>
+  @if (loading()) {
+    <div class="section stack" role="status" aria-busy="true">
+      <span class="sr-only">{{ ui.t('Loading event and seats', 'تحميل الفعالية والمقاعد') }}</span>
+      <div class="skeleton short"></div>
+      <div class="skeleton tall"></div>
+    </div>
+  } @else if (error()) {
+    <div class="empty">
+      <h1>{{ ui.t('A brief intermission.', 'استراحة قصيرة.') }}</h1>
+      <p class="notice error" role="alert">{{ error() }}</p>
+      <button class="button" (click)="load()">{{ ui.t('Try again', 'جرّب كمان مرة') }}</button>
+    </div>
+  } @else if (event(); as show) {
+    <header class="event-header">
+      <div>
+        <span class="eyebrow">{{
+          ui.t('ONE NIGHT / LIVE IN JORDAN', 'ليلة واحدة / موسيقى حيّة بالأردن')
+        }}</span>
+        <h1>{{ show.title }}</h1>
+        <div class="row event-meta">
+          <span><app-icon name="pin" />{{ show.venue }}</span
+          ><span
+            ><app-icon name="clock" />{{
+              ui.date(show.startsAt, {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            }}</span
+          >
+        </div>
+      </div>
+      <div class="date-stamp" aria-hidden="true">
+        <span>{{ ui.date(show.startsAt, { month: 'short' }) }}</span
+        ><strong>{{ ui.date(show.startsAt, { day: '2-digit' }) }}</strong
+        ><span>{{ ui.date(show.startsAt, { weekday: 'long' }) }}</span>
+      </div>
+    </header>
+    <div class="split section">
+      <section>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">{{ ui.t('01 / FIND YOUR PLACE', '٠١ / لاقي مكانك') }}</span>
+            <h2>{{ ui.t('Every seat has a story.', 'كل مقعد إله حكاية.') }}</h2>
+          </div>
+        </div>
+        <p class="connection small" role="status">
+          <span class="live-dot" [class.disconnected]="store.connection() !== 'live'"></span
+          >{{
+            store.connection() === 'live'
+              ? ui.t('Live availability', 'المقاعد تتحدث مباشرة')
+              : store.connection() === 'reconnecting'
+                ? ui.t(
+                    'Connection interrupted. Rechecking seats…',
+                    'الاتصال انقطع. عم نراجع المقاعد…'
+                  )
+                : ui.t('Availability refreshes every few seconds', 'المقاعد بتتحدّث كل كم ثانية')
+          }}
+        </p>
+        <app-seat-map
+          [seats]="store.seats()"
+          [selected]="store.selectedId()"
+          (choose)="store.select($event)"
+        />
+      </section>
+      <aside class="booking-summary stack">
+        <div class="summary-title">
+          <app-icon name="ticket" />
+          <h3>{{ ui.t('YOUR NIGHT', 'ليلتك') }}</h3>
+        </div>
+        @if (store.selected(); as seat) {
+          <div class="seat-choice">
+            <span class="eyebrow">{{ ui.t('SEAT / SECTION', 'المقعد / القسم') }}</span
+            ><strong>{{ seat.label }}</strong
+            ><span>{{ seat.tier }}</span>
+          </div>
+          <div class="row between rule price-line">
+            <span>{{ ui.t('One ticket', 'تذكرة واحدة') }}</span
+            ><span class="amount">{{ ui.money(seat.amount, seat.currency) }}</span>
+          </div>
+          @if (seat.status !== 'Available' && !bookingError()) {
+            <p class="notice error" role="alert">
+              {{
+                ui.t(
+                  'This seat was just taken. Choose another seat.',
+                  'حدا سبقك على هالمقعد. اختار مقعد ثاني.'
+                )
+              }}
+            </p>
+          }
+          <button
+            class="button primary full"
+            [disabled]="busy() || seat.status !== 'Available'"
+            (click)="reserve()"
+          >
+            {{
+              busy()
+                ? ui.t('Saving your seat…', 'عم نحجزلك المقعد…')
+                : ui.t('Hold this seat', 'احجز هالمقعد مؤقتاً')
+            }}<app-icon />
+          </button>
+        } @else {
+          <div class="unselected">
+            <span class="seat-outline" aria-hidden="true"></span>
+            <p>
+              {{
+                ui.t(
+                  'Choose a seat on the map. We’ll keep it here for you.',
+                  'اختار مقعد من الخريطة، ورح يظهر هون.'
+                )
+              }}
+            </p>
+          </div>
+          <button class="button full" disabled>
+            {{ ui.t('Choose a seat first', 'اختار مقعد بالأول') }}
+          </button>
+        }
+        @if (bookingError()) {
+          <p class="notice error" role="alert">{{ bookingError() }}</p>
+        }
+        <p class="small muted">
+          {{
+            ui.t(
+              'Your seat is held for 10 minutes while you check out. The price shown is the full ticket price.',
+              'بنحجزلك المقعد ١٠ دقايق لحد ما تكمّل الدفع. السعر المعروض هو السعر الكامل للتذكرة.'
+            )
+          }}
+        </p>
+        <div class="summary-note">
+          <span class="eyebrow">{{ ui.t('A LITTLE BEFORE YOU GO', 'قبل ما تيجي') }}</span>
+          <p class="small">
+            {{
+              ui.t(
+                'Times are shown in Amman time. Keep your ticket ready at the door.',
+                'المواعيد بتوقيت عمّان. جهّز تذكرتك عند الباب.'
+              )
+            }}
+          </p>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

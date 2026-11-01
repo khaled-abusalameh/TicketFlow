@@ -1,9 +1,52 @@
 import { Routes } from '@angular/router';
+import { signedIn, organizerOnly } from './core/auth-guard';
 export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./pages/discover').then((m) => m.Discover),
+    title: 'Find your next night — TicketFlow',
+  },
+  {
+    path: 'events/:id',
+    loadComponent: () => import('./pages/event').then((m) => m.EventPage),
+    title: 'Choose your seat — TicketFlow',
+  },
+  {
+    path: 'checkout/:id',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/checkout').then((m) => m.Checkout),
+    title: 'Checkout — TicketFlow',
+  },
+  {
+    path: 'tickets',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/tickets').then((m) => m.Tickets),
+    title: 'My tickets — TicketFlow',
+  },
+  {
+    path: 'organizer',
+    canActivate: [organizerOnly],
+    loadComponent: () => import('./pages/organizer').then((m) => m.Organizer),
+    title: 'Your box office — TicketFlow',
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/auth').then((m) => m.AuthPage),
+    title: 'Sign in — TicketFlow',
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./pages/auth').then((m) => m.AuthPage),
+    title: 'Create account — TicketFlow',
+  },
   {
     path: 'styleguide',
     loadComponent: () => import('./pages/styleguide').then((m) => m.Styleguide),
     title: 'The Box Office — TicketFlow',
   },
-  { path: '', pathMatch: 'full', redirectTo: 'styleguide' },
+  {
+    path: '**',
+    loadComponent: () => import('./pages/not-found').then((m) => m.NotFound),
+    title: 'Off the programme — TicketFlow',
+  },
 ];

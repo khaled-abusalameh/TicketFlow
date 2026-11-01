@@ -1,0 +1,135 @@
+.event-header {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 48px;
+  align-items: center;
+  padding: 32px 0 40px;
+  border-bottom: 1px solid var(--line);
+}
+.event-header h1 {
+  max-width: 14ch;
+  text-transform: uppercase;
+  margin: 16px 0 24px;
+}
+.event-meta {
+  gap: 12px 24px;
+  font-size: 14px;
+}
+.event-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.date-stamp {
+  border: 1px solid var(--line);
+  padding: 24px 16px;
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  transform: rotate(3deg);
+}
+.date-stamp strong {
+  font: 800 72px/1 var(--font-display);
+}
+.date-stamp span {
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.booking-summary {
+  align-self: start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 28px;
+  position: sticky;
+  top: 24px;
+}
+.summary-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 20px;
+}
+.summary-title h3 {
+  font-size: 24px;
+}
+.seat-choice {
+  display: grid;
+  gap: 8px;
+}
+.seat-choice strong {
+  font: 800 64px/1 var(--font-display);
+}
+.price-line {
+  padding-bottom: 20px;
+}
+.unselected {
+  padding-block: 24px;
+  display: grid;
+  gap: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.seat-outline {
+  width: 48px;
+  height: 48px;
+  border: 2px dashed var(--line);
+  border-radius: 12px 12px 4px 4px;
+  transform: rotate(-5deg);
+}
+.summary-note {
+  padding-top: 20px;
+  border-top: 1px dashed var(--line);
+  display: grid;
+  gap: 12px;
+}
+.connection {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 20px;
+  color: var(--muted);
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.live-dot.disconnected {
+  background: var(--line);
+}
+.section-head h2 {
+  margin-top: 12px;
+  font-size: 36px;
+}
+@media (max-width: 900px) {
+  .booking-summary {
+    position: static;
+  }
+  .event-header {
+    gap: 24px;
+  }
+  .split {
+    gap: 24px;
+  }
+}
+@media (max-width: 600px) {
+  .event-header {
+    grid-template-columns: 1fr;
+    padding-top: 16px;
+  }
+  .date-stamp {
+    display: none;
+  }
+  .event-header h1 {
+    font-size: 52px;
+  }
+  .booking-summary {
+    padding: 24px;
+  }
+  .section-head h2 {
+    font-size: 32px;
+  }
+}

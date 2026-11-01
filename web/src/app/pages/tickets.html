@@ -1,0 +1,147 @@
+<div class="wrap tickets-page">
+  <header class="page-head">
+    <span class="eyebrow">{{
+      ui.t('YOUR COLLECTION / ADMIT ONE', 'مجموعتك / دخول لشخص واحد')
+    }}</span>
+    <h1>{{ ui.t('NIGHTS TO KEEP.', 'ليالي بتنحفظ.') }}</h1>
+    <p class="muted">
+      {{
+        ui.t(
+          'Your next good memory has a seat number. Latest 100 tickets.',
+          'ذكرياتك الجاية إلها رقم مقعد. آخر ١٠٠ تذكرة.'
+        )
+      }}
+    </p>
+  </header>
+  @if (loading()) {
+    <div class="stack section" role="status" aria-busy="true">
+      <span class="sr-only">{{ ui.t('Loading tickets', 'تحميل التذاكر') }}</span>
+      <div class="skeleton tall"></div>
+    </div>
+  } @else if (error()) {
+    <div class="empty">
+      <p class="notice error" role="alert">{{ error() }}</p>
+      <button class="button" (click)="load()">{{ ui.t('Try again', 'جرّب كمان مرة') }}</button>
+    </div>
+  } @else if (!tickets().length) {
+    <section class="empty">
+      <app-icon name="ticket" />
+      <h2>{{ ui.t('Your first stub is waiting.', 'أول تذكرة ناطرتك.') }}</h2>
+      <p class="muted">
+        {{
+          ui.t(
+            'Pick a night from the programme. Your confirmed tickets will appear here.',
+            'اختار ليلة من البرنامج. تذاكرك المؤكّدة رح تظهر هون.'
+          )
+        }}
+      </p>
+      <a routerLink="/" class="button primary"
+        >{{ ui.t('Find your next night', 'لاقي ليلتك الجاية') }}<app-icon
+      /></a>
+    </section>
+  } @else {
+    <div class="ticket-collection">
+      <section class="stack">
+        @if (actionError()) {
+          <p class="notice error" role="alert">{{ actionError() }}</p>
+        }
+        @for (ticket of tickets(); track ticket.orderId) {
+          <article class="ticket-item stack" [class.print-target]="printing() === ticket.orderId">
+            <div class="ticket">
+              <div class="ticket-main">
+                <div class="row between">
+                  <span class="eyebrow">TICKETFLOW / {{ ui.t('ADMIT ONE', 'دخول لشخص واحد') }}</span
+                  ><span class="badge" [class.success]="ticket.ready">{{
+                    ticket.ready ? ui.t('✓ Ready', '✓ جاهزة') : ui.t('Preparing', 'قيد التجهيز')
+                  }}</span>
+                </div>
+                <h2>{{ ticket.event.title }}</h2>
+                <p class="small">
+                  {{ ticket.event.venue }}<br />{{
+                    ui.date(ticket.event.startsAt, {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  }}
+                </p>
+                <div class="row between">
+                  <span>{{ ticket.tier }}</span
+                  ><span class="amount">{{ ui.money(ticket.amount, ticket.currency) }}</span>
+                </div>
+                <small class="muted"
+                  ><bdi>TF—{{ ticket.orderId.slice(0, 8).toUpperCase() }}</bdi></small
+                >
+              </div>
+              <div class="ticket-stub">
+                <span class="eyebrow">{{ ui.t('SEAT', 'المقعد') }}</span
+                ><strong class="seat-number">{{ ticket.seatLabel }}</strong>
+                @if (ticket.qrPayload) {
+                  <app-qr [payload]="ticket.qrPayload" />
+                } @else {
+                  <app-icon name="clock" /><span class="small">{{
+                    ui.t('Preparing your ticket', 'عم نجهّز تذكرتك')
+                  }}</span>
+                }
+              </div>
+            </div>
+            <div class="ticket-actions row">
+              <a class="button small" [routerLink]="['/events', ticket.event.id]">{{
+                ui.t('Event details', 'تفاصيل الفعالية')
+              }}</a
+              ><button class="button small" [disabled]="!ticket.ready" (click)="print(ticket)">
+                {{ ui.t('Print ticket / Save PDF', 'طباعة التذكرة / حفظ PDF') }}</button
+              ><button
+                class="button quiet small"
+                [disabled]="!ticket.ready || downloading() === ticket.orderId"
+                (click)="download(ticket)"
+              >
+                <app-icon name="download" />{{
+                  downloading() === ticket.orderId
+                    ? ui.t('Downloading…', 'تحميل…')
+                    : ui.t('Payment receipt', 'إيصال الدفع')
+                }}
+              </button>
+            </div>
+          </article>
+        }
+      </section>
+      <aside class="updates">
+        <span class="eyebrow">{{ ui.t('FROM THE BOX OFFICE', 'من شباك التذاكر') }}</span>
+        <h3>{{ ui.t('A little heads-up.', 'خبر صغير إلك.') }}</h3>
+        @if (notes().length) {
+          @for (note of notes().slice(0, 5); track note.orderId) {
+            <div class="update">
+              <app-icon name="check" />
+              <div>
+                <p>
+                  {{
+                    ui.t(
+                      'Your booking is confirmed. Check your ticket’s ready status before heading out.',
+                      'حجزك مؤكّد. تأكد إن تذكرتك جاهزة قبل ما تطلع.'
+                    )
+                  }}
+                </p>
+                <span class="small muted">{{ ui.date(note.createdAt) }}</span>
+              </div>
+            </div>
+          }
+        } @else {
+          <p class="small muted">
+            {{ ui.t('Booking updates will appear here.', 'تحديثات الحجز رح تظهر هون.') }}
+          </p>
+        }
+        <p class="notice small">
+          {{
+            ui.t(
+              'Keep your QR private. It identifies your ticket at the venue.',
+              'خلّي رمز QR إلك. هو اللي بعرّف تذكرتك عند الدخول.'
+            )
+          }}
+        </p>
+      </aside>
+    </div>
+  }
+</div>

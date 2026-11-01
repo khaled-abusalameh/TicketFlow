@@ -1,6 +1,6 @@
 # Delivery ledger
 
-The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01. Tokens and the styleguide are implemented; product screens and their integration are in progress.
+The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01. Tokens, styleguide and seven product screens are implemented with API clients and explicit failure states. See [screen evidence](evidence/004-product-screens.md); deployment and the broader final acceptance work remain pending.
 
 | Milestone | State | Acceptance |
 | --- | --- | --- |
@@ -17,8 +17,8 @@ The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01.
 | Observability | Trace/readiness/resilience checks passed | Run 41129057016: structured logging, broker trace propagation, dependency readiness and Polly provider budgets |
 | Expiry and revenue exports | Real-SQL/API checks passed | Commit 798ee0c; run 41130205076: successor-safe expiry, window query, currency isolation, CSV and owner-scoped 202/status |
 | Design brief | Approved 2026-11-01 | Concrete concept, palette/contrast, bilingual typography, scales, motion and five reference descriptions |
-| Design system and screens | Planned | Light/dark/RTL, screenshots reviewed |
-| E2E and accessibility | Planned | Two-context race, axe, keyboard |
+| Design system and screens | Implemented | Seven screens, light/dark, EN/AR RTL, desktop/mobile screenshots |
+| E2E and accessibility | UI fixture checks passed locally | 66 Playwright checks including 58 axe screens, two-context fixture race and keyboard; real-SQL browser race still pending |
 | CI and evidence | Incremental | Full checks, benchmarks and honest results |
 | Final review | Planned | Correctness, security, accessibility, performance |
 

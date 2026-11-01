@@ -1,0 +1,157 @@
+.ticket-collection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 48px;
+  padding-top: 24px;
+}
+.ticket-item {
+  gap: 16px;
+  margin-bottom: 32px;
+  min-width: 0;
+}
+.ticket h2 {
+  text-transform: uppercase;
+  font-size: 40px;
+}
+.ticket-main {
+  padding: 28px;
+}
+.ticket-stub {
+  padding: 16px;
+}
+.seat-number {
+  font: 800 48px/1 var(--font-display);
+}
+.ticket-actions {
+  gap: 8px;
+}
+.updates {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 24px;
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+.updates h3 {
+  font-size: 28px;
+}
+.update {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--soft-line);
+  font-size: 14px;
+}
+.update app-icon {
+  color: var(--success);
+}
+.update .small {
+  display: block;
+  margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  .ticket-collection {
+    grid-template-columns: 1fr;
+  }
+  .updates {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+    padding: 24px 0;
+  }
+}
+@media (max-width: 600px) {
+  .ticket {
+    grid-template-columns: 1fr 108px;
+  }
+  .ticket-main {
+    padding: 20px 16px;
+  }
+  .ticket h2 {
+    font-size: 28px;
+  }
+  .ticket-stub {
+    padding: 8px;
+  }
+  .ticket-stub::before,
+  .ticket-stub::after {
+    inset-inline-end: 98px;
+  }
+  .seat-number {
+    font-size: 36px;
+  }
+  .ticket-actions .button {
+    font-size: 12px;
+  }
+  .ticket-main .badge {
+    font-size: 10px;
+  }
+  .ticket-main .row {
+    gap: 8px;
+  }
+}
+@media print {
+  .page-head,
+  .ticket-actions,
+  .updates {
+    display: none;
+  }
+  .ticket-collection {
+    display: block;
+    padding: 0;
+  }
+  .ticket-item:not(.print-target) {
+    display: none;
+  }
+  .ticket {
+    break-inside: avoid;
+    box-shadow: none;
+    width: 100%;
+    grid-template-columns: 1fr 160px;
+  }
+  .ticket-stub {
+    padding: 20px;
+  }
+  .ticket-main {
+    padding: 32px;
+  }
+  .ticket h2 {
+    font-size: 40px;
+  }
+  .ticket-stub::before,
+  .ticket-stub::after {
+    display: none;
+  }
+}
+@media screen and (max-width: 600px) {
+  .ticket {
+    grid-template-columns: 1fr;
+  }
+  .ticket-stub {
+    border-inline-start: 0;
+    border-block-start: 2px dashed var(--line);
+    grid-template-columns: 1fr 128px;
+    grid-template-rows: auto 1fr;
+    padding: 20px 24px;
+    column-gap: 24px;
+    justify-items: start;
+  }
+  .ticket-stub .eyebrow {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ticket-stub .seat-number {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 48px;
+  }
+  .ticket-stub app-qr {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+  }
+  .ticket-stub::before,
+  .ticket-stub::after {
+    display: none;
+  }
+}

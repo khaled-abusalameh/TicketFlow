@@ -1,0 +1,188 @@
+<div class="wrap">
+  @if (loading()) {
+    <div class="section stack" role="status" aria-busy="true">
+      <span class="sr-only">{{ ui.t('Loading checkout', 'تحميل الدفع') }}</span>
+      <div class="skeleton short"></div>
+      <div class="skeleton tall"></div>
+    </div>
+  } @else if (error()) {
+    <div class="empty">
+      <h1>{{ ui.t('Let’s check your booking.', 'خلّينا نراجع حجزك.') }}</h1>
+      <p class="notice error" role="alert">{{ error() }}</p>
+      <button class="button" (click)="load()">{{ ui.t('Try again', 'جرّب كمان مرة') }}</button
+      ><a routerLink="/login" [queryParams]="{ returnUrl: '/checkout/' + id }">{{
+        ui.t('Sign in again', 'سجّل دخولك مرة ثانية')
+      }}</a>
+    </div>
+  } @else if (details(); as item) {
+    <header class="page-head">
+      <ol class="steps">
+        <li>✓ {{ ui.t('Your seat', 'مقعدك') }}</li>
+        <li [attr.aria-current]="item.order.status === 'Pending' ? 'step' : null">
+          02 {{ ui.t('Checkout', 'الدفع') }}
+        </li>
+        <li [attr.aria-current]="item.order.status === 'Paid' ? 'step' : null">
+          03 {{ ui.t('Your ticket', 'تذكرتك') }}
+        </li>
+      </ol>
+      <h1>
+        {{
+          item.order.status === 'Paid'
+            ? ui.t('YOU’RE ON THE LIST.', 'اسمك صار عالقائمة.')
+            : ui.t('MAKE IT A NIGHT.', 'خلّيها ليلة بتنحكى.')
+        }}
+      </h1>
+      <p class="muted">
+        {{
+          item.order.status === 'Paid'
+            ? ui.t(
+                'Payment confirmed. Your night is officially happening.',
+                'تم تأكيد الدفع. ليلتك صارت أكيدة.'
+              )
+            : ui.t('One last look. Then it’s yours.', 'نظرة أخيرة، والمقعد بصير إلك.')
+        }}
+      </p>
+    </header>
+    <div class="split section checkout-layout">
+      <section class="stack">
+        <div class="ticket" [class.celebrate]="celebrated()">
+          <div class="ticket-main">
+            <span class="eyebrow">{{
+              ui.t('ADMIT ONE / TICKETFLOW', 'دخول لشخص واحد / TICKETFLOW')
+            }}</span>
+            <h2>{{ item.event.title }}</h2>
+            <div class="stack small">
+              <span>{{ item.event.venue }}</span
+              ><span>{{
+                ui.date(item.event.startsAt, {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              }}</span>
+            </div>
+            <div class="row between">
+              <span>{{ item.tier }}</span
+              ><span class="amount">{{ ui.money(item.order.amount, item.order.currency) }}</span>
+            </div>
+          </div>
+          <div class="ticket-stub">
+            <span class="eyebrow">{{ ui.t('YOUR SEAT', 'مقعدك') }}</span
+            ><strong class="display seat-label">{{ item.seatLabel }}</strong
+            ><app-icon [name]="item.order.status === 'Paid' ? 'check' : 'ticket'" />
+          </div>
+        </div>
+        @if (item.order.status === 'Paid') {
+          <p class="notice success" role="status">
+            {{
+              ui.t(
+                'Your payment is confirmed. Your ticket and QR will appear in My Tickets as soon as they’re ready.',
+                'تم تأكيد الدفع. تذكرتك ورمز QR رح يظهروا بصفحة تذاكري أول ما يجهزوا.'
+              )
+            }}
+          </p>
+          <a routerLink="/tickets" class="button primary"
+            >{{ ui.t('Go to my tickets', 'روح على تذاكري') }}<app-icon
+          /></a>
+        } @else {
+          <div class="payment-method">
+            <div class="row between">
+              <h3>{{ ui.t('Payment', 'الدفع') }}</h3>
+              <span class="badge">{{ ui.t('DEMO', 'تجريبي') }}</span>
+            </div>
+            <p>
+              {{
+                ui.t(
+                  'This is a portfolio demo. No card details are needed and no real money is charged.',
+                  'هاي نسخة تجريبية. ما بنطلب بيانات بطاقة، وما بنخصم أي مبلغ حقيقي.'
+                )
+              }}
+            </p>
+            <p class="small muted">
+              {{
+                ui.t(
+                  'Confirming will complete the simulated purchase and issue your ticket.',
+                  'التأكيد بكمّل عملية الشراء التجريبية وبصدر تذكرتك.'
+                )
+              }}
+            </p>
+          </div>
+        }
+      </section>
+      @if (item.order.status !== 'Paid') {
+        <aside class="panel stack">
+          <div class="timer" [class.urgent]="remaining() <= 60">
+            <div>
+              <span class="eyebrow">{{ ui.t('HELD FOR YOU', 'محجوز إلك') }}</span>
+              <p class="small">{{ ui.t('Time to make it yours', 'الوقت المتبقي لتكمّل') }}</p>
+            </div>
+            <output role="timer" aria-live="off">{{ countdown() }}</output>
+          </div>
+          <p class="sr-only" role="status">
+            {{
+              remaining() === 0
+                ? ui.t('Your hold has expired.', 'انتهت مهلة الحجز.')
+                : remaining() <= 60
+                  ? ui.t('Less than one minute remains.', 'ضل أقل من دقيقة.')
+                  : ''
+            }}
+          </p>
+          <div class="row between">
+            <span>{{ ui.t('Ticket', 'التذكرة') }}</span
+            ><bdi class="amount">{{ ui.money(item.order.amount, item.order.currency) }}</bdi>
+          </div>
+          <div class="row between small muted">
+            <span>{{ ui.t('Additional fees', 'رسوم إضافية') }}</span
+            ><bdi>{{ ui.money(0, item.order.currency) }}</bdi>
+          </div>
+          <div class="total row between">
+            <strong>{{ ui.t('Total', 'المجموع') }}</strong
+            ><bdi class="amount">{{ ui.money(item.order.amount, item.order.currency) }}</bdi>
+          </div>
+          @if (remaining() <= 0 || item.order.status !== 'Pending') {
+            <p class="notice error" role="alert">
+              {{
+                ui.t(
+                  'Your hold has ended. Choose an available seat to start again.',
+                  'انتهت مهلة حجزك. اختار مقعد متاح وابدأ من جديد.'
+                )
+              }}
+            </p>
+            <a class="button primary" [routerLink]="['/events', item.event.id]">{{
+              ui.t('Choose a seat', 'اختار مقعد')
+            }}</a>
+          } @else {
+            <button
+              class="button primary full"
+              (click)="pay()"
+              [disabled]="busy()"
+              [attr.aria-busy]="busy()"
+            >
+              {{
+                busy()
+                  ? ui.t('Confirming payment…', 'عم نأكد الدفع…')
+                  : ui.t('Confirm demo payment', 'تأكيد الدفع التجريبي')
+              }}<app-icon />
+            </button>
+          }
+          @if (paymentError()) {
+            <p class="notice error" role="alert">{{ paymentError() }}</p>
+          }
+          <p class="small muted">
+            {{
+              ui.t(
+                'If the connection drops, you can safely retry this payment.',
+                'إذا انقطع الاتصال، بتقدر تعيد محاولة الدفع بأمان.'
+              )
+            }}
+          </p>
+          <a class="small" [routerLink]="['/events', item.event.id]">{{
+            ui.t('Back to the seating plan', 'ارجع لخريطة المقاعد')
+          }}</a>
+        </aside>
+      }
+    </div>
+  }
+</div>

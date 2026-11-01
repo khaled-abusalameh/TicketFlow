@@ -2,13 +2,13 @@
 
 Event ticketing built around one hard constraint: competing customers must never buy the same seat.
 
-**Work in progress — design approval gate.** Authenticated booking, rotating sessions, three inventory strategies, cache-aside, durable RabbitMQ projections, cross-host SignalR, expiry cleanup and queued revenue exports passed real-infrastructure CI. Product screens await approval of the [design brief](docs/design/BRIEF.md). Measured experiments are scoped below; production capacity is not claimed.
+**Work in progress — product screens implemented.** The owner approved [The Box Office](docs/design/BRIEF.md) on 2026-11-01. Discover, the 500-seat map, checkout, tickets, organizer dashboard and authentication now share bilingual light/dark design tokens. Authenticated booking, rotating sessions, cache-aside, durable projections, cross-host SignalR and reporting have separate real-infrastructure checks. See [screen evidence and limitations](docs/evidence/004-product-screens.md).
 
 ## Stack
 
 .NET 10 LTS, Angular 22 standalone/zoneless with SSR and Vitest. SQL Server, Redis, RabbitMQ and SignalR are exercised in integration tests; the full Compose deployment is still pending. See [dependency decisions](docs/DEPENDENCIES.md).
 
-## Run the walking skeleton
+## Run locally
 
 Prerequisites: .NET SDK from global.json and Node 24.22.2.
 
@@ -18,7 +18,9 @@ cd web && npm ci
 npm start
 ```
 
-The frontend is intentionally a route outlet only until the design brief is approved. The API exposes `/api/v1/system/time`, `/health/live`, and development-only `/openapi/v1.json`. The server time contract supports the upcoming hold countdown.
+The frontend development proxy forwards `/api` and `/hubs` to `http://127.0.0.1:5057`. Configure the API's SQL, Redis and JWT settings before using account or booking screens; the full Compose setup remains pending. `/styleguide` works independently of those services. For SSR against another API origin, set `TICKETFLOW_API_ORIGIN`. Production has no sample-data fallback.
+
+Browser UI checks use explicit test-only fixtures: `cd web && npx playwright install chromium && npx playwright test`. They cover seven screens at two widths, two languages and two themes, plus booking/error/keyboard flows. They do not substitute for a browser race against SQL Server.
 
 ## Architecture
 
@@ -36,7 +38,7 @@ Architecture tests enforce inward dependencies. API contract tests use WebApplic
 
 The full verification script requires Docker for integration tests. On a machine without Docker, `pwsh scripts/verify.ps1 -SkipContainers` explicitly runs the smaller local subset. Both modes exclude the opt-in benchmark/load experiments, which have separate GitHub workflows. A subset pass does not imply that container tests ran locally.
 
-## Proposed design
+## Approved design
 
 A neighbourhood box office: bold concert posters, warm paper and numbered ticket stubs.
 English display typography and considered Arabic RTL share one coherent identity, with separately designed light/dark palettes.

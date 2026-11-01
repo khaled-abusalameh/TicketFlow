@@ -1,0 +1,174 @@
+<div class="wrap auth-layout">
+  <section class="auth-story">
+    <span class="eyebrow">{{ ui.t('YOUR NAME ON THE LIST', 'اسمك عالقائمة') }}</span>
+    <h1>{{ ui.t('THE NIGHT', 'الليلة') }}<br />{{ ui.t('IS YOURS.', 'إلك.') }}</h1>
+    <div class="auth-art" aria-hidden="true">
+      <div class="stub-outline">
+        <span>TF / ADMIT ONE</span><app-icon name="ticket" /><strong
+          >YOU<br />BELONG<br />HERE.</strong
+        ><span>──────────────</span>
+      </div>
+    </div>
+    <p>
+      {{
+        ui.t(
+          'A seat saved. A night remembered. Your tickets, all in one place.',
+          'مقعد محجوز. وليلة بتضل بالذاكرة. كل تذاكرك بمكان واحد.'
+        )
+      }}
+    </p>
+  </section>
+  <section class="auth-form">
+    <span class="eyebrow">{{
+      register
+        ? ui.t('NEW TO THE BOX OFFICE', 'أول مرة هون؟')
+        : ui.t('BACK FOR ANOTHER NIGHT', 'راجعين لليلة جديدة')
+    }}</span>
+    <h2>
+      {{
+        register
+          ? ui.t('Make yourself at home.', 'اعتبر حالك من أهل البيت.')
+          : ui.t('Good to see you.', 'منيح إنك رجعت.')
+      }}
+    </h2>
+    <p class="muted">
+      {{
+        register
+          ? ui.t(
+              'Create an account to book and keep your tickets.',
+              'اعمل حساب لتحجز وتحتفظ بتذاكرك.'
+            )
+          : ui.t('Sign in to pick up where you left off.', 'سجّل دخولك وكمّل من وين وقفت.')
+      }}
+    </p>
+    <form [formGroup]="form" (ngSubmit)="submit()" class="stack" novalidate>
+      @if (error() || (submitted() && form.invalid)) {
+        <div id="auth-errors" tabindex="-1" class="notice error" role="alert">
+          @if (error()) {
+            <p>{{ error() }}</p>
+          } @else {
+            <p>{{ ui.t('Check the marked fields below.', 'راجع الحقول المحددة تحت.') }}</p>
+            <ul>
+              @if (invalid('email')) {
+                <li>
+                  <a href="#email">{{
+                    ui.t('Enter a valid email address.', 'أدخل بريد إلكتروني صحيح.')
+                  }}</a>
+                </li>
+              }
+              @if (invalid('password')) {
+                <li>
+                  <a href="#password">{{ ui.t('Check your password.', 'راجع كلمة المرور.') }}</a>
+                </li>
+              }
+              @if (invalid('displayName')) {
+                <li>
+                  <a href="#display-name">{{ ui.t('Enter your name.', 'أدخل اسمك.') }}</a>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      @if (register) {
+        <label class="field" for="display-name"
+          >{{ ui.t('Your name', 'اسمك')
+          }}<input
+            id="display-name"
+            formControlName="displayName"
+            autocomplete="name"
+            maxlength="80"
+            [attr.aria-invalid]="invalid('displayName')"
+            aria-describedby="name-error"
+          />
+          @if (invalid('displayName')) {
+            <span id="name-error" class="field-error">{{
+              ui.t('Enter your name, up to 80 characters.', 'أدخل اسمك، بحد أقصى ٨٠ حرف.')
+            }}</span>
+          }
+        </label>
+      }
+      <label class="field" for="email"
+        >{{ ui.t('Email address', 'البريد الإلكتروني')
+        }}<input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          inputmode="email"
+          maxlength="254"
+          dir="ltr"
+          [attr.aria-invalid]="invalid('email')"
+          aria-describedby="email-error"
+        />
+        @if (invalid('email')) {
+          <span id="email-error" class="field-error">{{
+            ui.t('Enter a valid email address.', 'أدخل بريد إلكتروني صحيح.')
+          }}</span>
+        }
+      </label>
+      <div class="field">
+        <label for="password">{{ ui.t('Password', 'كلمة المرور') }}</label>
+        <div class="password-field">
+          <input
+            id="password"
+            [type]="visible() ? 'text' : 'password'"
+            formControlName="password"
+            [autocomplete]="register ? 'new-password' : 'current-password'"
+            maxlength="128"
+            [attr.aria-invalid]="invalid('password')"
+            aria-describedby="password-help"
+          /><button
+            type="button"
+            class="button quiet small"
+            (click)="visible.set(!visible())"
+            [attr.aria-pressed]="visible()"
+          >
+            {{ visible() ? ui.t('Hide', 'إخفاء') : ui.t('Show', 'إظهار') }}
+          </button>
+        </div>
+        <span id="password-help" [class.field-error]="invalid('password')" class="small muted">{{
+          register
+            ? ui.t(
+                'At least 12 characters. Spaces are welcome.',
+                '١٢ حرف على الأقل. المسافات مسموحة.'
+              )
+            : ui.t('Use the password you registered with.', 'استخدم كلمة المرور اللي سجّلت فيها.')
+        }}</span>
+      </div>
+      @if (register) {
+        <label class="checkbox"
+          ><input type="checkbox" formControlName="organizer" /><span>{{
+            ui.t('I organize events and need a box office.', 'أنا بنظّم فعاليات وبحتاج شباك تذاكر.')
+          }}</span></label
+        >
+      }
+      <button
+        class="button primary full"
+        type="submit"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy()"
+      >
+        {{
+          busy()
+            ? ui.t('One moment…', 'لحظة…')
+            : register
+              ? ui.t('Create account', 'إنشاء حساب')
+              : ui.t('Sign in', 'دخول')
+        }}<app-icon />
+      </button>
+    </form>
+    <p class="small">
+      {{
+        register
+          ? ui.t('Already on the list?', 'عندك حساب؟')
+          : ui.t('First time here?', 'أول مرة هون؟')
+      }}
+      <a
+        [routerLink]="register ? '/login' : '/register'"
+        [queryParams]="{ returnUrl: returnUrl }"
+        >{{ register ? ui.t('Sign in', 'سجّل دخولك') : ui.t('Create an account', 'اعمل حساب') }}</a
+      >
+    </p>
+  </section>
+</div>

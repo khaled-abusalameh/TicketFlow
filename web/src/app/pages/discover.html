@@ -1,0 +1,156 @@
+<div class="wrap">
+  <header class="discover-head">
+    <div>
+      <p class="eyebrow">{{ ui.t('INDEPENDENT NIGHTS / JORDAN', 'ليالي إلها طعم / الأردن') }}</p>
+      <h1>
+        {{ ui.t('GOOD NIGHTS.', 'ليلتك إلها') }}<br /><span>{{
+          ui.t('REAL SEATS.', 'مقعد.')
+        }}</span>
+      </h1>
+    </div>
+    <div class="head-note">
+      <span class="issue">01—</span>
+      <p>
+        {{
+          ui.t(
+            'For the nights you’ll talk about tomorrow. Find your people. Take your seat.',
+            'لليالي اللي رح تحكي عنها بكرا. لاقي ناسك، واحجز مقعدك.'
+          )
+        }}
+      </p>
+    </div>
+  </header>
+  <div class="programme-bar">
+    <h2>{{ ui.t('THE PROGRAMME', 'البرنامج') }}</h2>
+    <label class="search" for="event-search"
+      ><app-icon name="search" /><input
+        id="event-search"
+        type="search"
+        [formControl]="search"
+        maxlength="100"
+        [placeholder]="ui.t('Event or venue', 'اسم الفعالية أو المكان')"
+      /><span class="sr-only">{{
+        ui.t('Search events or venues', 'ابحث عن فعالية أو مكان')
+      }}</span></label
+    >
+  </div>
+  @if (loading()) {
+    <div class="feature-grid section" role="status" aria-busy="true">
+      <span class="sr-only">{{ ui.t('Loading the programme', 'تحميل البرنامج') }}</span>
+      <div class="skeleton tall"></div>
+      <div class="stack"><div class="skeleton tall"></div></div>
+    </div>
+  } @else if (error()) {
+    <div class="empty">
+      <h2>{{ ui.t('The programme is taking a moment.', 'البرنامج بده لحظة.') }}</h2>
+      <p class="notice error" role="alert">{{ error() }}</p>
+      <button class="button" (click)="load()">{{ ui.t('Try again', 'جرّب كمان مرة') }}</button>
+    </div>
+  } @else if (events().length === 0) {
+    <div class="empty">
+      <span class="eyebrow">{{ ui.t('NOTHING ON THIS BILL YET', 'لسّه ما في نتائج') }}</span>
+      <h2>{{ ui.t('Let’s find another night.', 'خلّينا نلاقي ليلة ثانية.') }}</h2>
+      <p class="muted">
+        {{
+          ui.t(
+            'No events match this search. Try a venue or clear your search.',
+            'ما في فعاليات بتطابق البحث. جرّب مكان أو امسح البحث.'
+          )
+        }}
+      </p>
+      @if (search.value) {
+        <button class="button" (click)="search.setValue('')">
+          {{ ui.t('Clear search', 'مسح البحث') }}
+        </button>
+      }
+    </div>
+  } @else {
+    <section
+      class="feature-grid section"
+      [attr.aria-label]="ui.t('Featured nights', 'ليالي مختارة')"
+    >
+      @let featured = events()[0];
+      <a [routerLink]="['/events', featured.id]" class="feature-link"
+        ><app-poster
+          [title]="featured.title"
+          [kicker]="ui.date(featured.startsAt, { day: 'numeric', month: 'long' })" />
+        <div class="feature-caption">
+          <div>
+            <span class="eyebrow">{{ ui.t('THE NIGHT TO KNOW', 'ليلة ما بتتفوّت') }}</span>
+            <h2>{{ featured.title }}</h2>
+            <span class="muted small">{{ featured.venue }} · {{ ui.date(featured.startsAt) }}</span>
+          </div>
+          <span class="round-arrow"><app-icon /></span></div
+      ></a>
+      <aside class="next-up">
+        <div class="row between rule next-heading">
+          <span class="eyebrow">{{ ui.t('ALSO ON THE BILL', 'وكمان عالبرنامج') }}</span
+          ><span class="small">/ 02</span>
+        </div>
+        @for (event of events().slice(1, 3); track event.id; let i = $index) {
+          <a [routerLink]="['/events', event.id]" class="next-event"
+            ><div class="mini-art" [class.alternate]="i === 1">
+              <span class="mini-number">{{ ui.date(event.startsAt, { day: '2-digit' }) }}</span
+              ><span class="mini-month">{{ ui.date(event.startsAt, { month: 'short' }) }}</span
+              ><svg viewBox="0 0 160 120" aria-hidden="true">
+                <path
+                  d="M0 115Q80 -80 160 115M0 115Q80 -40 160 115M0 115Q80 0 160 115M0 115Q80 40 160 115"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+              </svg>
+            </div>
+            <div>
+              <h3>{{ event.title }}</h3>
+              <p class="muted small">{{ event.venue }}</p>
+            </div>
+            <app-icon
+          /></a>
+        }
+        <div class="editorial-note">
+          <span class="eyebrow">{{ ui.t('FROM THE BOX OFFICE', 'من شباك التذاكر') }}</span>
+          <p>
+            {{
+              ui.t(
+                'Pick a seat. Make a memory. Leave the scrolling for another night.',
+                'اختار مقعد. اعمل ذكرى. وخلّي التصفّح لليلة ثانية.'
+              )
+            }}
+          </p>
+          <span class="hand-line" aria-hidden="true"></span>
+        </div>
+      </aside>
+    </section>
+    <section class="section">
+      <div class="section-head">
+        <h2>{{ ui.t('ALL UPCOMING NIGHTS', 'كل الليالي الجاية') }}</h2>
+        <span class="eyebrow">{{ ui.t('DATES IN AMMAN TIME', 'المواعيد بتوقيت عمّان') }}</span>
+      </div>
+      @for (event of events(); track event.id; let i = $index) {
+        <a class="event-row" [routerLink]="['/events', event.id]"
+          ><span class="row-number">{{ (i + 1).toString().padStart(2, '0') }}</span>
+          <div class="event-date">
+            <strong>{{ ui.date(event.startsAt, { day: '2-digit' }) }}</strong
+            ><span>{{ ui.date(event.startsAt, { month: 'short' }) }}</span>
+          </div>
+          <div class="event-name">
+            <h3>{{ event.title }}</h3>
+            <p class="small muted">{{ event.venue }}</p>
+          </div>
+          <span class="event-time">{{
+            ui.date(event.startsAt, { hour: '2-digit', minute: '2-digit' })
+          }}</span
+          ><span class="row-action">{{ ui.t('Choose a seat', 'اختار مقعد') }} <app-icon /></span
+        ></a>
+      }
+      @if (cursor()) {
+        <div class="load-more">
+          <button class="button" [disabled]="more()" (click)="load(true)">
+            {{ more() ? ui.t('Loading…', 'تحميل…') : ui.t('More nights', 'ليالي أكثر') }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</div>

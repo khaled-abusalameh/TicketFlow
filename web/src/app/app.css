@@ -100,3 +100,23 @@ main {
     margin-top: 48px;
   }
 }
+.brand {
+  font-family: Barlow, Arial, sans-serif;
+}
+.account-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .account-name {
+    display: none;
+  }
+  .sign-out {
+    font-size: 12px;
+  }
+  .site-header .header-actions {
+    gap: 0;
+  }
+}

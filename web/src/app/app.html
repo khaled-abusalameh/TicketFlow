@@ -25,11 +25,24 @@
       [attr.aria-label]="ui.t('Toggle dark theme', 'تغيير المظهر')"
       [attr.aria-pressed]="ui.theme() === 'dark'"
     >
-      <app-icon name="sun" /></button
-    ><a class="button small sign-in" routerLink="/login">{{ ui.t('Sign in', 'دخول') }}</a>
+      <app-icon name="sun" />
+    </button>
+    @if (session.user(); as user) {
+      <a class="account-name small" routerLink="/tickets">{{ user.displayName }}</a
+      ><button class="button quiet small sign-out" [disabled]="signingOut()" (click)="signOut()">
+        {{ ui.t('Sign out', 'خروج') }}
+      </button>
+    } @else {
+      <a class="button small sign-in" routerLink="/login">{{ ui.t('Sign in', 'دخول') }}</a>
+    }
   </div>
 </header>
-<main id="main" tabindex="-1"><router-outlet /></main>
+<main id="main" tabindex="-1">
+  @if (sessionError()) {
+    <p class="wrap notice error" role="alert">{{ sessionError() }}</p>
+  }
+  <router-outlet />
+</main>
 <footer class="wrap site-footer">
   <div>
     <a routerLink="/" class="brand">TICKETFLOW</a>

@@ -1,0 +1,118 @@
+<div class="map-toolbar">
+  <label class="field small" for="tier-filter"
+    >{{ ui.t('Section', 'القسم')
+    }}<select id="tier-filter" (change)="changeTier($event)">
+      <option value="">{{ ui.t('All sections', 'كل الأقسام') }}</option>
+      @for (item of tiers(); track item) {
+        <option [value]="item">{{ item }}</option>
+      }
+    </select></label
+  >
+  <div class="zoom-controls">
+    <button
+      class="button small"
+      [disabled]="zoom() <= 0.75"
+      (click)="zoom.set(zoom() - 0.25)"
+      [attr.aria-label]="ui.t('Zoom out', 'تصغير')"
+    >
+      <app-icon name="minus" /></button
+    ><span class="small">{{ zoom() * 100 }}%</span
+    ><button
+      class="button small"
+      [disabled]="zoom() >= 2"
+      (click)="zoom.set(zoom() + 0.25)"
+      [attr.aria-label]="ui.t('Zoom in', 'تكبير')"
+    >
+      <app-icon name="plus" />
+    </button>
+  </div>
+</div>
+<p class="small muted map-help" id="seat-map-help">
+  {{
+    ui.t(
+      'Arrow keys move between seats. Enter selects. You can also use the row picker below.',
+      'الأسهم للتنقل بين المقاعد، وEnter للاختيار. بتقدر كمان تستخدم قائمة الصفوف تحت.'
+    )
+  }}
+</p>
+<div class="map-viewport" dir="ltr" [style.--seat-size]="24 * zoom() + 'px'">
+  <div class="map-canvas">
+    <div class="stage">
+      <span>{{ ui.t('STAGE / FRONT', 'المسرح / الأمام') }}</span>
+    </div>
+    <div
+      role="grid"
+      [attr.aria-label]="ui.t('Choose a seat', 'اختار مقعد')"
+      aria-describedby="seat-map-help"
+      [attr.aria-rowcount]="rows().length"
+      [attr.aria-colcount]="columns()"
+    >
+      @for (row of rows(); track row.name; let r = $index) {
+        <div class="seat-row" role="row" [attr.aria-rowindex]="r + 1">
+          <span class="row-label" aria-hidden="true">{{ row.name }}</span>
+          @for (seat of row.seats; track seat.id; let c = $index) {
+            <button
+              type="button"
+              role="gridcell"
+              class="seat"
+              [class.held]="seat.status === 'Held'"
+              [class.sold]="seat.status === 'Sold'"
+              [class.selected]="selected() === seat.id"
+              [attr.data-seat-id]="seat.id"
+              [attr.aria-colindex]="c + 1"
+              [attr.tabindex]="tabIndex(seat)"
+              [attr.aria-label]="label(seat)"
+              [attr.aria-selected]="selected() === seat.id"
+              [attr.aria-disabled]="seat.status !== 'Available'"
+              (focus)="focused.set(seat.id)"
+              (click)="pick(seat.id)"
+              (keydown)="move($event, r, c)"
+            >
+              {{
+                selected() === seat.id
+                  ? '✓'
+                  : seat.status === 'Sold'
+                    ? '×'
+                    : seat.status === 'Held'
+                      ? '—'
+                      : seat.label.replace(row.name, '').replace('-', '')
+              }}
+            </button>
+          }
+          <span class="row-label" aria-hidden="true">{{ row.name }}</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+<div class="legend">
+  <span><i class="key available"></i>{{ ui.t('Available', 'متاح') }}</span
+  ><span><i class="key selected">✓</i>{{ ui.t('Your choice', 'اختيارك') }}</span
+  ><span><i class="key held">—</i>{{ ui.t('Held', 'محجوز') }}</span
+  ><span><i class="key sold">×</i>{{ ui.t('Sold', 'مباع') }}</span>
+</div>
+<details class="picker">
+  <summary>
+    {{ ui.t('Prefer a list? Choose by row and seat', 'بتفضّل القائمة؟ اختار الصف والمقعد') }}
+  </summary>
+  <div class="picker-fields">
+    <label class="field" for="seat-row-picker"
+      >{{ ui.t('Row', 'الصف')
+      }}<select id="seat-row-picker" (change)="changeRow($event)">
+        @for (row of rows(); track row.name) {
+          <option [value]="row.name">{{ row.name }}</option>
+        }
+      </select></label
+    ><label class="field" for="seat-picker"
+      >{{ ui.t('Seat', 'المقعد')
+      }}<select id="seat-picker" [value]="selected()" (change)="picker($event)">
+        <option value="">{{ ui.t('Choose an available seat', 'اختار مقعد متاح') }}</option>
+        @for (seat of currentRow()?.seats || []; track seat.id) {
+          <option [value]="seat.id" [disabled]="seat.status !== 'Available'">
+            {{ seat.label }} · {{ ui.money(seat.amount, seat.currency) }} · {{ status(seat) }}
+          </option>
+        }
+      </select></label
+    >
+  </div>
+</details>
