@@ -1,6 +1,6 @@
 # TicketFlow — The Box Office
 
-**Status: proposed; awaiting owner approval.** This is the approval gate requested in the project brief. Product tokens, the styleguide and product screens start only after approval.
+**Status: approved by the owner on 2026-11-01.** Implementation proceeds with tokens and the styleguide, then product screens and visual review.
 
 ## Concept
 

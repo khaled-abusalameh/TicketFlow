@@ -1,6 +1,6 @@
 # Delivery ledger
 
-Current gate: **awaiting approval of [The Box Office design brief](design/BRIEF.md)**. No product tokens, styleguide or product screens have been implemented. This is the explicit stop requested in the project workflow, not completion of the whole project.
+The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01. Tokens and the styleguide are implemented; product screens and their integration are in progress.
 
 | Milestone | State | Acceptance |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Current gate: **awaiting approval of [The Box Office design brief](design/BRIEF.
 | Security | Published, attack tests passed | Commit cb24a2f, run 41127479928: JWT attacks, rotation/reuse, ownership/IDOR, rate limits, conditional GET and authenticated HTTP contention passed |
 | Observability | Trace/readiness/resilience checks passed | Run 41129057016: structured logging, broker trace propagation, dependency readiness and Polly provider budgets |
 | Expiry and revenue exports | Real-SQL/API checks passed | Commit 798ee0c; run 41130205076: successor-safe expiry, window query, currency isolation, CSV and owner-scoped 202/status |
-| Design brief | Proposed; approval required | Concrete concept, palette/contrast, bilingual typography, scales, motion and five reference descriptions |
+| Design brief | Approved 2026-11-01 | Concrete concept, palette/contrast, bilingual typography, scales, motion and five reference descriptions |
 | Design system and screens | Planned | Light/dark/RTL, screenshots reviewed |
 | E2E and accessibility | Planned | Two-context race, axe, keyboard |
 | CI and evidence | Incremental | Full checks, benchmarks and honest results |

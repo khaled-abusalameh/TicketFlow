@@ -1,0 +1,119 @@
+@font-face {
+  font-family: Barlow;
+  src: url('/fonts/BarlowCondensed-Bold.ttf');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Barlow;
+  src: url('/fonts/BarlowCondensed-ExtraBold.ttf');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url('/fonts/IBMPlexSansArabic-Regular.ttf');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url('/fonts/IBMPlexSansArabic-Medium.ttf');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url('/fonts/IBMPlexSansArabic-SemiBold.ttf');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url('/fonts/IBMPlexSansArabic-Bold.ttf');
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --paper: #f4ebdd;
+  --surface: #f4ebdd;
+  --ink: #1c2623;
+  --muted: #59655e;
+  --action: #b33d28;
+  --on-action: #f4ebdd;
+  --gold: #e6b84a;
+  --on-gold: #1c2623;
+  --success: #24634c;
+  --danger: #b33d28;
+  --line: #897f70;
+  --soft-line: color-mix(in srgb, var(--line) 35%, transparent);
+  --poster: #1c2623;
+  --poster-text: #f4ebdd;
+  --poster-accent: #e6b84a;
+  --focus: #1c2623;
+  --font-body: Plex, Arial, sans-serif;
+  --font-display: Barlow, Plex, Arial, sans-serif;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --s12: 48px;
+  --s16: 64px;
+  --s24: 96px;
+  --radius-control: 4px;
+  --radius-overlay: 8px;
+  --shadow-ticket: 2px 2px 0 #1c262326;
+  --shadow-overlay: 0 8px 24px #1c262326;
+  --motion-fast: 140ms;
+  --motion-panel: 220ms;
+  --motion-ticket: 420ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --content: 1200px;
+  --gutter: 40px;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #15231e;
+  --surface: #20342c;
+  --ink: #f3e8d8;
+  --muted: #bac7bc;
+  --action: #e8b34f;
+  --on-action: #15231e;
+  --gold: #e8b34f;
+  --success: #8dcba6;
+  --danger: #f29a81;
+  --line: #718579;
+  --focus: #e8b34f;
+  --poster: #20342c;
+  --shadow-ticket: 2px 2px 0 #71857980;
+  --shadow-overlay: 0 8px 24px #0006;
+}
+:root[dir='rtl'] {
+  --font-display: Plex, Arial, sans-serif;
+}
+@media (max-width: 900px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --gutter: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-panel: 0ms;
+    --motion-ticket: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,1 +1,44 @@
-<!-- Product screens follow approval of docs/design/BRIEF.md. -->
+<a class="skip" href="#main">{{ ui.t('Skip to content', 'انتقل للمحتوى') }}</a>
+<header class="site-header wrap">
+  <a routerLink="/" class="brand" aria-label="TicketFlow home"
+    ><app-icon name="ticket" /> TICKETFLOW<span class="brand-dot">®</span></a
+  >
+  <nav [attr.aria-label]="ui.t('Main navigation', 'التنقل الرئيسي')">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{
+      ui.t('Discover', 'اكتشف')
+    }}</a
+    ><a routerLink="/tickets" routerLinkActive="active">{{ ui.t('My tickets', 'تذاكري') }}</a
+    ><a routerLink="/organizer" routerLinkActive="active">{{
+      ui.t('Box office', 'شباك التذاكر')
+    }}</a>
+  </nav>
+  <div class="header-actions">
+    <button
+      class="button quiet small"
+      (click)="ui.toggleLanguage()"
+      [attr.aria-label]="ui.t('Switch to Arabic', 'Switch to English')"
+    >
+      {{ ui.t('العربية', 'EN') }}</button
+    ><button
+      class="button quiet small theme-toggle"
+      (click)="ui.toggleTheme()"
+      [attr.aria-label]="ui.t('Toggle dark theme', 'تغيير المظهر')"
+      [attr.aria-pressed]="ui.theme() === 'dark'"
+    >
+      <app-icon name="sun" /></button
+    ><a class="button small sign-in" routerLink="/login">{{ ui.t('Sign in', 'دخول') }}</a>
+  </div>
+</header>
+<main id="main" tabindex="-1"><router-outlet /></main>
+<footer class="wrap site-footer">
+  <div>
+    <a routerLink="/" class="brand">TICKETFLOW</a>
+    <p class="muted small">
+      {{ ui.t('A good night starts with a seat.', 'ليلة حلوة بتبلّش بمقعد.') }}
+    </p>
+  </div>
+  <div class="row small">
+    <span>{{ ui.t('Made for the live moment.', 'عشان اللحظة اللي بتنعيش.') }}</span
+    ><a routerLink="/styleguide">{{ ui.t('Design system', 'دليل التصميم') }}</a>
+  </div>
+</footer>
