@@ -40,7 +40,7 @@ export class Qr {
       this.failed.set(false);
       void import('qrcode')
         .then((qr) =>
-          qr.toDataURL(payload, {
+          (qr.default ?? qr).toDataURL(payload, {
             errorCorrectionLevel: 'M',
             margin: 4,
             width: 256,

@@ -407,12 +407,15 @@ small,
   }
 }
 @media print {
-  :root {
+  :root,
+  :root[data-theme='dark'] {
     --paper: #fff;
     --surface: #fff;
     --ink: #1c2623;
     --muted: #444;
     --line: #777;
+    --soft-line: #ddd;
+    --success: #275c3d;
     color-scheme: light;
   }
   .site-header,

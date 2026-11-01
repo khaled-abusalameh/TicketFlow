@@ -18,11 +18,11 @@ The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01.
 | Expiry and revenue exports | Real-SQL/API checks passed | Commit 798ee0c; run 41130205076: successor-safe expiry, window query, currency isolation, CSV and owner-scoped 202/status |
 | Design brief | Approved 2026-11-01 | Concrete concept, palette/contrast, bilingual typography, scales, motion and five reference descriptions |
 | Design system and screens | Implemented | Seven screens, light/dark, EN/AR RTL, desktop/mobile screenshots |
-| E2E and accessibility | UI fixture checks passed locally | 66 Playwright checks including 58 axe screens, two-context fixture race and keyboard; real-SQL browser race still pending |
+| E2E and accessibility | UI checks and real-SQL browser race passed separately | 68 local browser checks including 58 axe screens and two print checks; real Kestrel/SQL browser job passed in run 41280172593 |
 | CI and evidence | Incremental | Full checks, benchmarks and honest results |
 | Final review | Planned | Correctness, security, accessibility, performance |
 
-Latest backend milestone: **89 backend tests + 4 frontend tests passed** in [run 41130205076](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41130205076), on commit `798ee0c82112c11f55f37b70ac32c7c1d82a812b`. See [the exact breakdown](evidence/003-backend-gate.md).
+Current backend verification: **90 backend checks** (39 unit, 2 architecture, 49 integration) and **one additional real-browser SQL check** passed in their respective jobs in [run 41280172593](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41280172593). That run's frontend QR checks failed; the CommonJS import was corrected and the clean-cache equivalent passed locally, with a new full CI run required. The previous 89-check milestone is preserved in [evidence 003](evidence/003-backend-gate.md).
 
 Local environment: Windows; no Docker daemon detected. Container checks ran on GitHub's Docker-capable runner. The local subset passed separately; it is not a local container-test claim.
 
@@ -32,11 +32,11 @@ The 5,000-customer/500-seat TestServer experiment passed in run 41127638403 on c
 
 ## Work after design approval
 
-1. Implement tokens and `/styleguide`, then Discover, event/map, checkout, tickets, organizer and authentication screens. Include typed forms, stores/signals, single-flight refresh, server-time countdown, reconnect/resync, real content and all loading/empty/error states.
+1. Tokens, `/styleguide` and all seven product screens are implemented. Continue measured seat-map responsiveness, Lighthouse and a manual screen-reader review; automated axe is not full accessibility certification.
 2. Complete screen-supporting server contracts: customer ticket/notification reads and downloads, designed bilingual PDF/QR, organizer KPIs/tier data and pricing/discount Strategy with evidence of the problem it solves. The current PDF is a minimal technical receipt, not the final ticket design.
 3. Finish API versioning/documentation: response metadata/examples, development-only Scalar with JWT authorization, generated TypeScript client, checked-in specification and breaking-change/drift CI. Existing routes are explicitly `/api/v1`; a full contract-evolution workflow is not yet delivered.
 4. Ship and validate Dockerfiles/Compose with two APIs, worker, SQL, Redis, RabbitMQ, reverse proxy and telemetry. Add repeatable migrations/seed/setup, safe secret generation, image digests and readiness. Exercise authenticated SignalR through the actual proxy and document affinity/transport choices.
-5. Run the browser race, axe/keyboard checks and screenshots across mobile/desktop, RTL and both themes. Capture the requested race GIF. Measure seat-map responsiveness and Lighthouse after real screens exist.
+5. The real-SQL browser race and fixture axe/keyboard/screenshot checks are implemented. Capture the requested race GIF and extend live coverage through the actual worker/proxy deployment.
 6. Run Stryker.NET, BenchmarkDotNet and k6; retain commands, raw outputs, environment, limitations and fixes. The current HTTP contention harness and cache stopwatch experiment do not substitute for these named tools.
 7. Finish dependency/vulnerability inventory, the pattern/problem/downside matrix, architectural diagrams and operational runbooks. Document retention/cleanup for jobs, sessions and messaging/idempotency records. Real payment-provider integration and durable real-money compensation remain outside the simulated-provider implementation.
 8. Perform the requested strict final review and fix findings before claiming completion. Update README with actual screenshots, GIF, test pyramid and measured results only.

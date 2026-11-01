@@ -20,7 +20,7 @@ npm start
 
 The frontend development proxy forwards `/api` and `/hubs` to `http://127.0.0.1:5057`. Configure the API's SQL, Redis and JWT settings before using account or booking screens; the full Compose setup remains pending. `/styleguide` works independently of those services. For SSR against another API origin, set `TICKETFLOW_API_ORIGIN`. Production has no sample-data fallback.
 
-Browser UI checks use explicit test-only fixtures: `cd web && npx playwright install chromium && npx playwright test`. They cover seven screens at two widths, two languages and two themes, plus booking/error/keyboard flows. They do not substitute for a browser race against SQL Server.
+Browser UI checks use explicit test-only fixtures: `cd web && npx playwright install chromium && npx playwright test`. They cover seven screens at two widths, two languages and two themes, plus booking/error/keyboard and print flows. A separate Docker-backed check runs real Kestrel, SQL Server and Redis: after building and installing the browser, run `dotnet test tests/TicketFlow.IntegrationTests -c Release --no-build --filter 'Category=Browser'`. It starts its own frontend on port 4207 and API on 5057; keep those ports free. It verifies the SQL winner after two real browser accounts compete.
 
 ## Architecture
 
