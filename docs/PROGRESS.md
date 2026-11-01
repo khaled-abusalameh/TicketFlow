@@ -23,7 +23,7 @@ The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01.
 | CI and evidence | Incremental | Full checks, benchmarks and honest results |
 | Final review | Planned | Correctness, security, accessibility, performance |
 
-Current verified code: **c594f78**, all jobs green in [run 41281121188](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41281121188): **90 backend checks** (39 unit, 2 architecture, 49 integration), **one additional real-browser SQL check**, **16 Angular unit checks**, **68 browser UI checks**, lint/build/format and npm vulnerability audit. The earlier QR import failure was fixed and revalidated. The previous 89-check milestone is preserved in [evidence 003](evidence/003-backend-gate.md).
+Current verified code: **e5baa1a**, all jobs green in [run 41283236330](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41283236330): **90 backend checks** (39 unit, 2 architecture, 49 integration), **one additional real-browser SQL check**, **16 Angular unit checks**, **68 browser UI checks**, lint/build/format and npm vulnerability audit. The opt-in native worker browser scenario additionally passed locally; it is not included in the 68 fixture checks. The earlier QR import failure was fixed and revalidated. The previous 89-check milestone is preserved in [evidence 003](evidence/003-backend-gate.md).
 
 Local environment: Windows; no Docker daemon detected. Native SQL Server, isolated RabbitMQ/Redis, API and worker now run on E:, with a passing real-browser delivery workflow. [Local runbook](LOCAL_WINDOWS.md). The native Redis runtime is the archived Windows 3.0.504 port; modern Redis remains part of the pending Compose milestone. Container checks ran separately on GitHub's Docker-capable runner.
 
