@@ -62,6 +62,9 @@ public sealed class ExperienceTests(SqlServerFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, otherDetails.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, otherDownload.StatusCode);
         SignIn(owner.Value, "Organizer");
+        await using var scope = host.Services.CreateAsyncScope();
+        // Exercise translation directly as well, so SQL-adapter failures retain their diagnostic stack.
+        await scope.ServiceProvider.GetRequiredService<IExperienceStore>().DashboardAsync(owner.Value, CancellationToken.None);
         var dashboard = (await client.GetFromJsonAsync<Dashboard>("/api/v1/organizer/dashboard", CancellationToken.None))!;
         Assert.Equal(35, Assert.Single(dashboard.Revenue).Amount);
         Assert.Equal(1, Assert.Single(dashboard.Tiers).Sold);

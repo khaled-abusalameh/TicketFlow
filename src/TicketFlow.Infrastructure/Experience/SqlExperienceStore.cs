@@ -73,9 +73,10 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
                    where show.OrganizerId == owner && order.Status == OrderStatus.Paid
                    select order;
         var revenue = await paid.GroupBy(x => x.Total.Currency).Select(x => new RevenueTotal(x.Key, x.Sum(o => o.Total.Amount), x.Count())).ToListAsync(ct);
-        var since = clock.GetUtcNow().AddDays(-30);
+        var since = new DateTimeOffset(clock.GetUtcNow().UtcDateTime.Date.AddDays(-29), TimeSpan.Zero);
         var sales = await paid.Where(x => x.PaidAt >= since).GroupBy(x => new { Day = x.PaidAt!.Value.Date, x.Total.Currency })
-            .Select(x => new SalesDay(x.Key.Day, x.Key.Currency, x.Sum(o => o.Total.Amount), x.Count())).OrderBy(x => x.Day).ToListAsync(ct);
+            .OrderBy(x => x.Key.Day)
+            .Select(x => new SalesDay(x.Key.Day, x.Key.Currency, x.Sum(o => o.Total.Amount), x.Count())).ToListAsync(ct);
         return new Dashboard(events.Select(x => new OrganizerEvent(new EventDetails(x.Id.Value, x.Slug, x.Title, x.Venue, x.StartsAt), x.Status.ToString())).ToArray(),
             tiers.Select(x => new TierSales(x.EventId.Value, x.Tier, x.Currency, x.Capacity, x.Sold)).ToArray(), revenue, sales);
     }
