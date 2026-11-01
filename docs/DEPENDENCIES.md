@@ -42,3 +42,11 @@ CI fixtures have exercised `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.0
 Redis 8 is tri-licensed (RSALv2 / SSPLv1 / AGPLv3): [vendor terms](https://redis.io/legal/licenses/). This project plans an unmodified standalone server under the AGPLv3 option; preserve license/source notices. RabbitMQ server is MPL-2.0; Nginx is BSD-2-Clause; OS layers carry their own notices. SQL Server Developer is proprietary, limited to development/test; its explicit EULA acceptance belongs in the local setup, and no paid production license is implied.
 
 A complete image inventory and package vulnerability checks are acceptance criteria of the infrastructure milestone, not claims made by this document.
+
+## Local native runtime (2026-11-01)
+
+- Official [Erlang OTP 29.1.2 portable Windows ZIP](https://github.com/erlang/otp/releases/tag/OTP-29.1.2), Apache-2.0. Downloaded archive `otp_win64_29.1.2.zip` verified SHA-256 `4efe9772a84c6c1ef75377e9326815584958776c905f2bf687b62509e2d809c0` before extraction.
+- Official [RabbitMQ 4.4.0 Windows ZIP](https://github.com/rabbitmq/rabbitmq-server/releases/tag/v4.4.0), MPL-2.0. Downloaded archive `rabbitmq-server-windows-4.4.0.zip` verified SHA-256 `c077a084890e57e1498e479913d4d5bda77e88647e153b433e97f72a31431542`. [Vendor Erlang compatibility matrix](https://www.rabbitmq.com/docs/which-erlang).
+- Existing Redis Windows 3.0.504 binaries copied to an isolated E: folder, rather than changing the installed service. This is the [archived Microsoft port](https://github.com/microsoftarchive/redis), BSD-3-Clause ([license](https://github.com/microsoftarchive/redis/blob/3.0/license.txt)). Its successful local cache/backplane check is not evidence of a supported production deployment or a current vulnerability audit. No Redis binary is redistributed in this repository. Modern Redis deployment is pending.
+
+Extracted upstream licenses remain alongside the tooling. Local configuration, data, JWT material and Erlang cookie are outside the Git repository. See [local startup configuration](LOCAL_WINDOWS.md).

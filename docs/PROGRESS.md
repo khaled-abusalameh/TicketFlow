@@ -19,12 +19,13 @@ The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01.
 | Design brief | Approved 2026-11-01 | Concrete concept, palette/contrast, bilingual typography, scales, motion and five reference descriptions |
 | Design system and screens | Implemented | Seven screens, light/dark, EN/AR RTL, desktop/mobile screenshots |
 | E2E and accessibility | UI checks and real-SQL browser race passed separately | 68 local browser checks including 58 axe screens and two print checks; real Kestrel/SQL browser job passed in run 41280172593 |
+| Native local worker workflow | Verified 2026-11-01 | Real payment simulation → RabbitMQ worker → Ready QR/notification; live second-browser seat update; organizer CSV; [evidence 005](evidence/005-local-worker.md) |
 | CI and evidence | Incremental | Full checks, benchmarks and honest results |
 | Final review | Planned | Correctness, security, accessibility, performance |
 
 Current verified code: **c594f78**, all jobs green in [run 41281121188](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41281121188): **90 backend checks** (39 unit, 2 architecture, 49 integration), **one additional real-browser SQL check**, **16 Angular unit checks**, **68 browser UI checks**, lint/build/format and npm vulnerability audit. The earlier QR import failure was fixed and revalidated. The previous 89-check milestone is preserved in [evidence 003](evidence/003-backend-gate.md).
 
-Local environment: Windows; no Docker daemon detected. Container checks ran on GitHub's Docker-capable runner. The local subset passed separately; it is not a local container-test claim.
+Local environment: Windows; no Docker daemon detected. Native SQL Server, isolated RabbitMQ/Redis, API and worker now run on E:, with a passing real-browser delivery workflow. [Local runbook](LOCAL_WINDOWS.md). The native Redis runtime is the archived Windows 3.0.504 port; modern Redis remains part of the pending Compose milestone. Container checks ran separately on GitHub's Docker-capable runner.
 
 The SQL evidence workflow passed on commit bec0194. Actual plans, logical reads and equivalent row results are retained in docs/evidence/sql-bec0194. The README links to methodology and limitations.
 

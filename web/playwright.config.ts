@@ -1,7 +1,10 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: process.env['TICKETFLOW_LIVE'] ? [] : ['**/live.spec.ts'],
+  testIgnore: [
+    ...(process.env['TICKETFLOW_LIVE'] ? [] : ['**/live.spec.ts']),
+    ...(process.env['TICKETFLOW_FULL_STACK'] ? [] : ['**/worker.spec.ts']),
+  ],
   fullyParallel: false,
   workers: 1,
   timeout: 45000,
