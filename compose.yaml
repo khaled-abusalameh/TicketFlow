@@ -112,7 +112,9 @@ services:
     build: {context: ., dockerfile: web/Dockerfile}
     restart: unless-stopped
     init: true
-    environment: {TICKETFLOW_API_ORIGIN: 'http://api1:8080'}
+    environment:
+      TICKETFLOW_API_ORIGIN: http://api1:8080
+      NG_ALLOWED_HOSTS: 127.0.0.1,localhost
     depends_on:
       api1: {condition: service_healthy}
       api2: {condition: service_healthy}
