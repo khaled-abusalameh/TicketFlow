@@ -9,6 +9,13 @@ using TicketFlow.Infrastructure.Realtime;
 using TicketFlow.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
+if (args.Contains("--healthcheck", StringComparer.Ordinal))
+{
+    var heartbeat = builder.Configuration["HealthHeartbeat"];
+    Environment.ExitCode = heartbeat is not null && File.Exists(heartbeat)
+        && DateTime.UtcNow - File.GetLastWriteTimeUtc(heartbeat) < TimeSpan.FromSeconds(30) ? 0 : 1;
+    return;
+}
 builder.Services.AddTicketFlowTelemetry(builder.Configuration, "ticketflow-worker");
 builder.Services.AddDbContextFactory<TicketFlowDbContext>(options => options.UseSqlServer(
     builder.Configuration["ConnectionStrings:Sql"] ?? throw new InvalidOperationException("ConnectionStrings:Sql is required.")));

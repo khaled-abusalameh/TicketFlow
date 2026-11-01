@@ -1,0 +1,165 @@
+name: ticketflow
+x-app: &app
+  restart: unless-stopped
+  init: true
+  secrets: [sql-connection, redis-connection, rabbit-connection, jwt-key]
+  environment: &app-env
+    ASPNETCORE_ENVIRONMENT: Production
+    DOTNET_ENVIRONMENT: Production
+    ASPNETCORE_HTTP_PORTS: '8080'
+    Payments__FailureProbability: '0'
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4317
+    Proxy__Address: 172.30.87.10
+  depends_on: &app-deps
+    migrate: {condition: service_completed_successfully}
+    redis: {condition: service_healthy}
+    rabbitmq: {condition: service_healthy}
+  networks: [app]
+  logging: &logs
+    driver: json-file
+    options: {max-size: 10m, max-file: '3'}
+
+services:
+  sql-data-init:
+    image: &sql-image mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:190696778dca17a0862a3a5680068357cdd09dd0ced185b2ed918e4a0226695a
+    user: '0:0'
+    entrypoint: [/bin/bash, -c, 'chown 10001:0 /var/opt/mssql && chmod 770 /var/opt/mssql']
+    volumes: ['${TICKETFLOW_DATA_ROOT:?Initialize Compose first}/sql:/var/opt/mssql']
+    networks: [app]
+  sql:
+    image: *sql-image
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: '${TICKETFLOW_ACCEPT_SQL_EULA:?Explicit SQL Developer EULA acceptance required}'
+      MSSQL_PID: Developer
+      MSSQL_MEMORY_LIMIT_MB: '2048'
+    entrypoint: [/bin/bash, -c, 'export MSSQL_SA_PASSWORD="$$(cat /run/secrets/sql-password)"; exec /opt/mssql/bin/sqlservr']
+    secrets: [sql-password]
+    volumes: ['${TICKETFLOW_DATA_ROOT}/sql:/var/opt/mssql']
+    depends_on:
+      sql-data-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD-SHELL, 'SQLCMDPASSWORD="$$(cat /run/secrets/sql-password)" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q "SELECT 1" -b -o /dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    networks: [app]
+    logging: *logs
+  redis:
+    image: redis:8.10.3-alpine@sha256:21090af93f8324db2f0f0f4f38a7c60369d47d917e000c3423d89d2ae2883537
+    restart: unless-stopped
+    command: [redis-server, /run/secrets/redis-config]
+    secrets: [redis-config, redis-password]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$(cat /run/secrets/redis-password)" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [app]
+    logging: *logs
+  rabbitmq:
+    image: rabbitmq:4.4.0-management-alpine@sha256:b768d2e09a809b48458d6c3c32fc2894643a6bfafd76264c120373eff0ee6532
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ticketflow
+      RABBITMQ_DEFAULT_VHOST: ticketflow
+    entrypoint: [/bin/sh, -c, 'export RABBITMQ_DEFAULT_PASS="$$(cat /run/secrets/rabbit-password)"; exec docker-entrypoint.sh rabbitmq-server']
+    secrets: [rabbit-password]
+    volumes: ['${TICKETFLOW_DATA_ROOT}/rabbitmq:/var/lib/rabbitmq']
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+    networks: [app]
+    logging: *logs
+  migrate:
+    image: ticketflow-api:local
+    build: {context: ., target: api}
+    command: [--migrate]
+    environment: {SeedDemo: 'true'}
+    secrets: [sql-connection, redis-connection, rabbit-connection, jwt-key]
+    depends_on:
+      sql: {condition: service_healthy}
+    networks: [app]
+  api1: &api
+    <<: *app
+    image: ticketflow-api:local
+    build: {context: ., target: api}
+    healthcheck:
+      test: [CMD, dotnet, TicketFlow.Api.dll, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  api2:
+    <<: *api
+  worker:
+    <<: *app
+    image: ticketflow-worker:local
+    build: {context: ., target: worker}
+    environment:
+      <<: *app-env
+      HealthHeartbeat: /tmp/ticketflow-heartbeat
+    healthcheck:
+      test: [CMD, dotnet, TicketFlow.Worker.dll, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  web:
+    image: ticketflow-web:local
+    build: {context: ., dockerfile: web/Dockerfile}
+    restart: unless-stopped
+    init: true
+    environment: {TICKETFLOW_API_ORIGIN: 'http://api1:8080'}
+    depends_on:
+      api1: {condition: service_healthy}
+      api2: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [app]
+    logging: *logs
+  proxy:
+    image: nginx:1.31.8-alpine@sha256:785835ea65db4bba6f021acc0f3be91b0fef76a53fe41f8588c6698d2aed0606
+    user: '101:101'
+    entrypoint: [nginx, -g, 'daemon off;']
+    restart: unless-stopped
+    volumes: ['./deploy/nginx.conf:/etc/nginx/nginx.conf:ro']
+    ports: ['127.0.0.1:8087:8080']
+    depends_on:
+      web: {condition: service_healthy}
+      worker: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8080/health/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      app: {ipv4_address: 172.30.87.10}
+    logging: *logs
+  otel:
+    image: otel/opentelemetry-collector-contrib:0.153.0@sha256:93aad750175cbf1a973ae1c5886c3371f4d800f61be25cdd26870b8441ffe9fa
+    command: [--config=/etc/otel.yaml]
+    volumes: ['./deploy/otel.yaml:/etc/otel.yaml:ro']
+    ports: ['127.0.0.1:18889:8889', '127.0.0.1:13133:13133']
+    networks: [app]
+    restart: unless-stopped
+    logging: *logs
+
+networks:
+  app:
+    ipam:
+      config: [{subnet: 172.30.87.0/24}]
+secrets:
+  sql-password: {file: '${TICKETFLOW_SECRETS_ROOT:?Initialize Compose first}/sql-password'}
+  sql-connection: {file: '${TICKETFLOW_SECRETS_ROOT}/sql-connection'}
+  redis-password: {file: '${TICKETFLOW_SECRETS_ROOT}/redis-password'}
+  redis-config: {file: '${TICKETFLOW_SECRETS_ROOT}/redis-config'}
+  redis-connection: {file: '${TICKETFLOW_SECRETS_ROOT}/redis-connection'}
+  rabbit-password: {file: '${TICKETFLOW_SECRETS_ROOT}/rabbit-password'}
+  rabbit-connection: {file: '${TICKETFLOW_SECRETS_ROOT}/rabbit-connection'}
+  jwt-key: {file: '${TICKETFLOW_SECRETS_ROOT}/jwt-key'}

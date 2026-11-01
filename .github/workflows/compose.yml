@@ -1,0 +1,64 @@
+name: Compose
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TICKETFLOW_ROOT: ${{ runner.temp }}/ticketflow
+      COMPOSE_ENV: ${{ runner.temp }}/ticketflow/work/compose.env
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Generate ephemeral development credentials
+        shell: pwsh
+        run: ./scripts/initialize-compose.ps1 -Root $env:TICKETFLOW_ROOT -AcceptSqlDeveloperEula
+      - name: Validate configuration and build all images
+        run: |
+          docker compose --env-file "$COMPOSE_ENV" config --quiet
+          docker compose --env-file "$COMPOSE_ENV" build
+      - name: Start the complete stack
+        run: docker compose --env-file "$COMPOSE_ENV" up -d --wait --wait-timeout 240
+      - name: Verify migrations and seed are repeatable
+        run: |
+          docker compose --env-file "$COMPOSE_ENV" run --rm migrate
+          docker compose --env-file "$COMPOSE_ENV" exec -T sql bash -c 'SQLCMDPASSWORD="$(cat /run/secrets/sql-password)" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d TicketFlow_Compose -b -Q "IF (SELECT COUNT(*) FROM dbo.Events WHERE Slug = '\''compose-demo-amman'\'') <> 1 THROW 51000, '\''Seed is not idempotent'\'', 1;"'
+      - name: Install browser tests
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Exercise two APIs through the real proxy and worker
+        working-directory: web
+        env:
+          TICKETFLOW_BASE_URL: http://127.0.0.1:8087
+          TICKETFLOW_FULL_STACK: '1'
+          TICKETFLOW_COMPOSE: '1'
+        run: npx playwright test e2e/worker.spec.ts --reporter=list
+      - name: Verify telemetry, Redis version and non-root applications
+        run: |
+          curl --fail http://127.0.0.1:13133/
+          for attempt in $(seq 1 20); do
+            if curl --fail -s http://127.0.0.1:18889/metrics | grep -q 'http_server_request_duration'; then break; fi
+            sleep 5
+          done
+          curl --fail -s http://127.0.0.1:18889/metrics | grep -q 'http_server_request_duration'
+          docker compose --env-file "$COMPOSE_ENV" logs otel | grep -q 'Traces'
+          docker compose --env-file "$COMPOSE_ENV" exec -T redis redis-server --version
+          for service in api1 api2 worker web proxy; do
+            test "$(docker compose --env-file "$COMPOSE_ENV" exec -T "$service" id -u)" != 0
+          done
+      - name: Diagnostics
+        if: always()
+        run: |
+          docker compose --env-file "$COMPOSE_ENV" ps -a
+          docker compose --env-file "$COMPOSE_ENV" logs --tail 80
+      - name: Stop ephemeral stack
+        if: always()
+        run: docker compose --env-file "$COMPOSE_ENV" down --remove-orphans

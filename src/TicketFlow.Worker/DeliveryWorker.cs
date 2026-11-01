@@ -109,7 +109,12 @@ public sealed class DeliveryWorker(IConfiguration configuration, IHostEnvironmen
             var pump = new ReportPump(contexts, loggers.CreateLogger<ReportPump>());
             while (!stoppingToken.IsCancellationRequested)
             {
-                try { await pump.RunOneAsync(stoppingToken); }
+                try
+                {
+                    await pump.RunOneAsync(stoppingToken);
+                    if (connection.IsOpen && redis?.IsConnected == true && configuration["HealthHeartbeat"] is { } path)
+                        await File.WriteAllTextAsync(path, "ready", stoppingToken);
+                }
                 catch (Exception error) when (!stoppingToken.IsCancellationRequested)
                 { logger.LogWarning(error, "Report queue scan failed; uncommitted jobs remain queued"); }
                 await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);

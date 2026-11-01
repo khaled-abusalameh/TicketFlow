@@ -10,11 +10,17 @@ export default defineConfig({
   timeout: 45000,
   expect: { timeout: 10000 },
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: 'http://127.0.0.1:4207', trace: 'retain-on-failure', reducedMotion: 'reduce' },
-  webServer: {
-    command: 'npm start -- --host 127.0.0.1 --port 4207',
-    url: 'http://127.0.0.1:4207',
-    reuseExistingServer: !process.env['CI'],
-    timeout: 120000,
+  use: {
+    baseURL: process.env['TICKETFLOW_BASE_URL'] || 'http://127.0.0.1:4207',
+    trace: 'retain-on-failure',
+    reducedMotion: 'reduce',
   },
+  webServer: process.env['TICKETFLOW_BASE_URL']
+    ? undefined
+    : {
+        command: 'npm start -- --host 127.0.0.1 --port 4207',
+        url: 'http://127.0.0.1:4207',
+        reuseExistingServer: !process.env['CI'],
+        timeout: 120000,
+      },
 });

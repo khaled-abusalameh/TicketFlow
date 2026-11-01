@@ -42,6 +42,23 @@ test('paid booking reaches worker projections, signed QR, realtime and revenue C
   const buyerContext = await browser.newContext({ baseURL });
   const organizerContext = await browser.newContext({ baseURL });
   try {
+    if (process.env['TICKETFLOW_COMPOSE']) {
+      await organizerContext.addCookies([{ name: 'tf_route', value: 'organizer', url: baseURL! }]);
+      const first = (await organizerContext.request.get('/health/ready')).headers()[
+        'x-ticketflow-upstream'
+      ];
+      expect(first).toBeTruthy();
+      let second = first;
+      for (let i = 0; i < 32 && second === first; i++) {
+        await buyerContext.addCookies([{ name: 'tf_route', value: 'buyer-' + i, url: baseURL! }]);
+        second = (await buyerContext.request.get('/health/ready')).headers()[
+          'x-ticketflow-upstream'
+        ];
+      }
+      expect(second).toBeTruthy();
+      expect(second).not.toBe(first);
+      console.log(JSON.stringify({ organizerApi: first, buyerApi: second }));
+    }
     const buyer = await buyerContext.newPage();
     const organizer = await organizerContext.newPage();
     const frames: string[] = [];

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using Serilog.Context;
 using TicketFlow.Api;
@@ -8,6 +9,19 @@ using TicketFlow.Infrastructure.Diagnostics;
 using TicketFlow.Infrastructure.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
+if (args.Contains("--healthcheck", StringComparer.Ordinal))
+{
+    using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+    try { Environment.ExitCode = (await client.GetAsync("http://127.0.0.1:8080/health/ready")).IsSuccessStatusCode ? 0 : 1; }
+    catch (HttpRequestException) { Environment.ExitCode = 1; }
+    catch (TaskCanceledException) { Environment.ExitCode = 1; }
+    return;
+}
+if (args.Contains("--migrate", StringComparer.Ordinal))
+{
+    await DatabaseSetup.RunAsync(builder.Configuration);
+    return;
+}
 builder.Services.AddTicketFlowTelemetry(builder.Configuration, "ticketflow-api");
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
@@ -15,6 +29,16 @@ builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(TimeProvider.System);
 var configured = await builder.AddConfiguredServicesAsync();
 var app = builder.Build();
+if (builder.Configuration["Proxy:Address"] is { } proxyAddress)
+{
+    var forwarding = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+        ForwardLimit = 1,
+    };
+    forwarding.KnownProxies.Add(System.Net.IPAddress.Parse(proxyAddress));
+    app.UseForwardedHeaders(forwarding);
+}
 app.Use(async (context, next) =>
 {
     var proposed = context.Request.Headers["X-Correlation-ID"].ToString();

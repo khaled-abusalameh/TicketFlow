@@ -24,6 +24,8 @@ Browser UI checks use explicit test-only fixtures: `cd web && npx playwright ins
 
 ## Architecture
 
+The container stack is now defined in [compose.yaml](compose.yaml), with [setup and storage instructions](docs/COMPOSE.md). It includes Redis 8, two APIs, the worker, SQL, RabbitMQ, SSR frontend, Nginx and telemetry. Local Windows execution requires enabling firmware virtualization first; see the runbook for the observed blocker and E: disk requirements.
+
 ```mermaid
 flowchart LR
     Web[Angular + SSR] --> Api[ASP.NET Core API]

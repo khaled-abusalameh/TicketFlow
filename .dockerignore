@@ -1,0 +1,13 @@
+.git
+**/bin
+**/obj
+**/node_modules
+**/.angular
+**/dist
+**/TestResults
+**/test-results
+**/playwright-report
+artifacts
+.env*
+**/*.dpapi
+**/secrets
