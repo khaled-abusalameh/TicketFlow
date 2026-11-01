@@ -54,8 +54,10 @@ export class Checkout {
     this.error.set('');
     try {
       const started = Date.now();
-      const [detail, time] = await Promise.all([this.api.order(this.id), this.api.time()]);
-      this.clock.synchronize(time.utcNow, started, Date.now());
+      const time = this.api
+        .time()
+        .then((value) => this.clock.synchronize(value.utcNow, started, Date.now()));
+      const [detail] = await Promise.all([this.api.order(this.id), time]);
       this.now.set(Date.now());
       this.details.set(detail);
     } catch (error) {

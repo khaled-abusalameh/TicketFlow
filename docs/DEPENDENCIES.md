@@ -27,6 +27,14 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 
 ## Infrastructure images: tested fixtures, deployment pending
 
+## Product UI additions (2026-11-01)
+
+Installed exact versions: `@microsoft/signalr` 10.0.11 (MIT), `qrcode` 1.5.4 and its types 1.5.6 (MIT), `@playwright/test` 1.64.1 (Apache-2.0), and `@axe-core/playwright` 4.14.0 (MPL-2.0). Barlow Condensed and IBM Plex Sans Arabic are self-hosted with their OFL-1.1 notices in `web/public/fonts`.
+
+The QR encoder is lazy-loaded. Its CommonJS shape is normalized explicitly and checked with prebundling disabled as well as the normal development server. The `minimatch` 11.0.1 override fixes GHSA-g3hv-75wg-m249 in modern ESLint/TypeScript-ESLint dependencies; no legacy callable v3 dependency is overridden. Lint, unit checks and build pass. `npm audit --audit-level=moderate` is now part of CI; audit results are time-dependent.
+
+## Infrastructure images: tested fixtures, deployment pending
+
 Docker Official Images manifests checked: [Redis](https://github.com/docker-library/official-images/blob/master/library/redis), [RabbitMQ](https://github.com/docker-library/official-images/blob/master/library/rabbitmq), [Nginx](https://github.com/docker-library/official-images/blob/master/library/nginx), [Node](https://github.com/docker-library/official-images/blob/master/library/node).
 
 Observed tags: Redis 8.10.3; RabbitMQ 4.4.0; Nginx mainline 1.31.8; Node 24.22.2 runtime selected for Angular. Exact platform digests will be resolved when Dockerfiles and Compose are introduced.

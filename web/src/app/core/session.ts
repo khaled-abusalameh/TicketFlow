@@ -50,7 +50,7 @@ export class Session {
             if (generation === this.generation) this.accept(value);
           }),
           catchError((error) => {
-            this.clear();
+            if (generation === this.generation) this.clear();
             return throwError(() => error);
           }),
           finalize(() => {
@@ -63,6 +63,8 @@ export class Session {
     return this.refreshing;
   }
   async authenticate(mode: 'login' | 'register', body: object): Promise<void> {
+    // Finish the old refresh response before login can set a new HttpOnly cookie.
+    if (this.refreshing) await firstValueFrom(this.refreshing).catch(() => undefined);
     const response = await firstValueFrom(
       this.http.post<AuthResponse>('/api/v1/auth/' + mode, body, { withCredentials: true }),
     );

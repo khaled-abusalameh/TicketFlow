@@ -74,4 +74,19 @@ describe('Rotating browser session', () => {
     expect(session.user()).toBeNull();
     expect(session.token).toBe('');
   });
+  it('settles an in-flight refresh before login can establish a new cookie and session', async () => {
+    const restore = firstValueFrom(session.refresh()).catch(() => undefined);
+    const signingIn = session.authenticate('login', {
+      email: 'lina@example.test',
+      password: 'a-long-test-passphrase',
+    });
+    mock.expectNone('/api/v1/auth/login');
+    mock.expectOne('/api/v1/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await restore;
+    await Promise.resolve();
+    mock.expectOne('/api/v1/auth/login').flush(response('new-session'));
+    await signingIn;
+    expect(session.token).toBe('new-session');
+    expect(session.user()?.displayName).toBe('Lina');
+  });
 });

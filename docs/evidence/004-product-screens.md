@@ -13,7 +13,7 @@ The owner approved The Box Office direction before implementation. Local project
 
 ## Verification and its scope
 
-Local Angular lint, 15 unit checks and production build passed. The browser suite has 68 passing local checks: 56 product-screen combinations (7 screens × desktop/mobile × English/Arabic × light/dark), two styleguide checks, eight interaction/error flows and two print checks. Screen checks run axe WCAG 2 A/AA and 2.1 AA rules, reject horizontal page overflow and catch browser/Angular runtime errors. This is automated evidence, not a claim of complete WCAG conformance or a manual screen-reader audit.
+Local Angular lint, 16 unit checks and production build passed. The browser suite has 68 passing local checks: 56 product-screen combinations (7 screens × desktop/mobile × English/Arabic × light/dark), two styleguide checks, eight interaction/error flows and two print checks. Screen checks run axe WCAG 2 A/AA and 2.1 AA rules, reject horizontal page overflow and catch browser/Angular runtime errors. This is automated evidence, not a claim of complete WCAG conformance or a manual screen-reader audit.
 
 `web/e2e/fixtures.ts` supplies explicit browser-test data only. The two-context fixture race verifies the UI's winner/loser handling and payment path; it does **not** measure SQL concurrency. SQL ownership, report translation, signed-ticket tampering and authorization passed separately in [real-infrastructure run 41278774815](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41278774815). Earlier infrastructure/race experiments retain their original scope in evidence 003.
 
