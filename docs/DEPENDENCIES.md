@@ -25,8 +25,6 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 - Installed observability/resilience packages, checked against their restored nuspec manifests: Polly 8.9.0 (BSD-3-Clause), Serilog.AspNetCore 10.0.0 (Apache-2.0), OpenTelemetry.Extensions.Hosting, Instrumentation.AspNetCore, Instrumentation.Http and Exporter.OpenTelemetryProtocol 1.20.1 (Apache-2.0). Their exact transitive dependencies are in the project lockfiles.
 - JWT bearer authentication, SignalR Redis backplane/client and ASP.NET Core testing packages use the aligned 10.0.14 Microsoft release (MIT). The PDF receipt currently uses no commercial PDF library; final typography/QR implementation remains pending.
 
-## Infrastructure images: tested fixtures, deployment pending
-
 ## Product UI additions (2026-11-01)
 
 Installed exact versions: `@microsoft/signalr` 10.0.11 (MIT), `qrcode` 1.5.4 and its types 1.5.6 (MIT), `@playwright/test` 1.64.1 (Apache-2.0), and `@axe-core/playwright` 4.14.0 (MPL-2.0). Barlow Condensed and IBM Plex Sans Arabic are self-hosted with their OFL-1.1 notices in `web/public/fonts`.

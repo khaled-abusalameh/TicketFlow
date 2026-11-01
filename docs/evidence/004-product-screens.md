@@ -2,6 +2,8 @@
 
 The owner approved The Box Office direction before implementation. Local project files, SDKs, caches and browser binaries are on `E:\TicketFlow`.
 
+Final code for this milestone: `c594f78c4239498b5c2d5e53186bc97966b1efe7`. [CI run 41281121188](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41281121188) passed all three jobs: backend, frontend and real-browser SQL. Totals: 90 backend checks, one separate SQL/browser check, 16 Angular unit checks and 68 browser UI checks. Lint, build, formatting and npm audit passed. See [the screen review index](../design/SCREEN_REVIEW.md).
+
 ## Delivered
 
 - Semantic light/dark tokens, self-hosted OFL fonts, original SVG poster graphics and icons, English/Arabic RTL, responsive navigation and `/styleguide`.

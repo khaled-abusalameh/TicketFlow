@@ -22,7 +22,7 @@ The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01.
 | CI and evidence | Incremental | Full checks, benchmarks and honest results |
 | Final review | Planned | Correctness, security, accessibility, performance |
 
-Current backend verification: **90 backend checks** (39 unit, 2 architecture, 49 integration) and **one additional real-browser SQL check** passed in their respective jobs in [run 41280172593](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41280172593). That run's frontend QR checks failed; the CommonJS import was corrected and the clean-cache equivalent passed locally, with a new full CI run required. The previous 89-check milestone is preserved in [evidence 003](evidence/003-backend-gate.md).
+Current verified code: **c594f78**, all jobs green in [run 41281121188](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41281121188): **90 backend checks** (39 unit, 2 architecture, 49 integration), **one additional real-browser SQL check**, **16 Angular unit checks**, **68 browser UI checks**, lint/build/format and npm vulnerability audit. The earlier QR import failure was fixed and revalidated. The previous 89-check milestone is preserved in [evidence 003](evidence/003-backend-gate.md).
 
 Local environment: Windows; no Docker daemon detected. Container checks ran on GitHub's Docker-capable runner. The local subset passed separately; it is not a local container-test claim.
 
@@ -33,7 +33,7 @@ The 5,000-customer/500-seat TestServer experiment passed in run 41127638403 on c
 ## Work after design approval
 
 1. Tokens, `/styleguide` and all seven product screens are implemented. Continue measured seat-map responsiveness, Lighthouse and a manual screen-reader review; automated axe is not full accessibility certification.
-2. Complete screen-supporting server contracts: customer ticket/notification reads and downloads, designed bilingual PDF/QR, organizer KPIs/tier data and pricing/discount Strategy with evidence of the problem it solves. The current PDF is a minimal technical receipt, not the final ticket design.
+2. Customer ticket/notification reads, downloads, signed QR and organizer KPIs/tier data are implemented. Finish the designed server-generated bilingual PDF and pricing/discount Strategy with evidence of the problem it solves. The current server PDF is a minimal technical receipt; the designed browser ticket can be printed separately.
 3. Finish API versioning/documentation: response metadata/examples, development-only Scalar with JWT authorization, generated TypeScript client, checked-in specification and breaking-change/drift CI. Existing routes are explicitly `/api/v1`; a full contract-evolution workflow is not yet delivered.
 4. Ship and validate Dockerfiles/Compose with two APIs, worker, SQL, Redis, RabbitMQ, reverse proxy and telemetry. Add repeatable migrations/seed/setup, safe secret generation, image digests and readiness. Exercise authenticated SignalR through the actual proxy and document affinity/transport choices.
 5. The real-SQL browser race and fixture axe/keyboard/screenshot checks are implemented. Capture the requested race GIF and extend live coverage through the actual worker/proxy deployment.
