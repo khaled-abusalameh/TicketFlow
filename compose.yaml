@@ -21,7 +21,7 @@ x-app: &app
 
 services:
   sql-data-init:
-    image: &sql-image mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:190696778dca17a0862a3a5680068357cdd09dd0ced185b2ed918e4a0226695a
+    image: &sql-image mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090
     user: '0:0'
     entrypoint: [/bin/bash, -c, 'chown 10001:0 /var/opt/mssql && chmod 770 /var/opt/mssql']
     volumes: ['${TICKETFLOW_DATA_ROOT:?Initialize Compose first}/sql:/var/opt/mssql']

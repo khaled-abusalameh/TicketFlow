@@ -43,6 +43,14 @@ Redis 8 is tri-licensed (RSALv2 / SSPLv1 / AGPLv3): [vendor terms](https://redis
 
 A complete image inventory and package vulnerability checks are acceptance criteria of the infrastructure milestone, not claims made by this document.
 
+## Compose image pins (2026-11-01)
+
+Docker Hub and Microsoft Container Registry manifest digests were resolved directly before implementing the Dockerfiles. The authoritative full digests are checked into `Dockerfile`, `web/Dockerfile` and `compose.yaml`: .NET SDK 10.0.403, ASP.NET runtime 10.0.14, Node 24.22.2-bookworm-slim, SQL Server 2022-CU27-ubuntu-22.04, Redis 8.10.3-alpine, RabbitMQ 4.4.0-management-alpine, Nginx 1.31.8-alpine and OpenTelemetry Collector Contrib 0.153.0. Pins identify the multi-platform manifest where supplied; CI exercises Linux x64. OS-layer licenses remain part of each image.
+
+The collector is Apache-2.0 ([upstream license](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.153.0/LICENSE)); .NET and Node retain their upstream MIT notices. Existing Redis/RabbitMQ/Nginx/SQL licensing notes above apply. A pinned digest provides reproducibility, not a clean vulnerability-scan claim.
+
+The standalone Windows Compose CLI 5.6.1 was installed only at `E:\TicketFlow\tooling\docker-compose.exe`; downloaded executable SHA-256: `91b1492f0a923427651e2b955739d732ac36b8191193bf4799e62f3e3525c4cd`. It passed `config --quiet` without a daemon. Compose is Apache-2.0 ([license](https://github.com/docker/compose/blob/v5.6.1/LICENSE)); this is not a Docker Desktop installation. Firmware virtualization is currently disabled locally.
+
 ## Local native runtime (2026-11-01)
 
 - Official [Erlang OTP 29.1.2 portable Windows ZIP](https://github.com/erlang/otp/releases/tag/OTP-29.1.2), Apache-2.0. Downloaded archive `otp_win64_29.1.2.zip` verified SHA-256 `4efe9772a84c6c1ef75377e9326815584958776c905f2bf687b62509e2d809c0` before extraction.
