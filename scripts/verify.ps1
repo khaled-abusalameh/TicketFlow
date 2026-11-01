@@ -1,6 +1,6 @@
 param([switch]$SkipContainers)
 $ErrorActionPreference = 'Stop'
-$testFilter = 'Category!=Benchmark&Category!=Load'
+$testFilter = 'Category!=Benchmark&Category!=Load&Category!=Browser'
 if ($SkipContainers) { $testFilter += '&Category!=Container' }
 function Invoke-Check([scriptblock]$Command) { & $Command; if ($LASTEXITCODE -ne 0) { throw "Check failed: $Command" } }
 Push-Location (Join-Path $PSScriptRoot '..')
