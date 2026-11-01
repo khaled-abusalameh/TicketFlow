@@ -20,6 +20,7 @@ internal static class ApiEndpoints
 
     public static void MapTicketFlow(this WebApplication app)
     {
+        app.MapExperience();
         var auth = app.MapGroup(AuthPath).RequireRateLimiting("login").WithTags("Authentication");
         auth.MapPost("/register", async (RegisterRequest request, IIdentityStore store, HttpContext context, CancellationToken ct) =>
         {

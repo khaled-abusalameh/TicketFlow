@@ -1,0 +1,108 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using TicketFlow.Application.Booking;
+using TicketFlow.Application.Catalog;
+using TicketFlow.Application.Experience;
+using TicketFlow.Domain.Common;
+using TicketFlow.Domain.Orders;
+using TicketFlow.Infrastructure.Messaging;
+using TicketFlow.Infrastructure.Persistence;
+using TicketFlow.Infrastructure.Security;
+
+namespace TicketFlow.Infrastructure.Experience;
+
+public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> contexts, JwtSettings settings, TimeProvider clock) : IExperienceStore
+{
+    public async Task<OrderDetails?> OrderAsync(Guid orderId, Guid customerId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var row = await (from order in db.Orders.AsNoTracking()
+                         join show in db.Events on order.EventId equals show.Id
+                         join seat in db.Seats on order.SeatId equals seat.Id
+                         where order.Id == new OrderId(orderId) && order.CustomerId == new CustomerId(customerId)
+                         select new { Order = order, Event = show, Seat = seat }).SingleOrDefaultAsync(ct);
+        if (row is null) return null;
+        var item = row.Order;
+        return new OrderDetails(new BookingReceipt(item.Id.Value, item.HoldId.Value, item.SeatId.Value, item.ExpiresAt, item.Total.Amount, item.Total.Currency, item.Status.ToString()),
+            new EventDetails(row.Event.Id.Value, row.Event.Slug, row.Event.Title, row.Event.Venue, row.Event.StartsAt), row.Seat.Label, row.Seat.Tier);
+    }
+
+    public async Task<IReadOnlyList<TicketView>> TicketsAsync(Guid customerId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var rows = await (from order in db.Orders.AsNoTracking()
+                          join show in db.Events on order.EventId equals show.Id
+                          join seat in db.Seats on order.SeatId equals seat.Id
+                          where order.CustomerId == new CustomerId(customerId) && order.Status == OrderStatus.Paid
+                          orderby order.PaidAt descending, order.Id
+                          select new { Order = order, Event = show, Seat = seat }).Take(100).ToListAsync(ct);
+        var ids = rows.Select(x => x.Order.Id.Value).ToArray();
+        var ready = (await db.Set<TicketDocument>().Where(x => x.CustomerId == customerId && ids.Contains(x.OrderId)).Select(x => x.OrderId).ToListAsync(ct)).ToHashSet();
+        return rows.Select(x => new TicketView(x.Order.Id.Value, new EventDetails(x.Event.Id.Value, x.Event.Slug, x.Event.Title, x.Event.Venue, x.Event.StartsAt),
+            x.Seat.Label, x.Seat.Tier, x.Order.Total.Amount, x.Order.Total.Currency, ready.Contains(x.Order.Id.Value),
+            ready.Contains(x.Order.Id.Value) ? Code(x.Order.Id.Value, customerId) : null)).ToArray();
+    }
+
+    public async Task<byte[]?> TicketPdfAsync(Guid orderId, Guid customerId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        if (!await db.Orders.AnyAsync(x => x.Id == new OrderId(orderId) && x.CustomerId == new CustomerId(customerId) && x.Status == OrderStatus.Paid, ct)) return null;
+        return await db.Set<TicketDocument>().Where(x => x.OrderId == orderId && x.CustomerId == customerId).Select(x => x.Pdf).SingleOrDefaultAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<NotificationView>> NotificationsAsync(Guid customerId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        return await db.Set<CustomerNotification>().Where(x => x.CustomerId == customerId).OrderByDescending(x => x.CreatedAt)
+            .Select(x => new NotificationView(x.OrderId, x.Message, x.CreatedAt)).Take(50).ToListAsync(ct);
+    }
+
+    public async Task<Dashboard> DashboardAsync(Guid organizerId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var owner = new CustomerId(organizerId);
+        var events = await db.Events.AsNoTracking().Where(x => x.OrganizerId == owner).OrderByDescending(x => x.StartsAt).Take(100).ToListAsync(ct);
+        var tiers = await (from seat in db.Seats
+                           join show in db.Events on seat.EventId equals show.Id
+                           where show.OrganizerId == owner
+                           group seat by new { seat.EventId, seat.Tier, seat.Price.Currency } into tier
+                           select new { tier.Key.EventId, tier.Key.Tier, tier.Key.Currency, Capacity = tier.Count(), Sold = tier.Count(x => x.SoldOrderId != null) }).ToListAsync(ct);
+        var paid = from order in db.Orders
+                   join show in db.Events on order.EventId equals show.Id
+                   where show.OrganizerId == owner && order.Status == OrderStatus.Paid
+                   select order;
+        var revenue = await paid.GroupBy(x => x.Total.Currency).Select(x => new RevenueTotal(x.Key, x.Sum(o => o.Total.Amount), x.Count())).ToListAsync(ct);
+        var since = clock.GetUtcNow().AddDays(-30);
+        var sales = await paid.Where(x => x.PaidAt >= since).GroupBy(x => new { Day = x.PaidAt!.Value.Date, x.Total.Currency })
+            .Select(x => new SalesDay(x.Key.Day, x.Key.Currency, x.Sum(o => o.Total.Amount), x.Count())).OrderBy(x => x.Day).ToListAsync(ct);
+        return new Dashboard(events.Select(x => new OrganizerEvent(new EventDetails(x.Id.Value, x.Slug, x.Title, x.Venue, x.StartsAt), x.Status.ToString())).ToArray(),
+            tiers.Select(x => new TierSales(x.EventId.Value, x.Tier, x.Currency, x.Capacity, x.Sold)).ToArray(), revenue, sales);
+    }
+
+    public async Task<TicketView?> ValidateTicketAsync(string code, Guid organizerId, CancellationToken ct)
+    {
+        if (code.Length > 200) return null;
+        var pieces = code.Split('.');
+        if (pieces.Length != 3 || pieces[0] != "TF1" || !Guid.TryParseExact(pieces[1], "N", out var id)) return null;
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var customer = await (from order in db.Orders
+                              join show in db.Events on order.EventId equals show.Id
+                              where order.Id == new OrderId(id) && order.Status == OrderStatus.Paid && show.OrganizerId == new CustomerId(organizerId)
+                              select new { order.CustomerId }).SingleOrDefaultAsync(ct);
+        if (customer is null) return null;
+        var expected = Encoding.UTF8.GetBytes(Code(id, customer.CustomerId.Value));
+        if (!CryptographicOperations.FixedTimeEquals(expected, Encoding.UTF8.GetBytes(code))) return null;
+        var detail = await OrderAsync(id, customer.CustomerId.Value, ct);
+        if (detail is null || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == id, ct)) return null;
+        return new TicketView(id, detail.Event, detail.SeatLabel, detail.Tier, detail.Order.Amount, detail.Order.Currency, true, null);
+    }
+
+    private string Code(Guid orderId, Guid customerId)
+    {
+        // Domain separation keeps a ticket signature distinct from access-token signing.
+        var data = Encoding.UTF8.GetBytes("ticketflow:ticket:v1:" + orderId.ToString("D") + ":" + customerId.ToString("D"));
+        return "TF1." + orderId.ToString("N") + "." + Convert.ToHexString(HMACSHA256.HashData(settings.SigningKey, data));
+    }
+}
+
