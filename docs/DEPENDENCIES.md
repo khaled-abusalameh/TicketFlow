@@ -37,7 +37,7 @@ Docker Official Images manifests checked: [Redis](https://github.com/docker-libr
 
 Observed tags: Redis 8.10.3; RabbitMQ 4.4.0; Nginx mainline 1.31.8; Node 24.22.2 runtime selected for Angular. Exact platform digests will be resolved when Dockerfiles and Compose are introduced.
 
-CI fixtures have exercised `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04`, `redis:8.10.3-alpine` and `rabbitmq:4.4.0-management-alpine`. Nginx and the full Compose stack are not yet deployed or tested.
+CI fixtures have exercised `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04`, `redis:8.10.3-alpine` and `rabbitmq:4.4.0-management-alpine`. Nginx and the complete pinned Compose stack subsequently passed [evidence 006](evidence/006-compose.md).
 
 Redis 8 is tri-licensed (RSALv2 / SSPLv1 / AGPLv3): [vendor terms](https://redis.io/legal/licenses/). This project plans an unmodified standalone server under the AGPLv3 option; preserve license/source notices. RabbitMQ server is MPL-2.0; Nginx is BSD-2-Clause; OS layers carry their own notices. SQL Server Developer is proprietary, limited to development/test; its explicit EULA acceptance belongs in the local setup, and no paid production license is implied.
 
