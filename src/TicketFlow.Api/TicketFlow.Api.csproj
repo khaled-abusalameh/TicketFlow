@@ -7,6 +7,14 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.64.1" />
+    <PackageReference Include="QRCoder" Version="1.8.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../web/public/fonts/IBMPlexSansArabic-Regular.ttf" LogicalName="TicketFlow.Pdf.Regular.ttf" />
+    <EmbeddedResource Include="../../web/public/fonts/IBMPlexSansArabic-Bold.ttf" LogicalName="TicketFlow.Pdf.Bold.ttf" />
+    <EmbeddedResource Include="../../web/public/fonts/BarlowCondensed-Bold.ttf" LogicalName="TicketFlow.Pdf.Display.ttf" />
   </ItemGroup>
 
   <PropertyGroup>

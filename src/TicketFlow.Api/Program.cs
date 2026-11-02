@@ -9,6 +9,11 @@ using TicketFlow.Infrastructure.Diagnostics;
 using TicketFlow.Infrastructure.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
+if (args.Contains("--install-pdf-browser", StringComparer.Ordinal))
+{
+    Environment.ExitCode = Microsoft.Playwright.Program.Main(["install", "--with-deps", "chromium", "--only-shell"]);
+    return;
+}
 if (args.Contains("--healthcheck", StringComparer.Ordinal))
 {
     using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };

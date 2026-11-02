@@ -1,6 +1,7 @@
 param([string]$Root='E:\TicketFlow')
 $ErrorActionPreference='Stop'
 . (Join-Path $Root 'work\env.ps1')
+$env:PLAYWRIGHT_BROWSERS_PATH=Join-Path $Root 'tooling\playwright'
 $env:ConnectionStrings__Sql='Server=.\SQL2022;Database=TicketFlow_Local;Integrated Security=true;Encrypt=true;TrustServerCertificate=true'
 $env:ConnectionStrings__Redis='127.0.0.1:6387,abortConnect=false'
 $env:ConnectionStrings__Rabbit='amqp://guest:guest@127.0.0.1:5677/ticketflow-local'

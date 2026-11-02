@@ -15,7 +15,7 @@ public interface IExperienceStore
 {
     Task<OrderDetails?> OrderAsync(Guid orderId, Guid customerId, CancellationToken ct);
     Task<IReadOnlyList<TicketView>> TicketsAsync(Guid customerId, CancellationToken ct);
-    Task<byte[]?> TicketPdfAsync(Guid orderId, Guid customerId, CancellationToken ct);
+    Task<TicketView?> ReadyTicketAsync(Guid orderId, Guid customerId, CancellationToken ct);
     Task<IReadOnlyList<NotificationView>> NotificationsAsync(Guid customerId, CancellationToken ct);
     Task<Dashboard> DashboardAsync(Guid organizerId, CancellationToken ct);
     Task<TicketView?> ValidateTicketAsync(string code, Guid organizerId, CancellationToken ct);

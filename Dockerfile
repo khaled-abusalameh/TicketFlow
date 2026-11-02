@@ -9,6 +9,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0.14@sha256:de0ee358cdd672f7017a003bed21
 WORKDIR /app
 COPY --from=build /out/api .
 COPY --chmod=755 deploy/entrypoint.sh /app/entrypoint.sh
+COPY web/public/fonts/*OFL.txt /app/licenses/
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN dotnet TicketFlow.Api.dll --install-pdf-browser
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["/app/entrypoint.sh", "TicketFlow.Api.dll"]

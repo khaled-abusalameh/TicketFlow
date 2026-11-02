@@ -44,11 +44,14 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
             ready.Contains(x.Order.Id.Value) ? Code(x.Order.Id.Value, customerId) : null)).ToArray();
     }
 
-    public async Task<byte[]?> TicketPdfAsync(Guid orderId, Guid customerId, CancellationToken ct)
+    public async Task<TicketView?> ReadyTicketAsync(Guid orderId, Guid customerId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
-        if (!await db.Orders.AnyAsync(x => x.Id == new OrderId(orderId) && x.CustomerId == new CustomerId(customerId) && x.Status == OrderStatus.Paid, ct)) return null;
-        return await db.Set<TicketDocument>().Where(x => x.OrderId == orderId && x.CustomerId == customerId).Select(x => x.Pdf).SingleOrDefaultAsync(ct);
+        if (!await db.Orders.AnyAsync(x => x.Id == new OrderId(orderId) && x.CustomerId == new CustomerId(customerId) && x.Status == OrderStatus.Paid, ct)
+            || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == orderId && x.CustomerId == customerId, ct)) return null;
+        var detail = await OrderAsync(orderId, customerId, ct);
+        return detail is null ? null : new TicketView(orderId, detail.Event, detail.SeatLabel, detail.Tier,
+            detail.Order.Amount, detail.Order.Currency, true, Code(orderId, customerId));
     }
 
     public async Task<IReadOnlyList<NotificationView>> NotificationsAsync(Guid customerId, CancellationToken ct)

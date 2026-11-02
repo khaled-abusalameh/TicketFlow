@@ -42,6 +42,8 @@ public sealed class ExperienceTests(SqlServerFixture fixture)
         Assert.Single(tickets);
         Assert.False(tickets[0].Ready);
         Assert.Null(tickets[0].QrPayload);
+        using var preparingDownload = await client.GetAsync("/api/v1/tickets/" + receipt.OrderId + "/download", CancellationToken.None);
+        Assert.Equal(HttpStatusCode.NotFound, preparingDownload.StatusCode);
         var details = await client.GetFromJsonAsync<OrderDetails>("/api/v1/orders/" + receipt.OrderId + "/details", CancellationToken.None);
         Assert.Equal("B14", details!.SeatLabel);
         db.Add(new TicketDocument { OrderId = receipt.OrderId, CustomerId = customer.Value, Pdf = "%PDF-1.4 test fixture"u8.ToArray(), CreatedAt = now });
@@ -53,6 +55,8 @@ public sealed class ExperienceTests(SqlServerFixture fixture)
         Assert.Single((await client.GetFromJsonAsync<NotificationView[]>("/api/v1/notifications", CancellationToken.None))!);
         using var ownDownload = await client.GetAsync("/api/v1/tickets/" + receipt.OrderId + "/download", CancellationToken.None);
         Assert.Equal(HttpStatusCode.OK, ownDownload.StatusCode);
+        Assert.Equal("application/pdf", ownDownload.Content.Headers.ContentType!.MediaType);
+        Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString(await ownDownload.Content.ReadAsByteArrayAsync(CancellationToken.None), 0, 5));
         Assert.Contains("no-store", ownDownload.Headers.CacheControl!.ToString());
         SignIn(Guid.NewGuid(), "Customer");
         Assert.Empty((await client.GetFromJsonAsync<TicketView[]>("/api/v1/tickets", CancellationToken.None))!);

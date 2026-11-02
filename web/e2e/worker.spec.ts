@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 // Opt-in, real local services. Creates isolated demo accounts/event; never mocks HTTP.
 // API, worker, SQL, RabbitMQ and Redis must already be running.
@@ -111,9 +111,11 @@ test('paid booking reaches worker projections, signed QR, realtime and revenue C
     expect(notes).toHaveLength(1);
     expect(notes[0].orderId).toBe(tickets[0].orderId);
     const receiptPending = buyer.waitForEvent('download');
-    await buyer.getByRole('button', { name: 'Payment receipt', exact: true }).click();
+    await buyer.getByRole('button', { name: 'Download ticket PDF', exact: true }).click();
     const receipt = await receiptPending;
     expect((await readFile((await receipt.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+    await receipt.saveAs(testInfo.outputPath('ticket.pdf'));
+    await writeFile(testInfo.outputPath('ticket.json'), JSON.stringify({ qr: tickets[0].qrPayload, seat: 'A01', amount: '35.000 JOD' }));
     await buyer.screenshot({ path: testInfo.outputPath('ready-ticket.png'), fullPage: true });
 
     await organizer.goto('/organizer');

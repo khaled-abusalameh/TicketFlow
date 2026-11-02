@@ -12,7 +12,15 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -c Release
+      - run: pwsh src/TicketFlow.Api/bin/Release/net10.0/playwright.ps1 install --with-deps chromium --only-shell
       - run: dotnet test --no-build -c Release --filter 'Category!=Benchmark&Category!=Load&Category!=Browser' --logger trx
+        env:
+          PDF_OUTPUT_DIR: ${{ runner.temp }}/ticketflow-pdf
+      - name: Validate generated bilingual PDFs and decoded QR
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils
+          python -m pip install -r scripts/requirements-pdf.txt
+          python scripts/verify-ticket-pdfs.py "$RUNNER_TEMP/ticketflow-pdf"
       - run: dotnet format --verify-no-changes --no-restore
   frontend:
     runs-on: ubuntu-latest

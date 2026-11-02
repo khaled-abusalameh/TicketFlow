@@ -59,6 +59,7 @@ internal static class ServiceSetup
         builder.Services.AddScoped<IOrganizerStore, SqlOrganizerStore>();
         builder.Services.AddScoped<IReportStore, SqlReportStore>();
         builder.Services.AddScoped<TicketFlow.Application.Experience.IExperienceStore, TicketFlow.Infrastructure.Experience.SqlExperienceStore>();
+        builder.Services.AddSingleton<TicketPdfRenderer>();
         builder.Services.AddSingleton<IAuthorizationHandler, OwnEventAuthorization>();
         builder.Services.AddSingleton(new PasswordHasher<UserRecord>(Options.Create(new PasswordHasherOptions { IterationCount = 220_000 })));
         builder.Services.AddSingleton<IIdentityStore, SqlIdentityStore>();

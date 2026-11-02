@@ -13,8 +13,14 @@ internal static class ExperienceEndpoints
         account.MapGet("/orders/{id:guid}/details", async (Guid id, IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) =>
             await store.OrderAsync(id, Id(user), ct) is { } result ? Results.Ok(result) : Results.Problem(statusCode: 404, title: "Order not found.")).Produces<OrderDetails>().ProducesProblem(404);
         account.MapGet("/tickets", async (IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) => Results.Ok(await store.TicketsAsync(Id(user), ct))).Produces<IReadOnlyList<TicketView>>();
-        account.MapGet("/tickets/{id:guid}/download", async (Guid id, IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) =>
-            await store.TicketPdfAsync(id, Id(user), ct) is { } bytes ? Results.File(bytes, "application/pdf", "ticket-" + id + ".pdf") : Results.Problem(statusCode: 404, title: "Ticket is not ready or not found.")).Produces(200, contentType: "application/pdf").ProducesProblem(404);
+        account.MapGet("/tickets/{id:guid}/download", async (Guid id, IExperienceStore store, TicketPdfRenderer renderer, ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            var ticket = await store.ReadyTicketAsync(id, Id(user), ct);
+            if (ticket is null) return Results.Problem(statusCode: 404, title: "Ticket is not ready or not found.");
+            try { return Results.File(await renderer.RenderAsync(ticket, ct), "application/pdf", "ticket-" + id + ".pdf"); }
+            catch (Exception error) when (error is Microsoft.Playwright.PlaywrightException or TimeoutException)
+            { return Results.Problem(statusCode: 503, title: "Ticket PDF is temporarily unavailable. Please try again."); }
+        }).RequireRateLimiting("booking").Produces(200, contentType: "application/pdf").ProducesProblem(404).ProducesProblem(503);
         account.MapGet("/notifications", async (IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) => Results.Ok(await store.NotificationsAsync(Id(user), ct))).Produces<IReadOnlyList<NotificationView>>();
         account.MapGet("/organizer/dashboard", async (IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) => Results.Ok(await store.DashboardAsync(Id(user), ct))).RequireAuthorization("Organizer").Produces<Dashboard>();
         account.MapPost("/organizer/tickets/validate", async (TicketCode request, IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) =>
