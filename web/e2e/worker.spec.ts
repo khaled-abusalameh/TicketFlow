@@ -115,7 +115,10 @@ test('paid booking reaches worker projections, signed QR, realtime and revenue C
     const receipt = await receiptPending;
     expect((await readFile((await receipt.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
     await receipt.saveAs(testInfo.outputPath('ticket.pdf'));
-    await writeFile(testInfo.outputPath('ticket.json'), JSON.stringify({ qr: tickets[0].qrPayload, seat: 'A01', amount: '35.000 JOD' }));
+    await writeFile(
+      testInfo.outputPath('ticket.json'),
+      JSON.stringify({ qr: tickets[0].qrPayload, seat: 'A01', amount: '35.000 JOD' }),
+    );
     await buyer.screenshot({ path: testInfo.outputPath('ready-ticket.png'), fullPage: true });
 
     await organizer.goto('/organizer');

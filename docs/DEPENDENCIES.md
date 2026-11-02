@@ -23,7 +23,13 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 - SQL/Redis test modules: Testcontainers 4.16.0 (MIT), now exercised in CI. RabbitMQ uses the same reviewed version.
 - StackExchange.Redis 3.4.29 is MIT. SQL Server's dependency chain initially restored System.Security.Cryptography.Pkcs 9.0.11; CI vulnerability auditing rejected it. A direct 10.0.14 reference patches the transitive component without suppressing NU1902/NU1903.
 - Installed observability/resilience packages, checked against their restored nuspec manifests: Polly 8.9.0 (BSD-3-Clause), Serilog.AspNetCore 10.0.0 (Apache-2.0), OpenTelemetry.Extensions.Hosting, Instrumentation.AspNetCore, Instrumentation.Http and Exporter.OpenTelemetryProtocol 1.20.1 (Apache-2.0). Their exact transitive dependencies are in the project lockfiles.
-- JWT bearer authentication, SignalR Redis backplane/client and ASP.NET Core testing packages use the aligned 10.0.14 Microsoft release (MIT). The PDF receipt currently uses no commercial PDF library; final typography/QR implementation remains pending.
+- JWT bearer authentication, SignalR Redis backplane/client and ASP.NET Core testing packages use the aligned 10.0.14 Microsoft release (MIT).
+
+## Ticket PDF additions (2026-11-02)
+
+Microsoft.Playwright **1.64.1** (Apache-2.0) and QRCoder **1.8.1** (MIT) were checked against official NuGet manifests before installation; exact transitive dependencies and hashes are in the committed lockfiles. Chromium is installed through the matching Playwright package, not an unrelated system-browser version. Its bundled third-party notices remain with the browser installation. Existing OFL-1.1 font files are embedded from `web/public/fonts`, and their notices are copied into the API image. No commercial PDF SDK or external rendering service is used. See [runtime and verification](TICKET_PDF.md).
+
+PDF verification uses exact Python versions in `scripts/requirements-pdf.txt`: pypdf 6.10.0, Pillow 12.3.0 and zxing-cpp 3.1.1, plus Poppler's `pdftoppm`. These are test tooling, not API runtime dependencies. Python package downloads/cache for this workstation are under E:; pre-existing bundled Python/Poppler executables are read without copying project output to C:.
 
 ## Product UI additions (2026-11-01)
 

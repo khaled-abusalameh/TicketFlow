@@ -6,11 +6,13 @@ Event ticketing built around one hard constraint: competing customers must never
 
 ## Stack
 
-.NET 10 LTS, Angular 22 standalone/zoneless with SSR and Vitest. SQL Server, Redis, RabbitMQ and SignalR are exercised in integration tests; the full Compose deployment is still pending. See [dependency decisions](docs/DEPENDENCIES.md).
+.NET 10 LTS, Angular 22 standalone/zoneless with SSR and Vitest. SQL Server, Redis, RabbitMQ and SignalR are exercised in integration tests and the full Compose stack. See [dependency decisions](docs/DEPENDENCIES.md).
 
 ## Run locally
 
 Prerequisites: .NET SDK from global.json and Node 24.22.2.
+
+Ready tickets download as a single Arabic/English admission PDF with embedded fonts and the same signed QR as the tickets screen. See [PDF setup and verification](docs/TICKET_PDF.md) and the [synthetic preview](output/pdf/ticketflow-bilingual-demo.pdf).
 
 ```sh
 dotnet run --project src/TicketFlow.Api

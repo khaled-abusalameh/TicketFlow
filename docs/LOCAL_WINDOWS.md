@@ -9,7 +9,7 @@ This machine's development setup lives under `E:\TicketFlow`. It uses the existi
 - Migrated local SQL database, with integrated access for the current Windows user. Run these commands as that user, not a different sandbox identity. SQL service data permissions are scoped to the project data folder.
 - Official portable OTP 29.1.2 extracted to `tooling\erlang-29.1.2`, RabbitMQ 4.4.0 to `tooling\rabbitmq\rabbitmq_server-4.4.0`. See [download hashes and licenses](DEPENDENCIES.md#local-native-runtime-2026-11-01).
 - Existing Windows Redis 3.0.504 executable, CLI and EventLog DLL copied into `tooling\redis-local`. This archived runtime is only a loopback development compatibility check. Modern Redis deployment remains pending; do not use this setup for production.
-- Playwright Chromium installed with `PLAYWRIGHT_BROWSERS_PATH=E:\TicketFlow\tooling\playwright`.
+- Playwright Chromium installed with `PLAYWRIGHT_BROWSERS_PATH=E:\TicketFlow\tooling\playwright`; the API's matching browser powers [bilingual ticket PDFs](TICKET_PDF.md). Follow that guide after package upgrades.
 
 The scripts below configure and run these prerequisites; they are not an installer or database migration tool.
 
@@ -54,7 +54,7 @@ npx playwright test e2e/worker.spec.ts --reporter=list
 Remove-Item Env:TICKETFLOW_FULL_STACK
 ```
 
-The opt-in test creates two fresh `example.test` demo accounts and one two-seat demo event. It checks browser hold/payment, an actual Sold SignalR frame in another browser, worker-ready ticket/QR, internal notification, PDF receipt download, organizer QR verification and an asynchronous CSV containing exactly 35 JOD. It does not mock API responses. Fixtures are retained in this local demo database for inspection; repeated runs add independent fixtures. Screenshots/traces under `web\test-results` are local and Git-ignored. Treat traces and QR screenshots as private test artifacts. This test is excluded from normal fixture-only CI and the separate SQL race harness.
+The opt-in test creates two fresh `example.test` demo accounts and one two-seat demo event. It checks browser hold/payment, an actual Sold SignalR frame in another browser, worker-ready ticket/QR, internal notification, bilingual admission PDF download, organizer QR verification and an asynchronous CSV containing exactly 35 JOD. It does not mock API responses. The PDF and expected QR are saved under `web\test-results`; run the [PDF checker](TICKET_PDF.md#verification) to decode the rendered download. Fixtures are retained in this local demo database for inspection; repeated runs add independent fixtures. Screenshots/traces under `web\test-results` are local and Git-ignored. Treat traces and QR screenshots as private test artifacts. This test is excluded from normal fixture-only CI and the separate SQL race harness.
 
 ## Stop / restart
 
