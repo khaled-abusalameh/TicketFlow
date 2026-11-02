@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
+using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Context;
 using TicketFlow.Api;
@@ -29,7 +30,7 @@ if (args.Contains("--migrate", StringComparer.Ordinal))
 }
 builder.Services.AddTicketFlowTelemetry(builder.Configuration, "ticketflow-api");
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddTicketFlowOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(TimeProvider.System);
 var configured = await builder.AddConfiguredServicesAsync();
@@ -66,6 +67,8 @@ if (configured)
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference(options => options.WithTitle("TicketFlow API v1")
+        .AddPreferredSecuritySchemes("Bearer").DisableDefaultFonts());
 }
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 if (configured)

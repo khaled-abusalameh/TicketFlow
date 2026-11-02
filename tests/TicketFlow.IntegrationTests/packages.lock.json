@@ -869,6 +869,11 @@
         "resolved": "3.4.29",
         "contentHash": "LKL/mB4lRuiLy/ld2E6Sot7zYsgpKKi8K7AWwydy1pgDFgza/A/lJcYCm/b7f5IglgMzT7Y9VCDTcWLq00wx7w=="
       },
+      "Scalar.AspNetCore": {
+        "type": "Transitive",
+        "resolved": "2.18.7",
+        "contentHash": "JrNu0Sm4TVeJ//ptvAS3yRbT0oobfR8qp0ecf3HIS9zX4V7uSABr+VYEyWT7uyXjhN2ZTrZ/cpwKv7zHjlK8Gg=="
+      },
       "Serilog": {
         "type": "Transitive",
         "resolved": "4.3.0",
@@ -1103,6 +1108,7 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.14, )",
           "Microsoft.Playwright": "[1.64.1, )",
           "QRCoder": "[1.8.1, )",
+          "Scalar.AspNetCore": "[2.18.7, )",
           "TicketFlow.Application": "[1.0.0, )",
           "TicketFlow.Infrastructure": "[1.0.0, )"
         }

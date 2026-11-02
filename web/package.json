@@ -40,6 +40,7 @@
     "angular-eslint": "22.6.0",
     "eslint": "10.14.0",
     "jsdom": "^30.0.0",
+    "ng-openapi-gen": "1.1.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "8.72.1",

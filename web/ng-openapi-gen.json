@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/ng-openapi-gen/ng-openapi-gen-schema.json",
+  "input": "../docs/api/openapi.v1.json",
+  "output": "src/app/generated",
+  "services": false,
+  "apiService": false,
+  "promises": false,
+  "enumStyle": "alias",
+  "enumArray": false,
+  "silent": true
+}

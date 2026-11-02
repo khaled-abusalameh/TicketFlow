@@ -1,0 +1,149 @@
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.OpenApi;
+
+namespace TicketFlow.Api;
+
+internal static class ApiDocumentation
+{
+    private sealed record Operation(string Id, string Summary, string Description, int[] Errors);
+    private static readonly Dictionary<string, Operation> Operations = new()
+    {
+        ["POST api/v1/auth/register"] = new("register", "Create a demo customer or organizer", "Returns an access token and sets the HttpOnly tf_refresh cookie. Organizer self-registration is a demo capability, not production role provisioning.", [400, 409]),
+        ["POST api/v1/auth/login"] = new("login", "Sign in", "Returns a short-lived JWT and a rotating HttpOnly refresh cookie. Tokens and cookies must never be logged.", [400, 401]),
+        ["POST api/v1/auth/refresh"] = new("refresh", "Rotate the refresh session", "Requires the tf_refresh cookie and X-TicketFlow-Request: 1. A reused refresh token revokes its family. Browser clients must use the same origin; the cookie is HttpOnly, SameSite=Strict and Secure outside Development.", [400, 401]),
+        ["POST api/v1/auth/logout"] = new("logout", "Revoke the refresh session", "Requires X-TicketFlow-Request: 1. Revokes the refresh session and deletes its cookie; existing access tokens expire normally.", [400]),
+        ["GET api/v1/events"] = new("listEvents", "Search published events", "q is optional text. Follow nextCursor unchanged; null means the last page. Keyset pagination is ordered by event start and slug.", [400]),
+        ["GET api/v1/events/{eventId}"] = new("getEvent", "Get a published event", "Send a previously returned ETag in If-None-Match. A matching tag returns 304 without a body; otherwise 200. Public cache lifetime is 30 seconds.", [404]),
+        ["GET api/v1/events/{eventId}/seats"] = new("getSeats", "Get the current seat snapshot", "Prices use decimal amounts and ISO currency codes. Revisions are opaque strings; do not convert them to JavaScript numbers. Seat states: Available, Held, Sold. This snapshot is not cached by clients.", [404]),
+        ["POST api/v1/events/{eventId}/holds"] = new("holdSeat", "Reserve a seat temporarily", "Requires a non-zero UUID Idempotency-Key. Retry the same logical request with the same key; use a new key for a new intent. Keys are customer-scoped; changing the request under a used key conflicts. The returned expiresAt is authoritative UTC.", [400, 404, 409, 503]),
+        ["GET api/v1/orders/{orderId}"] = new("getOrder", "Get your booking receipt", "Only the authenticated owner can read the order. Missing and other-owner resources both return 404.", [404]),
+        ["POST api/v1/orders/{orderId}/payment"] = new("payOrder", "Confirm a simulated payment", "Requires a non-zero UUID Idempotency-Key. Reuse it when retrying this payment, independently of the hold key. No real money is charged. Worker delivery of QR/PDF/notification is asynchronous after payment.", [400, 404, 409, 503]),
+        ["POST api/v1/organizer/events"] = new("createEvent", "Create your draft event", "Organizer role required. Slug must be unique; start must be in the future. Seats contain label, tier and a positive decimal amount with a three-letter currency. Publish separately.", [400, 409]),
+        ["POST api/v1/organizer/events/{eventId}/publish"] = new("publishEvent", "Publish your draft event", "Organizer role and resource ownership required. Missing events return 404; another organizer's event returns 403.", [400, 404, 409]),
+        ["POST api/v1/reports"] = new("createReport", "Queue your revenue CSV export", "Organizer role required. fromUtc is inclusive and untilUtc exclusive, at most 366 days. Returns 202 and Location for polling. Status values: Queued, Ready, Failed. Failed jobs include failure; only Ready jobs can be downloaded.", [400]),
+        ["GET api/v1/reports/{id}"] = new("getReport", "Poll your export status", "Organizer role and job ownership required. Poll with a bounded delay. Missing and other-owner jobs return 404.", [404]),
+        ["GET api/v1/reports/{id}/download"] = new("downloadReport", "Download your completed CSV", "Organizer role and job ownership required. Returns UTF-8 CSV as an attachment. Missing, other-owner and unfinished reports return 404. Currency totals are never merged across currencies.", [404]),
+        ["GET api/v1/orders/{id}/details"] = new("getOrderDetails", "Get your checkout details", "Owner-only order, event, seat label and tier. Missing and other-owner orders return 404.", [404]),
+        ["GET api/v1/tickets"] = new("listTickets", "List your paid tickets", "ready=false and qrPayload=null mean the durable worker projection is still pending. When ready, the same signed QR is used on screen and in the PDF. Keep it private.", []),
+        ["GET api/v1/tickets/{id}/download"] = new("downloadTicket", "Download your bilingual ticket PDF", "Owner-only paid, worker-ready ticket. Arabic/English text and fonts are embedded. Usually one A5 page, A4 for exceptionally long labels. Event times are UTC. Missing, other-owner or not-ready tickets return 404; renderer contention/failure returns 503.", [404, 503]),
+        ["GET api/v1/notifications"] = new("listNotifications", "List your internal notifications", "Owner-scoped delivery notifications from the worker. These are in-app messages, not emails.", []),
+        ["GET api/v1/organizer/dashboard"] = new("getDashboard", "Get your organizer dashboard", "Organizer role required. Only your events, tier capacity/sales and currency-separated revenue totals are returned.", []),
+        ["POST api/v1/organizer/tickets/validate"] = new("validateTicket", "Validate a signed ticket for your event", "Organizer role and event ownership required. Invalid signatures, missing tickets and other-owner events return 404. Validation does not mark admission or prevent reuse at the gate.", [400, 404]),
+        ["GET api/v1/system/time"] = new("getServerTime", "Get authoritative UTC time", "Use utcNow to estimate server-clock skew for reservation countdowns. This endpoint is public.", []),
+    };
+
+    public static void AddTicketFlowOpenApi(this IServiceCollection services) => services.AddOpenApi("v1", options =>
+    {
+        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
+        options.ShouldInclude = description => description.RelativePath?.StartsWith("api/v1/", StringComparison.Ordinal) == true;
+        options.AddSchemaTransformer((schema, context, _) =>
+        {
+            // These JSON DTOs always serialize their properties, including explicit nulls.
+            if (context.JsonTypeInfo.Type.Namespace?.StartsWith("TicketFlow.", StringComparison.Ordinal) == true && schema.Properties is { Count: > 0 })
+            {
+                schema.Required = schema.Properties.Keys.ToHashSet(StringComparer.Ordinal);
+                if (context.JsonTypeInfo.Type.Name == "RegisterRequest") schema.Required.Remove("organizer");
+                if (context.JsonTypeInfo.Type.Name == "SeatView" && schema.Properties["status"] is OpenApiSchema state)
+                    state.Enum = [JsonValue.Create("Available"), JsonValue.Create("Held"), JsonValue.Create("Sold")];
+                if (context.JsonTypeInfo.Type.Name == "UserInfo" && schema.Properties["role"] is OpenApiSchema role)
+                    role.Enum = [JsonValue.Create("Customer"), JsonValue.Create("Organizer")];
+                // Web JSON accepts quoted numbers in requests, but responses always write numbers.
+                // Keep input SeatDraft flexible and document the actual numeric response contract.
+                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay")
+                    foreach (var property in context.JsonTypeInfo.Properties)
+                        if (property.PropertyType == typeof(decimal) || property.PropertyType == typeof(int))
+                            schema.Properties[property.Name] = new OpenApiSchema
+                            { Type = property.PropertyType == typeof(int) ? JsonSchemaType.Integer : JsonSchemaType.Number };
+            }
+            return Task.CompletedTask;
+        });
+        options.AddOperationTransformer(DescribeOperation);
+        options.AddDocumentTransformer((document, _, _) =>
+        {
+            document.Info = new() { Title = "TicketFlow API", Version = "1.0.0", Description = "Demo event ticketing API. All resource routes are explicitly versioned under /api/v1. Amounts are decimal numbers, timestamps ISO 8601 UTC, IDs UUIDs. Errors use application/problem+json; domain errors additionally carry code. Authenticate with a Bearer JWT, never with a token in a resource URL. Payments are simulated. See docs/API.md for the complete integration, versioning and SignalR guide." };
+            document.Servers = [new() { Url = "/", Description = "Same origin (API or configured reverse proxy)" }];
+            document.Components ??= new();
+            document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+            document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", Description = "Paste only the accessToken from login/register. No token is prefilled or persisted by the documentation UI." };
+            foreach (var operation in document.Paths.Values.SelectMany(path => path.Operations!.Values))
+                if (operation.Security?.Count > 0)
+                    operation.Security = [new() { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }];
+            return Task.CompletedTask;
+        });
+    });
+
+    private static async Task DescribeOperation(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken ct)
+    {
+        var key = context.Description.HttpMethod + " " + context.Description.RelativePath?.Replace(":guid", "", StringComparison.Ordinal).TrimEnd('/');
+        if (!Operations.TryGetValue(key, out var description)) throw new InvalidOperationException("Undocumented API operation: " + key);
+        operation.OperationId = description.Id;
+        operation.Summary = description.Summary;
+        operation.Description = description.Description;
+        operation.Responses ??= new();
+        operation.Parameters ??= [];
+        var metadata = context.Description.ActionDescriptor.EndpointMetadata;
+        var policies = metadata.OfType<IAuthorizeData>().ToArray();
+        var errors = description.Errors.ToHashSet();
+        if (policies.Length > 0)
+        {
+            operation.Security = [new()]; // Resolved against the finished document below.
+            errors.Add(401);
+            if (policies.Any(policy => policy.Policy == "Organizer")) errors.Add(403);
+        }
+        if (metadata.OfType<EnableRateLimitingAttribute>().Any()) errors.Add(429);
+        if (description.Id == "logout")
+        {
+            operation.Responses.Remove("200");
+            operation.Responses["204"] = new OpenApiResponse { Description = "Session revoked; no body." };
+        }
+        var problem = await context.GetOrCreateSchemaAsync(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), cancellationToken: ct);
+        foreach (var status in errors)
+        {
+            // Keep validation-problem schemas already declared by the endpoint.
+            if (!operation.Responses.ContainsKey(status.ToString()))
+                operation.Responses[status.ToString()] = new OpenApiResponse
+                {
+                    Description = status switch { 401 => "Missing, invalid or expired access token/session.", 403 => "Organizer role or resource ownership required.", 404 => "Missing, inaccessible or not-ready resource.", 409 => "State or idempotency conflict.", 429 => "Rate limit exceeded; retry after 60 seconds.", 503 => "Temporarily unavailable; retry the same logical request safely.", _ => "Invalid request." },
+                    Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = problem } },
+                };
+        }
+        if (description.Id is "holdSeat" or "payOrder")
+            Header(operation, "Idempotency-Key", true, "Non-zero UUID. Stable across retries of one logical operation.", "uuid", "11111111-2222-4333-8444-555555555555");
+        if (description.Id is "refresh" or "logout") Header(operation, "X-TicketFlow-Request", true, "Same-origin CSRF header; value must be 1.", null, "1");
+        if (description.Id == "getEvent") Header(operation, "If-None-Match", false, "Previously returned ETag, or *.", null, "\"previous-etag\"");
+        Header(operation, "X-Correlation-ID", false, "Optional 1–64 ASCII letters/digits/hyphens. Invalid values are replaced; the response echoes the effective ID.", null, "docs-example-1");
+        foreach (var (status, response) in operation.Responses)
+        {
+            if (response is not OpenApiResponse concrete) continue;
+            concrete.Headers ??= new Dictionary<string, IOpenApiHeader>();
+            concrete.Headers["X-Correlation-ID"] = ResponseHeader("Effective correlation ID for support/tracing.");
+            if (status == "429") concrete.Headers["Retry-After"] = ResponseHeader("Seconds to wait; currently 60.");
+            if (status is "201" or "202") concrete.Headers["Location"] = ResponseHeader("Resource/status URL.");
+            if (description.Id == "getEvent" && status is "200" or "304") concrete.Headers["ETag"] = ResponseHeader("Entity tag for conditional reads.");
+            if (description.Id is "downloadTicket" or "downloadReport" && status == "200")
+            {
+                concrete.Headers["Content-Disposition"] = ResponseHeader("Attachment filename.");
+                concrete.Content = new Dictionary<string, OpenApiMediaType>
+                {
+                    [description.Id == "downloadTicket" ? "application/pdf" : "text/csv"] = new()
+                    { Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" } },
+                };
+            }
+        }
+        ApiExamples.Apply(operation, description.Id);
+    }
+
+    private static OpenApiHeader ResponseHeader(string description) => new() { Description = description, Schema = new OpenApiSchema { Type = JsonSchemaType.String } };
+    private static void Header(OpenApiOperation operation, string name, bool required, string description, string? format, string example) => operation.Parameters!.Add(new OpenApiParameter
+    {
+        Name = name,
+        In = ParameterLocation.Header,
+        Required = required,
+        Description = description,
+        Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = format },
+        Example = JsonValue.Create(example),
+    });
+}
