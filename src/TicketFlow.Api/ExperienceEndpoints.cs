@@ -18,7 +18,7 @@ internal static class ExperienceEndpoints
             var ticket = await store.ReadyTicketAsync(id, Id(user), ct);
             if (ticket is null) return Results.Problem(statusCode: 404, title: "Ticket is not ready or not found.");
             try { return Results.File(await renderer.RenderAsync(ticket, ct), "application/pdf", "ticket-" + id + ".pdf"); }
-            catch (Exception error) when (error is Microsoft.Playwright.PlaywrightException or TimeoutException)
+            catch (Exception error) when (error is Microsoft.Playwright.PlaywrightException or TimeoutException or System.ComponentModel.Win32Exception)
             { return Results.Problem(statusCode: 503, title: "Ticket PDF is temporarily unavailable. Please try again."); }
         }).RequireRateLimiting("booking").Produces(200, contentType: "application/pdf").ProducesProblem(404).ProducesProblem(503);
         account.MapGet("/notifications", async (IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) => Results.Ok(await store.NotificationsAsync(Id(user), ct))).Produces<IReadOnlyList<NotificationView>>();

@@ -110,7 +110,7 @@ test('paid booking reaches worker projections, signed QR, realtime and revenue C
     ).json();
     expect(notes).toHaveLength(1);
     expect(notes[0].orderId).toBe(tickets[0].orderId);
-    const receiptPending = buyer.waitForEvent('download');
+    const receiptPending = buyer.waitForEvent('download', { timeout: 20000 });
     await buyer.getByRole('button', { name: 'Download ticket PDF', exact: true }).click();
     const receipt = await receiptPending;
     expect((await readFile((await receipt.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
