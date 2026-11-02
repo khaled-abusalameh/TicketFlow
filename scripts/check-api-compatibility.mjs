@@ -32,7 +32,13 @@ if (process.argv.includes('--self-test')) {
     console.log(name + ': rejected (' + findings.map(finding => finding.id).join(', ') + ')');
   }
 } else {
-  const base = process.env.CONTRACT_BASE;
+  let base = process.env.CONTRACT_BASE;
+  if (base && /^0{40}$/.test(base)) {
+    const defaultBranch = process.env.CONTRACT_DEFAULT_BRANCH;
+    if (!defaultBranch) throw new Error('New-branch pushes require CONTRACT_DEFAULT_BRANCH.');
+    base = execFileSync('git', ['merge-base', 'HEAD', 'refs/remotes/origin/' + defaultBranch], { cwd: root, encoding: 'utf8' }).trim();
+    console.log('New branch: comparing with the default-branch merge base ' + base + '.');
+  }
   if (!base || !/^[a-f0-9]{40}$/i.test(base) || /^0+$/.test(base)) throw new Error('CONTRACT_BASE must be an existing commit SHA (PR base or push before).');
   execFileSync('git', ['cat-file', '-e', base + '^{commit}'], { cwd: root });
   const existing = execFileSync('git', ['ls-tree', '--name-only', base, '--', specification], { cwd: root, encoding: 'utf8' });
