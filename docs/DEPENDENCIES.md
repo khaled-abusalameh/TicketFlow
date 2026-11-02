@@ -31,6 +31,12 @@ Microsoft.Playwright **1.64.1** (Apache-2.0) and QRCoder **1.8.1** (MIT) were ch
 
 PDF verification uses exact Python versions in `scripts/requirements-pdf.txt`: pypdf 6.10.0, Pillow 12.3.0 and zxing-cpp 3.1.1, plus Poppler's `pdftoppm`. These are test tooling, not API runtime dependencies. Python package downloads/cache for this workstation are under E:; pre-existing bundled Python/Poppler executables are read without copying project output to C:.
 
+## API documentation additions (2026-11-02)
+
+- **Scalar.AspNetCore 2.18.7** (MIT, verified from the restored NuGet manifest). It uses the existing Microsoft.AspNetCore.OpenApi 10.0.14 generator and serves its bundled UI only in Development. Authentication persistence is not enabled and CDN fonts are disabled. [Official integration](https://github.com/scalar/scalar/blob/main/documentation/integrations/aspnetcore/integration.md), [Microsoft transformer documentation](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/customize-openapi?view=aspnetcore-10.0).
+- **ng-openapi-gen 1.1.0** (MIT, verified from npm and upstream). Pinned development dependency; its generated Angular HttpClient functions preserve the application's interceptors. [Source and configuration](https://github.com/cyclosproject/ng-openapi-gen). Exact dependency integrity is in `web/package-lock.json`.
+- **oasdiff 1.35.0** (Apache-2.0): [official release](https://github.com/oasdiff/oasdiff/releases/tag/v1.35.0), [license](https://github.com/oasdiff/oasdiff/blob/v1.35.0/LICENSE). CI verifies the Linux amd64 archive SHA-256 `a8023002fcb2eaa7f5758148a9303cb63d33b939886df312268bc0fc7b939140`; the E:-only Windows amd64 installation was verified against `5cdea2b64bd083d16dff19dba3aae011a0b7388ab33df81051cfc76800bf73e0`. This CLI is contract-test tooling, not shipped in the API runtime image.
+
 ## Product UI additions (2026-11-01)
 
 Installed exact versions: `@microsoft/signalr` 10.0.11 (MIT), `qrcode` 1.5.4 and its types 1.5.6 (MIT), `@playwright/test` 1.64.1 (Apache-2.0), and `@axe-core/playwright` 4.14.0 (MPL-2.0). Barlow Condensed and IBM Plex Sans Arabic are self-hosted with their OFL-1.1 notices in `web/public/fonts`.

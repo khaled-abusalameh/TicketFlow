@@ -24,6 +24,10 @@ The frontend development proxy forwards `/api` and `/hubs` to `http://127.0.0.1:
 
 Browser UI checks use explicit test-only fixtures: `cd web && npx playwright install chromium && npx playwright test`. They cover seven screens at two widths, two languages and two themes, plus booking/error/keyboard and print flows. A separate Docker-backed check runs real Kestrel, SQL Server and Redis: after building and installing the browser, run `dotnet test tests/TicketFlow.IntegrationTests -c Release --no-build --filter 'Category=Browser'`. It starts its own frontend on port 4207 and API on 5057; keep those ports free. It verifies the SQL winner after two real browser accounts compete.
 
+## API reference
+
+Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 22 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
+
 ## Architecture
 
 The container stack is now defined in [compose.yaml](compose.yaml), with [setup and storage instructions](docs/COMPOSE.md). It includes Redis 8, two APIs, the worker, SQL, RabbitMQ, SSR frontend, Nginx and telemetry. Local Windows execution requires enabling firmware virtualization first; see the runbook for the observed blocker and E: disk requirements.
@@ -61,6 +65,7 @@ A ticket tear marks confirmed payment; precise seating and useful organizer data
 | 500-seat read model, SQL → cache | Median 3.0321 → 1.0260 ms; p95 5.3988 → 2.0646 ms; [workload and limitations](docs/evidence/cache-b8ccd90/README.md) |
 | Lighthouse / seat-map frame rate | Not measured; design approval pending |
 | Bilingual ticket PDF | Native and non-root Compose downloads verified; embedded fonts, one page and QR decoded from the rendered file; [evidence](docs/evidence/007-ticket-pdf.md) |
+| API contract and generated client | 22 documented operations; real Scalar JWT request, generation drift and semantic breaking-change checks passed; [evidence](docs/evidence/008-api-contract.md) |
 
 [Milestones](docs/PROGRESS.md) distinguish delivered work from planned work. Measurements will link to raw output and document the hardware, workload and commit used.
 

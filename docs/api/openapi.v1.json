@@ -3060,7 +3060,7 @@
     },
     "/api/v1/organizer/events": {
       "post": {
-        "description": "Organizer role required. Slug must be unique; start must be in the future. Seats contain label, tier and a positive decimal amount with a three-letter currency. Publish separately.",
+        "description": "Organizer role required. Slug must be unique; start must be in the future. Seats contain label, tier and an amount from 0 through 1000000. Supported currencies: JOD (3 fractional digits), USD and EUR (2). Currency input is normalized to uppercase. Publish separately.",
         "operationId": "createEvent",
         "parameters": [
           {
