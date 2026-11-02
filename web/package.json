@@ -8,7 +8,9 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:ticketflow": "node dist/ticketflow/server/server.mjs",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "api:generate": "ng-openapi-gen",
+    "api:check": "npm run api:generate && node ../scripts/check-api-drift.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

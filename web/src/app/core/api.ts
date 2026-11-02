@@ -1,20 +1,28 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
-import { catchError, firstValueFrom, switchMap, throwError } from 'rxjs';
+import { catchError, firstValueFrom, map, Observable, switchMap, throwError } from 'rxjs';
 import { Session } from './session';
 import { Appearance } from './appearance';
-import {
-  BookingReceipt,
-  Dashboard,
-  EventDetails,
-  EventDraft,
-  EventPage,
-  ExportStatus,
-  NotificationView,
-  OrderDetails,
-  SeatMap,
-  TicketView,
-} from './contracts';
+import { EventDraft } from './contracts';
+import { StrictHttpResponse } from '../generated/strict-http-response';
+import { listEvents } from '../generated/fn/events/list-events';
+import { getEvent } from '../generated/fn/events/get-event';
+import { getSeats } from '../generated/fn/events/get-seats';
+import { holdSeat } from '../generated/fn/events/hold-seat';
+import { payOrder } from '../generated/fn/orders/pay-order';
+import { getOrderDetails } from '../generated/fn/account/get-order-details';
+import { listTickets } from '../generated/fn/account/list-tickets';
+import { listNotifications } from '../generated/fn/account/list-notifications';
+import { getDashboard } from '../generated/fn/account/get-dashboard';
+import { validateTicket } from '../generated/fn/account/validate-ticket';
+import { downloadTicket } from '../generated/fn/account/download-ticket';
+import { createEvent } from '../generated/fn/organizer/create-event';
+import { publishEvent } from '../generated/fn/organizer/publish-event';
+import { createReport } from '../generated/fn/reports/create-report';
+import { getReport } from '../generated/fn/reports/get-report';
+import { downloadReport } from '../generated/fn/reports/download-report';
+import { getServerTime } from '../generated/fn/ticket-flow-api/get-server-time';
+
 export const API_ROOT = new InjectionToken<string>('API_ROOT', {
   providedIn: 'root',
   factory: () => '/api/v1',
@@ -47,85 +55,68 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
-  private readonly root = inject(API_ROOT);
-  events(q = '', cursor = '') {
+  // Generated paths include /api/v1. Preserve the SSR origin override.
+  private readonly origin = inject(API_ROOT).replace(/\/api\/v1\/?$/, '');
+  private invoke<P, R>(
+    operation: (http: HttpClient, origin: string, params: P) => Observable<StrictHttpResponse<R>>,
+    params: P,
+  ): Promise<R> {
     return firstValueFrom(
-      this.http.get<EventPage>(this.root + '/events', { params: { q, cursor } }),
+      operation(this.http, this.origin, params).pipe(map((response) => response.body)),
     );
+  }
+  events(q = '', cursor = '') {
+    return this.invoke(listEvents, { q, cursor });
   }
   event(id: string) {
-    return firstValueFrom(
-      this.http.get<EventDetails>(this.root + '/events/' + encodeURIComponent(id)),
-    );
+    return this.invoke(getEvent, { eventId: id });
   }
   seats(id: string) {
-    return firstValueFrom(
-      this.http.get<SeatMap>(this.root + '/events/' + encodeURIComponent(id) + '/seats'),
-    );
+    return this.invoke(getSeats, { eventId: id });
   }
   hold(id: string, seatId: string, key: string) {
-    return firstValueFrom(
-      this.http.post<BookingReceipt>(
-        this.root + '/events/' + encodeURIComponent(id) + '/holds',
-        { seatId },
-        { headers: { 'Idempotency-Key': key } },
-      ),
-    );
+    return this.invoke(holdSeat, { eventId: id, body: { seatId }, 'Idempotency-Key': key });
   }
   order(id: string) {
-    return firstValueFrom(
-      this.http.get<OrderDetails>(this.root + '/orders/' + encodeURIComponent(id) + '/details'),
-    );
+    return this.invoke(getOrderDetails, { id });
   }
   pay(id: string, key: string) {
-    return firstValueFrom(
-      this.http.post<BookingReceipt>(
-        this.root + '/orders/' + encodeURIComponent(id) + '/payment',
-        {},
-        { headers: { 'Idempotency-Key': key } },
-      ),
-    );
+    return this.invoke(payOrder, { orderId: id, 'Idempotency-Key': key });
   }
   validateTicket(code: string) {
-    return firstValueFrom(
-      this.http.post<TicketView>(this.root + '/organizer/tickets/validate', { code }),
-    );
+    return this.invoke(validateTicket, { body: { code } });
   }
   tickets() {
-    return firstValueFrom(this.http.get<TicketView[]>(this.root + '/tickets'));
+    return this.invoke(listTickets, {});
   }
   notifications() {
-    return firstValueFrom(this.http.get<NotificationView[]>(this.root + '/notifications'));
+    return this.invoke(listNotifications, {});
   }
   dashboard() {
-    return firstValueFrom(this.http.get<Dashboard>(this.root + '/organizer/dashboard'));
+    return this.invoke(getDashboard, {});
   }
   createEvent(draft: EventDraft) {
-    return firstValueFrom(this.http.post<EventDetails>(this.root + '/organizer/events', draft));
+    return this.invoke(createEvent, { body: draft });
   }
   publish(id: string) {
-    return firstValueFrom(
-      this.http.post<EventDetails>(
-        this.root + '/organizer/events/' + encodeURIComponent(id) + '/publish',
-        {},
-      ),
-    );
+    return this.invoke(publishEvent, { eventId: id });
   }
   export(fromUtc: string, untilUtc: string) {
-    return firstValueFrom(
-      this.http.post<ExportStatus>(this.root + '/reports', { fromUtc, untilUtc }),
-    );
+    return this.invoke(createReport, { body: { fromUtc, untilUtc } });
   }
   exportStatus(id: string) {
-    return firstValueFrom(
-      this.http.get<ExportStatus>(this.root + '/reports/' + encodeURIComponent(id)),
-    );
+    return this.invoke(getReport, { id });
   }
   time() {
-    return firstValueFrom(this.http.get<{ utcNow: string }>(this.root + '/system/time'));
+    return this.invoke(getServerTime, {});
   }
-  async download(path: string, name: string): Promise<void> {
-    const blob = await firstValueFrom(this.http.get(this.root + path, { responseType: 'blob' }));
+  async downloadTicket(id: string, name: string): Promise<void> {
+    this.save(await this.invoke(downloadTicket, { id }), name);
+  }
+  async downloadReport(id: string, name: string): Promise<void> {
+    this.save(await this.invoke(downloadReport, { id }), name);
+  }
+  private save(blob: Blob, name: string): void {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

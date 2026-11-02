@@ -212,7 +212,7 @@ export class Organizer {
     const report = this.report();
     if (!report) return;
     try {
-      await this.api.download('/reports/' + report.id + '/download', 'ticketflow-revenue.csv');
+      await this.api.downloadReport(report.id, 'ticketflow-revenue.csv');
     } catch (error) {
       this.actionError.set(problem(error, this.ui, 'Report download'));
     }

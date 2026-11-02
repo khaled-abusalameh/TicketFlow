@@ -16,6 +16,9 @@ jobs:
       - run: dotnet test --no-build -c Release --filter 'Category!=Benchmark&Category!=Load&Category!=Browser' --logger trx
         env:
           PDF_OUTPUT_DIR: ${{ runner.temp }}/ticketflow-pdf
+          OPENAPI_OUTPUT: ${{ github.workspace }}/docs/api/openapi.v1.json
+      - name: Reject server-to-spec drift
+        run: git diff --exit-code -- docs/api/openapi.v1.json
       - name: Validate generated bilingual PDFs and decoded QR
         run: |
           sudo apt-get update && sudo apt-get install -y poppler-utils

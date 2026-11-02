@@ -57,10 +57,7 @@ export class Tickets {
     this.downloading.set(ticket.orderId);
     this.actionError.set('');
     try {
-      await this.api.download(
-        '/tickets/' + ticket.orderId + '/download',
-        'ticket-' + ticket.orderId + '.pdf',
-      );
+      await this.api.downloadTicket(ticket.orderId, 'ticket-' + ticket.orderId + '.pdf');
     } catch (error) {
       this.actionError.set(problem(error, this.ui, 'Ticket download'));
     } finally {

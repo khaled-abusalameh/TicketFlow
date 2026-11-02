@@ -1,0 +1,35 @@
+name: API contract
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - name: Regenerate and reject committed-client drift
+        run: npm run api:check
+        working-directory: web
+      - name: Install checksum-pinned semantic compatibility checker
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 -o oasdiff.tar.gz https://github.com/oasdiff/oasdiff/releases/download/v1.35.0/oasdiff_1.35.0_linux_amd64.tar.gz
+          echo 'a8023002fcb2eaa7f5758148a9303cb63d33b939886df312268bc0fc7b939140  oasdiff.tar.gz' | sha256sum --check
+          tar -xzf oasdiff.tar.gz
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Prove breaking mutations are rejected
+        run: node scripts/check-api-compatibility.mjs --self-test
+      - name: Compare against PR base or pre-push contract
+        env:
+          CONTRACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/check-api-compatibility.mjs

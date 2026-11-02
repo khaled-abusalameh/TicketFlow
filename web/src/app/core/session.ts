@@ -4,15 +4,25 @@ import {
   catchError,
   finalize,
   firstValueFrom,
+  map,
   Observable,
   shareReplay,
   tap,
   throwError,
 } from 'rxjs';
 import { AuthResponse, UserInfo } from './contracts';
+import { LoginRequest, RegisterRequest } from '../generated/models';
+import { login } from '../generated/fn/authentication/login';
+import { register } from '../generated/fn/authentication/register';
+import { refresh } from '../generated/fn/authentication/refresh';
+import { logout } from '../generated/fn/authentication/logout';
 @Injectable({ providedIn: 'root' })
 export class Session {
-  private readonly http = new HttpClient(inject(HttpBackend));
+  private readonly backend = inject(HttpBackend);
+  // Bypass the access-token/refresh interceptor to avoid recursive refresh calls.
+  private readonly http = new HttpClient({
+    handle: (request) => this.backend.handle(request.clone({ withCredentials: true })),
+  });
   readonly user = signal<UserInfo | null>(null);
   private tokenValue = '';
   private expiresAt = 0;
@@ -39,46 +49,40 @@ export class Session {
   refresh(): Observable<AuthResponse> {
     if (!this.refreshing) {
       const generation = this.generation;
-      this.refreshing = this.http
-        .post<AuthResponse>(
-          '/api/v1/auth/refresh',
-          {},
-          { headers: { 'X-TicketFlow-Request': '1' }, withCredentials: true },
-        )
-        .pipe(
-          tap((value) => {
-            if (generation === this.generation) this.accept(value);
-          }),
-          catchError((error) => {
-            if (generation === this.generation) this.clear();
-            return throwError(() => error);
-          }),
-          finalize(() => {
-            this.refreshing = undefined;
-            this.restored = true;
-          }),
-          shareReplay({ bufferSize: 1, refCount: false }),
-        );
+      this.refreshing = refresh(this.http, '', { 'X-TicketFlow-Request': '1' }).pipe(
+        map((response) => response.body),
+        tap((value) => {
+          if (generation === this.generation) this.accept(value);
+        }),
+        catchError((error) => {
+          if (generation === this.generation) this.clear();
+          return throwError(() => error);
+        }),
+        finalize(() => {
+          this.refreshing = undefined;
+          this.restored = true;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
     }
     return this.refreshing;
   }
-  async authenticate(mode: 'login' | 'register', body: object): Promise<void> {
+  async authenticate(
+    mode: 'login' | 'register',
+    body: LoginRequest & Partial<RegisterRequest>,
+  ): Promise<void> {
     // Finish the old refresh response before login can set a new HttpOnly cookie.
     if (this.refreshing) await firstValueFrom(this.refreshing).catch(() => undefined);
-    const response = await firstValueFrom(
-      this.http.post<AuthResponse>('/api/v1/auth/' + mode, body, { withCredentials: true }),
-    );
+    const result =
+      mode === 'register'
+        ? register(this.http, '', { body: { ...body, displayName: body.displayName ?? '' } })
+        : login(this.http, '', { body });
+    const response = await firstValueFrom(result.pipe(map((response) => response.body)));
     this.generation++;
     this.accept(response);
   }
   async logout(): Promise<void> {
-    await firstValueFrom(
-      this.http.post(
-        '/api/v1/auth/logout',
-        {},
-        { headers: { 'X-TicketFlow-Request': '1' }, withCredentials: true },
-      ),
-    );
+    await firstValueFrom(logout(this.http, '', { 'X-TicketFlow-Request': '1' }));
     this.clear();
   }
   private accept(value: AuthResponse): void {
