@@ -1,8 +1,16 @@
 {
   "stryker-config": {
     "project": "TicketFlow.Domain.csproj",
-    "reporters": ["progress", "json", "html"],
+    "reporters": [
+      "progress",
+      "json",
+      "html"
+    ],
     "concurrency": 2,
-    "thresholds": { "high": 80, "low": 60, "break": 0 }
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 75
+    }
   }
 }

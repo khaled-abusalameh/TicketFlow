@@ -12,3 +12,6 @@ output
 .env*
 **/*.dpapi
 **/secrets
+
+**/StrykerOutput
+**/BenchmarkDotNet.Artifacts

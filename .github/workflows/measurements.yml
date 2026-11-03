@@ -1,0 +1,68 @@
+name: Named measurement tools
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          global-json-file: global.json
+      - run: dotnet restore --locked-mode && dotnet tool restore
+      - run: dotnet stryker --output ../../artifacts/mutation
+        working-directory: tests/TicketFlow.UnitTests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mutation-report
+          path: artifacts/mutation
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          global-json-file: global.json
+      - run: dotnet restore --locked-mode
+      - run: dotnet run --project benchmarks/TicketFlow.Benchmarks -c Release --no-restore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: benchmark-report
+          path: BenchmarkDotNet.Artifacts
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TICKETFLOW_ROOT: /tmp/ticketflow
+      COMPOSE_ENV: /tmp/ticketflow/work/compose.env
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          global-json-file: global.json
+      - name: Start isolated complete deployment
+        shell: pwsh
+        run: |
+          ./scripts/initialize-compose.ps1 -Root $env:TICKETFLOW_ROOT -AcceptSqlDeveloperEula
+          @'
+          services:
+            sql:
+              ports: ['127.0.0.1:14337:1433']
+          '@ | Set-Content /tmp/load-ports.yaml
+          docker compose --env-file $env:COMPOSE_ENV -f compose.yaml -f /tmp/load-ports.yaml up -d --build --wait --wait-timeout 240
+          if($LASTEXITCODE -ne 0){throw 'Compose startup failed'}
+      - name: Run k6 and verify the real SQL winner set
+        run: bash scripts/load/run-compose.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: k6-report
+          path: artifacts/k6
+      - name: Stop isolated deployment
+        if: always()
+        run: docker compose --env-file "$COMPOSE_ENV" -f compose.yaml -f /tmp/load-ports.yaml down --remove-orphans
