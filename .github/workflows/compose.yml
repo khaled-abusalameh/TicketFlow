@@ -40,7 +40,11 @@ jobs:
           TICKETFLOW_BASE_URL: http://127.0.0.1:8087
           TICKETFLOW_FULL_STACK: '1'
           TICKETFLOW_COMPOSE: '1'
-        run: npx playwright test e2e/worker.spec.ts e2e/race.spec.ts --reporter=list
+        run: |
+          npx playwright test e2e/race.spec.ts --output=test-results/race --reporter=list
+          # Both scenarios share one proxy IP. Respect the production 10/minute auth policy.
+          sleep 60
+          npx playwright test e2e/worker.spec.ts --output=test-results/worker --reporter=list
       - name: Assert the race winner directly in SQL
         run: |
           proof=$(find web/test-results -name assert-race.sql)

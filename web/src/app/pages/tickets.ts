@@ -27,7 +27,12 @@ export class Tickets {
   constructor() {
     void this.load();
     const timer = setInterval(() => {
-      if (!this.refreshing && this.tickets().some((t) => !t.ready)) void this.load(false);
+      // Ticket and notification are independent worker projections and may arrive in either order.
+      if (
+        !this.refreshing &&
+        this.tickets().some((t) => !t.ready || !this.notes().some((n) => n.orderId === t.orderId))
+      )
+        void this.load(false);
     }, 3000);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);

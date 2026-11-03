@@ -106,15 +106,16 @@ test('two buyers race across APIs and only the winner receives a worker ticket',
         if (socket.url().includes('/hubs/seats'))
           socket.on('framereceived', ({ payload }) => soldFrames[i].push(payload.toString()));
       });
-      await page.goto('/register?returnUrl=' + encodeURIComponent('/events/' + event.id));
-      await page.getByLabel('Your name').fill('Buyer ' + (i + 1));
-      await page.getByLabel('Email address').fill(`race-${i}-${suffix}@example.test`);
+      const email = `race-${i}-${suffix}@example.test`;
+      const registered = await contexts[i].request.post('/api/v1/auth/register', {
+        data: { email, password, displayName: 'Buyer ' + (i + 1), organizer: false },
+      });
+      expect(registered.status()).toBe(200);
+      auth.push(await registered.json());
+      await page.goto('/login?returnUrl=' + encodeURIComponent('/events/' + event.id));
+      await page.getByLabel('Email address').fill(email);
       await page.getByLabel('Password', { exact: true }).fill(password);
-      const response = page.waitForResponse(
-        (r) => r.url().endsWith('/auth/register') && r.request().method() === 'POST',
-      );
-      await page.getByRole('button', { name: 'Create account', exact: true }).click();
-      auth.push(await (await response).json());
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await expect(page.getByRole('gridcell')).toHaveCount(500);
       await expect
         .poll(() => soldFrames[i].some((frame) => frame.includes('Available')))
