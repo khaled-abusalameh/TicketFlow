@@ -112,3 +112,20 @@ flowchart LR
 ```
 
 These are logical references, not an assertion that every arrow is an enforced foreign key. A seat can have historical holds/orders but at most one current sold-order pointer. Projection rows are keyed by OrderId; inbox is keyed by Consumer/MessageId; idempotency is keyed by CustomerId/Key/Operation. Retention must respect those different identities; see [retention and recovery](RETENTION.md).
+
+
+## Venue ownership and layout snapshots
+
+```mermaid
+flowchart LR
+    Admin[Administrator approval] --> Users[Current SQL account permissions]
+    Users --> Memberships[Per-venue manager / organizer assignments]
+    Venues[Venues] --> Halls[Revisioned hall templates]
+    Memberships --> Allocation[Authorized allocation transaction]
+    Halls --> Allocation
+    Allocation --> Bookings[Hall interval reservations]
+    Allocation --> Events[Event and copied seats / prices]
+    Allocation --> Audit[Management audit]
+```
+
+`IVenueManagement` is the application boundary; its SQL adapter checks current permissions and serializes management mutations with a SQL application lock. The same transaction checks the hall revision and overlapping intervals before copying seats into the event. Later template edits cannot reshape sold or held event inventory. The shared lock deliberately favors correctness at this scale over parallel management throughput; it does not lock the booking hot path. Membership and hall foreign keys are enforced, while the event reference in the hall booking is a logical identifier. See [ADR 013](adr/013-venues-and-scoped-permissions.md) and the [responsibility matrix](VENUE_MANAGEMENT.md).

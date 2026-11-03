@@ -1,0 +1,1 @@
+ticket.pdf: one page, embedded fonts, Arabic/English text, correct seat/amount and decoded QR

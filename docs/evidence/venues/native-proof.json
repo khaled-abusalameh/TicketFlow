@@ -1,0 +1,12 @@
+{
+  "venueId": "26d502ab-d57c-4d0c-8120-1a53292bc425",
+  "hallId": "1bf39435-fa39-4e4b-b8aa-1eb1f70eb39f",
+  "eventId": "d13f591f-4033-4c80-ad5b-645a3e3345c1",
+  "originalSeats": 6,
+  "revisedHallSeats": 12,
+  "eventSeatsAfterRevision": 6,
+  "crossVenueDenied": true,
+  "privilegeEscalationDenied": true,
+  "revokedOrganizerDenied": true,
+  "publicRegistrationPrivileged": false
+}

@@ -6,7 +6,7 @@ Start the configured API using the [native Windows runbook](LOCAL_WINDOWS.md), t
 
 Scalar and the OpenAPI route are mapped only in **Development**. A fully configured Production host returns 404 for both. Compose runs Production, so its proxy does not expose the reference. The Scalar JavaScript is served locally from the pinned package, CDN fonts are disabled, and authentication persistence is not enabled. No signing secret or real access token is embedded in the document. Examples use synthetic data and invalid placeholder tokens/QR signatures.
 
-In Scalar, execute **Authentication → Sign in** (or register a demo account), copy the returned `accessToken`, and paste only that value in **Authentication → Bearer Token**. Then use **Test Request** on a protected operation. Do not include the `Bearer ` prefix in that field. For refresh/logout, send `X-TicketFlow-Request: 1`; the browser supplies the HttpOnly cookie on the same origin. Access tokens remain in memory in the Angular app. Organizer self-registration and payment success are demo capabilities, not production provisioning or a real payment-provider integration.
+In Scalar, execute **Authentication → Sign in** (or register a demo account), copy the returned `accessToken`, and paste only that value in **Authentication → Bearer Token**. Then use **Test Request** on a protected operation. Do not include the `Bearer ` prefix in that field. For refresh/logout, send `X-TicketFlow-Request: 1`; the browser supplies the HttpOnly cookie on the same origin. Access tokens remain in memory in the Angular app. Organizer access requires administrator approval and venue assignment. Payment success remains simulated, not a real payment-provider integration.
 
 ## Routes and successful responses
 
@@ -29,7 +29,7 @@ All paths below are relative to `/api/v1`. Anonymous resource routes do not need
 | `GET /tickets` | Authenticated | 200 own tickets |
 | `GET /tickets/{id}/download` | Paid, ready ticket owner | 200 `application/pdf` attachment |
 | `GET /notifications` | Authenticated | 200 own in-app notifications |
-| `POST /organizer/events` | Organizer | 201 draft + Location |
+| `POST /organizer/events` | Approved organizer | Deprecated: 409 hall-required; migrate to management/events |
 | `POST /organizer/events/{eventId}/publish` | Organizer owning event | 200 published event |
 | `GET /organizer/dashboard` | Organizer | 200 own event/tier/revenue data |
 | `POST /organizer/tickets/validate` | Organizer owning event | 200 valid signed ticket; does not mark admission |
@@ -45,19 +45,22 @@ Search returns up to 20 items. `q` accepts at most 100 characters; pass `nextCur
 
 Hold and payment POSTs each require a non-zero UUID `Idempotency-Key`. Generate one key for each logical intent and reuse that key on retries; use a separate key for the payment. Reusing a key with a different hold request returns a conflict. `expiresAt` is server-authoritative: synchronize countdowns with `/system/time`, and still handle expiry/conflict responses.
 
-This PowerShell example creates a separate demo organizer, publishes a two-seat event, buys one seat and reads the resulting ticket state against the native setup. It uses the real API without printing tokens:
+An administrator must approve the organizer and a venue manager must assign a hall before event creation. See [venue management](VENUE_MANAGEMENT.md). After login, use the returned `$auth` object in this native example; do not print its token. The hall must be active and its interval available:
 
 ```powershell
 $base = 'http://127.0.0.1:5057/api/v1'
 $suffix = [guid]::NewGuid().ToString('N')
-$auth = Invoke-RestMethod "$base/auth/register" -Method Post -ContentType application/json -SessionVariable cookies -Body (@{
-    email="docs-$suffix@example.test"; password="Demo passphrase $suffix"; displayName='API Demo'; organizer=$true
-} | ConvertTo-Json)
 $headers = @{ Authorization="Bearer $($auth.accessToken)" }
-$event = Invoke-RestMethod "$base/organizer/events" -Method Post -Headers $headers -ContentType application/json -Body (@{
-    slug="docs-$suffix"; title='API Demo / تجربة'; venue='Amman'; startsAt=[DateTimeOffset]::UtcNow.AddDays(14).ToString('O')
-    seats=@(@{label='A01';tier='Stalls';amount=35;currency='JOD'}, @{label='A02';tier='Stalls';amount=35;currency='JOD'})
-} | ConvertTo-Json -Depth 4)
+$venues = Invoke-RestMethod "$base/management/venues" -Headers $headers
+$venue = $venues | Where-Object active | Select-Object -First 1
+if (!$venue) { throw 'Ask the venue manager for an assignment first.' }
+$hall = Invoke-RestMethod "$base/management/venues/$($venue.id)/halls" -Headers $headers | Where-Object active | Select-Object -First 1
+if (!$hall) { throw 'Ask the venue manager to create an active hall.' }
+$start = [DateTimeOffset]::UtcNow.AddDays(14)
+$event = Invoke-RestMethod "$base/management/events" -Method Post -Headers $headers -ContentType application/json -Body (@{
+    hallId=$hall.id; hallRevision=$hall.revision; slug="docs-$suffix"; title='API Demo / تجربة'
+    startsAt=$start.ToString('O'); endsAt=$start.AddHours(2).ToString('O'); amount=35; currency='JOD'
+} | ConvertTo-Json)
 Invoke-RestMethod "$base/organizer/events/$($event.id)/publish" -Method Post -Headers $headers | Out-Null
 $map = Invoke-RestMethod "$base/events/$($event.id)/seats"
 $headers['Idempotency-Key'] = [guid]::NewGuid().ToString()
@@ -75,6 +78,10 @@ $tickets | Select-Object orderId,ready
 
 Report creation accepts an inclusive `fromUtc`, exclusive `untilUtc`, and a range of at most 366 days. Poll the returned Location with a bounded delay (for example two seconds). Actual job states are **Queued**, **Ready**, **Failed**; only Ready downloads. Inspect `failure` for a failed job. A report CSV preserves currency separation. PDF/CSV responses include `Content-Disposition`; generated functions return `Blob`, not JSON.
 
+## Management permissions
+
+The 14 `/management` operations provide current access, account approval, audit, venue/hall creation and updates, scoped assignments and hall-based event creation. All require authentication and enforce current SQL permissions, including when an old JWT still contains Organizer. Public registration ignores the legacy organizer flag. See [operation details and migration notes](VENUE_MANAGEMENT.md#api-and-client-migration).
+
 ## Errors, sessions and rate limits
 
 Errors use `application/problem+json`. Domain failures carry a stable `code` and a `type` such as `urn:ticketflow:problem:booking.validation`; form validation adds `errors` keyed by field. Do not branch on human-readable `title`. Handle 400 invalid input, 401 invalid/expired credentials, 403 organizer/ownership denial, 404 absent/inaccessible/not-ready data, 409 state/idempotency conflicts, 429 throttling and 503 transient failures. Unexpected server faults return 500. Bodyless 204/304 responses are not JSON errors.
@@ -85,7 +92,7 @@ Authentication routes allow 10 attempts/minute per IP. Booking, payment, ticket 
 
 ## SignalR contract (outside OpenAPI)
 
-Connect to `/hubs/seats` with the SignalR client's `accessTokenFactory`. JWT query-string transport is accepted only on that hub path when the browser transport requires it; never place tokens in REST URLs. `JoinEvent(eventId)` returns the current `SeatMap` and replaces the connection's previous event group. Receive `SeatChanged` messages with `{ eventId, seat, serverTime }`, where `seat` uses the same shape as the REST snapshot. Merge by revision to reject stale notifications. Reconnect and rejoin to obtain a fresh snapshot; connections close when authentication expires. OpenAPI covers the 22 HTTP operations, not the SignalR transport protocol.
+Connect to `/hubs/seats` with the SignalR client's `accessTokenFactory`. JWT query-string transport is accepted only on that hub path when the browser transport requires it; never place tokens in REST URLs. `JoinEvent(eventId)` returns the current `SeatMap` and replaces the connection's previous event group. Receive `SeatChanged` messages with `{ eventId, seat, serverTime }`, where `seat` uses the same shape as the REST snapshot. Merge by revision to reject stale notifications. Reconnect and rejoin to obtain a fresh snapshot; connections close when authentication expires. OpenAPI covers the 36 HTTP operations, not the SignalR transport protocol.
 
 ## Generate and review contracts
 

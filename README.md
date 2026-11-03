@@ -24,9 +24,13 @@ The frontend development proxy forwards `/api` and `/hubs` to `http://127.0.0.1:
 
 Browser UI checks use explicit test-only fixtures: `cd web && npx playwright install chromium && npx playwright test`. They cover seven screens at two widths, two languages and two themes, plus booking/error/keyboard and print flows. A separate Docker-backed check runs real Kestrel, SQL Server and Redis: after building and installing the browser, run `dotnet test tests/TicketFlow.IntegrationTests -c Release --no-build --filter 'Category=Browser'`. It starts its own frontend on port 4207 and API on 5057; keep those ports free. It verifies the SQL winner after two real browser accounts compete.
 
+## Venues and permissions
+
+Open `/management` after signing in. Administrators approve accounts; venue managers maintain their assigned theatres, halls and seat counts; organizers create events only in assigned halls. Existing event seats remain unchanged when a hall layout changes. Public registration creates customer accounts only. [Setup, responsibility matrix and migration notes](docs/VENUE_MANAGEMENT.md) · [Verified screenshots and test evidence](docs/evidence/012-venue-management.md).
+
 ## API reference
 
-Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 22 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
+Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 36 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
 
 ## Architecture
 

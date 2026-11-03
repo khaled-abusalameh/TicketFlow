@@ -1,0 +1,9 @@
+{
+  "eventId": "0fe657fa-2879-4015-9e46-e30bf17bf552",
+  "orderId": "8ea127fc-9fb7-415b-93f9-cb633c98bc2c",
+  "ready": true,
+  "notifications": 1,
+  "realtimeSold": true,
+  "revenue": "35.00 JOD",
+  "pdf": "one page; embedded fonts; Arabic/English text; expected seat/amount; rendered QR matched API payload"
+}

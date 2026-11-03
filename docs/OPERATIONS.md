@@ -29,6 +29,12 @@ Stop native API/worker with `scripts/stop-local-service.ps1 -Service Api` and `-
 
 Do not downgrade a schema or purge queues just to obtain a green readiness response. User traffic and worker processing must be quiesced for a coordinated database/broker recovery; events already emitted after a SQL backup can otherwise refer to absent state.
 
+## Venue administration
+
+Apply the additive `VenueManagement` migration before running the new app. Establish the first administrator using the operator-only CLI in [venue management](VENUE_MANAGEMENT.md#first-administrator); it promotes an existing account and never creates or changes its password. Public registration no longer grants organizer rights. Administrators approve account roles, then assign venue managers; managers assign approved organizers to individual venues. Recheck old event-creation clients: the legacy free-form route now returns 409.
+
+Global role changes remove venue assignments and revoke refresh sessions; existing access tokens cannot bypass the current database policy. Scoped removal immediately prevents new allocations for that venue, while existing event ownership remains. Audit records are retained without automatic cleanup. [Architecture decision](adr/013-venues-and-scoped-permissions.md).
+
 ## Backups and restore drills
 
 SQL contains authoritative orders, inventory, identities, outbox/inbox and projections. Back up SQL with a supported SQL Server backup command, `COPY_ONLY` for an ad hoc full backup and `CHECKSUM`; use a unique file under `E:\TicketFlow\backups`. Grant the SQL service identity only the required directory access. Back up with the database's chosen recovery model/log policy; no point-in-time recovery or RPO/RTO is promised by this repository.
