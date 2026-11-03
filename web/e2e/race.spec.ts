@@ -1,3 +1,4 @@
+import { approveFixture, createHallEvent } from './venue-fixture';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
@@ -20,24 +21,23 @@ test('two buyers race across APIs and only the winner receives a worker ticket',
     },
   });
   expect(registration.status()).toBe(200);
-  const owner = await registration.json();
+  const registered = await registration.json();
+  const owner = await approveFixture(
+    request,
+    registered.user.id,
+    `race-organizer-${suffix}@example.test`,
+    password,
+  );
   const organizerHeaders = { Authorization: `Bearer ${owner.accessToken}` };
-  const created = await request.post('/api/v1/organizer/events', {
-    headers: organizerHeaders,
-    data: {
-      slug: `race-${suffix}`,
-      title: 'ONE SEAT. TWO BUYERS.',
-      venue: 'Amman — concurrency demonstration',
-      startsAt: new Date(Date.now() + 14 * 86400000).toISOString(),
-      seats: Array.from({ length: 500 }, (_, i) => ({
-        label: `${String.fromCharCode(65 + Math.floor(i / 20))}${String((i % 20) + 1).padStart(2, '0')}`,
-        tier: 'Stalls',
-        amount: 35,
-        currency: 'JOD',
-      })),
-    },
-  });
-  expect(created.status()).toBe(201);
+  const created = await createHallEvent(
+    request,
+    organizerHeaders,
+    `race-${suffix}`,
+    'ONE SEAT. TWO BUYERS.',
+    25,
+    20,
+  );
+  expect(created.status()).toBe(200);
   const event = await created.json();
   expect(
     (

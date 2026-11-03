@@ -1,3 +1,4 @@
+import { approveFixture, createHallEvent } from './venue-fixture';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -17,24 +18,18 @@ test('paid booking reaches worker projections, signed QR, realtime and revenue C
     data: { email, password, displayName: 'Local Demo Organizer', organizer: true },
   });
   expect(registration.ok()).toBeTruthy();
-  const organizerAuth = await registration.json();
+  const registered = await registration.json();
+  const organizerAuth = await approveFixture(request, registered.user.id, email, password);
   const headers = { Authorization: `Bearer ${organizerAuth.accessToken}` };
-  const created = await request.post('/api/v1/organizer/events', {
+  const created = await createHallEvent(
+    request,
     headers,
-    data: {
-      slug: `worker-demo-${suffix}`,
-      title: 'Worker Verification — Demo',
-      venue: 'Local test venue',
-      startsAt: new Date(Date.now() + 14 * 86400000).toISOString(),
-      seats: ['A01', 'A02'].map((label) => ({
-        label,
-        tier: 'Stalls',
-        amount: 35,
-        currency: 'JOD',
-      })),
-    },
-  });
-  expect(created.status()).toBe(201);
+    `worker-demo-${suffix}`,
+    'Worker Verification � Demo',
+    1,
+    2,
+  );
+  expect(created.status()).toBe(200);
   const event = await created.json();
   expect(
     (await request.post(`/api/v1/organizer/events/${event.id}/publish`, { headers })).ok(),

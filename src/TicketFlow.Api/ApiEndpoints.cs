@@ -21,6 +21,7 @@ internal static class ApiEndpoints
     public static void MapTicketFlow(this WebApplication app)
     {
         app.MapExperience();
+        app.MapManagement();
         var auth = app.MapGroup(AuthPath).RequireRateLimiting("login").WithTags("Authentication");
         auth.MapPost("/register", async (RegisterRequest request, IIdentityStore store, HttpContext context, CancellationToken ct) =>
         {
@@ -110,11 +111,10 @@ internal static class ApiEndpoints
             return csv is null ? Results.Problem(statusCode: 404, title: "No completed report is available.")
                 : Results.File(Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", "ticketflow-revenue-" + id + ".csv");
         }).Produces(200, contentType: "text/csv").ProducesProblem(404);
-        organizer.MapPost("", async (EventDraft draft, IOrganizerStore store, HttpContext context, CancellationToken ct) =>
-        {
-            var result = await store.CreateAsync(draft, UserId(context.User), ct);
-            return result.IsSuccess ? Results.Created("/api/v1/events/" + result.Value.Id, result.Value) : Failure(result.Error!);
-        }).Produces<EventDetails>(201).ProducesProblem(400).ProducesProblem(409);
+        // Keep a clear migration response for existing clients; no free-form venue bypass remains.
+        organizer.MapPost("", (EventDraft draft) => Results.Problem(statusCode: 409,
+            title: "Choose an assigned hall and use POST /api/v1/management/events.", type: "urn:ticketflow:problem:event.hall_required"))
+            .Produces<EventDetails>(201).ProducesProblem(400).ProducesProblem(409);
         organizer.MapPost("/{eventId:guid}/publish", async (Guid eventId, IOrganizerStore store, IAuthorizationService authorization, HttpContext context, CancellationToken ct) =>
         {
             var resource = await store.OwnerAsync(eventId, ct);
@@ -154,6 +154,7 @@ internal static class ApiEndpoints
     internal static IResult Failure(Error error)
     {
         var status = error.Code.EndsWith("not_found", StringComparison.Ordinal) ? 404
+            : error.Code.EndsWith("forbidden", StringComparison.Ordinal) ? 403
             : error.Code is "auth.credentials" or "auth.refresh_invalid" or "auth.refresh_reused" ? 401
             : error.Code is "booking.busy" or "booking.unavailable" or "payment.unavailable" ? 503
             : error.Code.EndsWith("validation", StringComparison.Ordinal) || error.Code.StartsWith("money.", StringComparison.Ordinal)

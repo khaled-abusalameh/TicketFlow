@@ -30,8 +30,8 @@ public sealed class ExperienceTests(SqlServerFixture fixture)
         await using var host = new ConfiguredApiFactory(fixture);
         using var client = host.CreateClient();
         var tokens = host.Services.GetRequiredService<JwtTokens>();
-        void SignIn(Guid id, string role) => client.DefaultRequestHeaders.Authorization = new("Bearer", tokens.Issue(id, role).Token);
-        SignIn(customer.Value, "Customer");
+        async Task SignIn(Guid id, string role) => client.DefaultRequestHeaders.Authorization = new("Bearer", role == "Organizer" ? await host.OrganizerTokenAsync(id) : tokens.Issue(id, role).Token);
+        await SignIn(customer.Value, "Customer");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());
         using var held = await client.PostAsJsonAsync("/api/v1/events/" + show.Id.Value + "/holds", new { SeatId = seat.Id.Value }, CancellationToken.None);
         held.EnsureSuccessStatusCode();
@@ -58,14 +58,14 @@ public sealed class ExperienceTests(SqlServerFixture fixture)
         Assert.Equal("application/pdf", ownDownload.Content.Headers.ContentType!.MediaType);
         Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString(await ownDownload.Content.ReadAsByteArrayAsync(CancellationToken.None), 0, 5));
         Assert.Contains("no-store", ownDownload.Headers.CacheControl!.ToString());
-        SignIn(Guid.NewGuid(), "Customer");
+        await SignIn(Guid.NewGuid(), "Customer");
         Assert.Empty((await client.GetFromJsonAsync<TicketView[]>("/api/v1/tickets", CancellationToken.None))!);
         Assert.Empty((await client.GetFromJsonAsync<NotificationView[]>("/api/v1/notifications", CancellationToken.None))!);
         using var otherDetails = await client.GetAsync("/api/v1/orders/" + receipt.OrderId + "/details", CancellationToken.None);
         using var otherDownload = await client.GetAsync("/api/v1/tickets/" + receipt.OrderId + "/download", CancellationToken.None);
         Assert.Equal(HttpStatusCode.NotFound, otherDetails.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, otherDownload.StatusCode);
-        SignIn(owner.Value, "Organizer");
+        await SignIn(owner.Value, "Organizer");
         await using var scope = host.Services.CreateAsyncScope();
         // Exercise translation directly as well, so SQL-adapter failures retain their diagnostic stack.
         await scope.ServiceProvider.GetRequiredService<IExperienceStore>().DashboardAsync(owner.Value, CancellationToken.None);
@@ -77,7 +77,7 @@ public sealed class ExperienceTests(SqlServerFixture fixture)
         Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
         using var tampered = await client.PostAsJsonAsync("/api/v1/organizer/tickets/validate", new { Code = tickets[0].QrPayload + "x" }, CancellationToken.None);
         Assert.Equal(HttpStatusCode.NotFound, tampered.StatusCode);
-        SignIn(Guid.NewGuid(), "Organizer");
+        await SignIn(Guid.NewGuid(), "Organizer");
         Assert.Empty((await client.GetFromJsonAsync<Dashboard>("/api/v1/organizer/dashboard", CancellationToken.None))!.Events);
         using var wrongOrganizer = await client.PostAsJsonAsync("/api/v1/organizer/tickets/validate", new { Code = tickets[0].QrPayload }, CancellationToken.None);
         Assert.Equal(HttpStatusCode.NotFound, wrongOrganizer.StatusCode);

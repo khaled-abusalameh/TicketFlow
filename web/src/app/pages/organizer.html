@@ -217,88 +217,20 @@
       </div>
     </section>
     <section class="section admin-tools">
-      <details class="create-event">
-        <summary>
-          <app-icon name="plus" />{{ ui.t('Create a new event', 'إنشاء فعالية جديدة') }}
-        </summary>
-        <form [formGroup]="form" (ngSubmit)="create()" class="stack" novalidate>
-          <p class="muted small">
-            {{
-              ui.t(
-                'Start with a numbered seating layout. Review your draft before publishing.',
-                'ابدأ بمخطط مقاعد مرقّم. راجع المسودة قبل النشر.'
-              )
-            }}
-          </p>
-          @if (createError()) {
-            <p id="create-error" tabindex="-1" class="notice error" role="alert">
-              {{ createError() }}
-            </p>
-          }
-          @if (created()) {
-            <p class="notice success" role="status">{{ created() }}</p>
-          }
-          <div class="form-grid">
-            <label class="field" for="draft-title"
-              >{{ ui.t('Event name', 'اسم الفعالية')
-              }}<input id="draft-title" formControlName="title" maxlength="160" required /></label
-            ><label class="field" for="draft-venue"
-              >{{ ui.t('Venue', 'المكان')
-              }}<input id="draft-venue" formControlName="venue" maxlength="160" required /></label
-            ><label class="field" for="draft-date"
-              >{{ ui.t('Start · your device’s local time', 'الموعد · حسب توقيت جهازك')
-              }}<input
-                id="draft-date"
-                type="datetime-local"
-                formControlName="startsAt"
-                required /></label
-            ><label class="field" for="draft-tier"
-              >{{ ui.t('Section name', 'اسم القسم')
-              }}<input id="draft-tier" formControlName="tier" maxlength="40" required /></label
-            ><label class="field" for="draft-rows"
-              >{{ ui.t('Rows · 1–26', 'الصفوف · ١–٢٦')
-              }}<input
-                id="draft-rows"
-                type="number"
-                formControlName="rows"
-                min="1"
-                max="26"
-                step="1" /></label
-            ><label class="field" for="draft-cols"
-              >{{ ui.t('Seats per row · 1–40', 'المقاعد بالصف · ١–٤٠')
-              }}<input
-                id="draft-cols"
-                type="number"
-                formControlName="columns"
-                min="1"
-                max="40"
-                step="1" /></label
-            ><label class="field" for="draft-price"
-              >{{ ui.t('Ticket price', 'سعر التذكرة')
-              }}<input
-                id="draft-price"
-                type="number"
-                formControlName="amount"
-                min="0"
-                max="1000000"
-                step="0.001" /></label
-            ><label class="field" for="draft-currency"
-              >{{ ui.t('Currency', 'العملة')
-              }}<select id="draft-currency" formControlName="currency">
-                <option>JOD</option>
-                <option>USD</option>
-                <option>EUR</option>
-              </select></label
-            >
-          </div>
-          <div class="row between">
-            <span class="small">{{ capacity() }} {{ ui.t('numbered seats', 'مقعد مرقّم') }}</span
-            ><button type="submit" class="button primary" [disabled]="creating()">
-              {{ creating() ? ui.t('Saving…', 'حفظ…') : ui.t('Save draft', 'حفظ المسودة') }}
-            </button>
-          </div>
-        </form>
-      </details>
+      <section class="create-event stack">
+        <h2>{{ ui.t('Create a new event', 'إنشاء فعالية جديدة') }}</h2>
+        <p class="muted">
+          {{
+            ui.t(
+              'Choose an assigned hall and its saved seating layout in venue management.',
+              'اختَر قاعة مصرّح لك فيها ومخططها المحفوظ من إدارة المسارح.'
+            )
+          }}
+        </p>
+        <a class="button primary" routerLink="/management">{{
+          ui.t('Choose a hall', 'اختيار قاعة')
+        }}</a>
+      </section>
       <details class="verify-ticket">
         <summary><app-icon name="ticket" />{{ ui.t('Verify a ticket', 'تحقق من تذكرة') }}</summary>
         <form class="stack" (submit)="$event.preventDefault(); checkTicket(ticketCode.value)">

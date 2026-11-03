@@ -51,12 +51,14 @@ internal static class ServiceSetup
                 },
             };
         });
-        builder.Services.AddAuthorization(options => options.AddPolicy("Organizer", policy => policy.RequireRole("Organizer")));
+        builder.Services.AddAuthorization(options => options.AddPolicy("Organizer", policy => policy.RequireAuthenticatedUser().AddRequirements(new CurrentOrganizerRequirement())));
+        builder.Services.AddSingleton<IAuthorizationHandler, OrganizerAuthorization>();
         builder.Services.AddPooledDbContextFactory<TicketFlowDbContext>(options => options.UseSqlServer(sql));
         builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("sql", tags: ["ready"]);
         builder.Services.AddScoped<SqlEventCatalog>();
         builder.Services.AddScoped<IEventDiscovery, SqlEventDiscovery>();
         builder.Services.AddScoped<IOrganizerStore, SqlOrganizerStore>();
+        builder.Services.AddScoped<TicketFlow.Application.Venues.IVenueManagement, TicketFlow.Infrastructure.Venues.SqlVenueManagement>();
         builder.Services.AddScoped<IReportStore, SqlReportStore>();
         builder.Services.AddScoped<TicketFlow.Application.Experience.IExperienceStore, TicketFlow.Infrastructure.Experience.SqlExperienceStore>();
         builder.Services.AddSingleton<TicketPdfRenderer>();

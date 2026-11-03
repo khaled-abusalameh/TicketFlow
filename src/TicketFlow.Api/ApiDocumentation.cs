@@ -11,7 +11,7 @@ internal static class ApiDocumentation
     private sealed record Operation(string Id, string Summary, string Description, int[] Errors);
     private static readonly Dictionary<string, Operation> Operations = new()
     {
-        ["POST api/v1/auth/register"] = new("register", "Create a demo customer or organizer", "Returns an access token and sets the HttpOnly tf_refresh cookie. Organizer self-registration is a demo capability, not production role provisioning.", [400, 409]),
+        ["POST api/v1/auth/register"] = new("register", "Create a customer account", "Returns an access token and sets the HttpOnly tf_refresh cookie. The legacy organizer flag is ignored; operational permissions require administrator approval.", [400, 409]),
         ["POST api/v1/auth/login"] = new("login", "Sign in", "Returns a short-lived JWT and a rotating HttpOnly refresh cookie. Tokens and cookies must never be logged.", [400, 401]),
         ["POST api/v1/auth/refresh"] = new("refresh", "Rotate the refresh session", "Requires the tf_refresh cookie and X-TicketFlow-Request: 1. A reused refresh token revokes its family. Browser clients must use the same origin; the cookie is HttpOnly, SameSite=Strict and Secure outside Development.", [400, 401]),
         ["POST api/v1/auth/logout"] = new("logout", "Revoke the refresh session", "Requires X-TicketFlow-Request: 1. Revokes the refresh session and deletes its cookie; existing access tokens expire normally.", [400]),
@@ -21,7 +21,7 @@ internal static class ApiDocumentation
         ["POST api/v1/events/{eventId}/holds"] = new("holdSeat", "Reserve a seat temporarily", "Requires a non-zero UUID Idempotency-Key. Retry the same logical request with the same key; use a new key for a new intent. Keys are customer-scoped; changing the request under a used key conflicts. The returned expiresAt is authoritative UTC.", [400, 404, 409, 503]),
         ["GET api/v1/orders/{orderId}"] = new("getOrder", "Get your booking receipt", "Only the authenticated owner can read the order. Missing and other-owner resources both return 404.", [404]),
         ["POST api/v1/orders/{orderId}/payment"] = new("payOrder", "Confirm a simulated payment", "Requires a non-zero UUID Idempotency-Key. Reuse it when retrying this payment, independently of the hold key. No real money is charged. Worker delivery of QR/PDF/notification is asynchronous after payment.", [400, 404, 409, 503]),
-        ["POST api/v1/organizer/events"] = new("createEvent", "Create your draft event", "Organizer role required. Slug must be unique; start must be in the future. Seats contain label, tier and an amount from 0 through 1000000. Supported currencies: JOD (3 fractional digits), USD and EUR (2). Currency input is normalized to uppercase. Publish separately.", [400, 409]),
+        ["POST api/v1/organizer/events"] = new("createEvent", "Create your draft event", "Deprecated free-form creation. This route now returns 409 with event.hall_required. Use POST /api/v1/management/events with an assigned hall; old events remain readable and bookable.", [400, 409]),
         ["POST api/v1/organizer/events/{eventId}/publish"] = new("publishEvent", "Publish your draft event", "Organizer role and resource ownership required. Missing events return 404; another organizer's event returns 403.", [400, 404, 409]),
         ["POST api/v1/reports"] = new("createReport", "Queue your revenue CSV export", "Organizer role required. fromUtc is inclusive and untilUtc exclusive, at most 366 days. Returns 202 and Location for polling. Status values: Queued, Ready, Failed. Failed jobs include failure; only Ready jobs can be downloaded.", [400]),
         ["GET api/v1/reports/{id}"] = new("getReport", "Poll your export status", "Organizer role and job ownership required. Poll with a bounded delay. Missing and other-owner jobs return 404.", [404]),
@@ -32,6 +32,20 @@ internal static class ApiDocumentation
         ["GET api/v1/notifications"] = new("listNotifications", "List your internal notifications", "Owner-scoped delivery notifications from the worker. These are in-app messages, not emails.", []),
         ["GET api/v1/organizer/dashboard"] = new("getDashboard", "Get your organizer dashboard", "Organizer role required. Only your events, tier capacity/sales and currency-separated revenue totals are returned.", []),
         ["POST api/v1/organizer/tickets/validate"] = new("validateTicket", "Validate a signed ticket for your event", "Organizer role and event ownership required. Invalid signatures, missing tickets and other-owner events return 404. Validation does not mark admission or prevent reuse at the gate.", [400, 404]),
+        ["GET api/v1/management/access"] = new("managementAccess", "Read your current management permissions", "Database-authoritative administrator, venue-manager and organizer capabilities.", [400, 403, 404, 409]),
+        ["GET api/v1/management/users"] = new("managementUsers", "Find registered accounts", "Administrator only. Email substring search; at most 50 accounts.", [400, 403, 404, 409]),
+        ["PUT api/v1/management/permissions"] = new("changePermission", "Approve or revoke an account permission", "Administrator only. Customer, Organizer, VenueManager or Administrator. Changing permission removes scoped grants and revokes refresh sessions; self-demotion is rejected.", [400, 403, 404, 409]),
+        ["GET api/v1/management/audit"] = new("managementAudit", "Read permission and venue audit history", "Administrator only. Most recent 100 records, with actor and UTC timestamp.", [400, 403, 404, 409]),
+        ["GET api/v1/management/venues"] = new("listVenues", "List your assigned venues", "At most 200 venues. Managers and organizers see only matching scoped grants; administrators see all.", [400, 403, 404, 409]),
+        ["POST api/v1/management/venues"] = new("createVenue", "Create a theatre or venue", "Administrator or approved venue manager. The creator receives a venue manager grant.", [400, 403, 404, 409]),
+        ["PUT api/v1/management/venues/{venueId}"] = new("updateVenue", "Edit or archive a venue", "Administrator or scoped manager. Archival prevents new events without changing sold tickets.", [400, 403, 404, 409]),
+        ["GET api/v1/management/venues/{venueId}/members"] = new("venueMembers", "Read venue assignments", "Administrator or scoped manager only; at most 200 assignments.", [400, 403, 404, 409]),
+        ["PUT api/v1/management/venues/{venueId}/members"] = new("assignVenueMember", "Assign an approved account to a venue", "Scoped managers may assign approved organizers. Only administrators assign venue managers. Global approval does not grant access to every venue.", [400, 403, 404, 409]),
+        ["DELETE api/v1/management/venues/{venueId}/members/{userId}"] = new("removeVenueMember", "Revoke a venue assignment", "Only administrators may remove manager grants; scoped managers may remove organizer grants. New event creation is blocked immediately.", [400, 403, 404, 409]),
+        ["GET api/v1/management/venues/{venueId}/halls"] = new("listHalls", "Read hall layouts", "Assigned organizer, manager or administrator. At most 100 halls; rows A-Z and numbered seats.", [400, 403, 404, 409]),
+        ["POST api/v1/management/venues/{venueId}/halls"] = new("createHall", "Create a reusable hall layout", "Scoped manager or administrator. 1-26 rows, 1-40 seats per row; generated unique seat labels.", [400, 403, 404, 409]),
+        ["PUT api/v1/management/venues/{venueId}/halls/{hallId}"] = new("updateHall", "Revise or archive a hall", "Scoped manager or administrator. Supply the current revision; stale revisions return 409. Existing event seat snapshots remain unchanged.", [400, 403, 404, 409]),
+        ["POST api/v1/management/events"] = new("createManagedEvent", "Create an event from an assigned hall", "Approved organizer with a current venue assignment. Requires current hall revision and non-overlapping UTC start/end interval, at most seven days. Drafts also reserve the hall. Copies seat layout transactionally and applies the supplied uniform price; publish separately.", [400, 403, 404, 409]),
         ["GET api/v1/system/time"] = new("getServerTime", "Get authoritative UTC time", "Use utcNow to estimate server-clock skew for reservation countdowns. This endpoint is public.", []),
     };
 
@@ -52,7 +66,7 @@ internal static class ApiDocumentation
                     role.Enum = [JsonValue.Create("Customer"), JsonValue.Create("Organizer")];
                 // Web JSON accepts quoted numbers in requests, but responses always write numbers.
                 // Keep input SeatDraft flexible and document the actual numeric response contract.
-                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay")
+                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView")
                     foreach (var property in context.JsonTypeInfo.Properties)
                         if (property.PropertyType == typeof(decimal) || property.PropertyType == typeof(int))
                             schema.Properties[property.Name] = new OpenApiSchema
@@ -80,6 +94,7 @@ internal static class ApiDocumentation
         var key = context.Description.HttpMethod + " " + context.Description.RelativePath?.Replace(":guid", "", StringComparison.Ordinal).TrimEnd('/');
         if (!Operations.TryGetValue(key, out var description)) throw new InvalidOperationException("Undocumented API operation: " + key);
         operation.OperationId = description.Id;
+        if (description.Id == "createEvent") operation.Deprecated = true;
         operation.Summary = description.Summary;
         operation.Description = description.Description;
         operation.Responses ??= new();

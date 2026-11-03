@@ -6,7 +6,9 @@ public sealed class UserRecord
     public string Email { get; init; } = string.Empty;
     public string DisplayName { get; init; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
-    public string Role { get; init; } = "Customer";
+    public string Role { get; set; } = "Customer";
+    public bool IsAdministrator { get; set; }
+    public bool CanManageVenues { get; set; }
 }
 
 public sealed class RefreshFamily

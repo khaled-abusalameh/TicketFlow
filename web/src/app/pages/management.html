@@ -1,0 +1,493 @@
+<div class="wrap management section">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">{{ ui.t('VENUES & ACCESS', 'المسارح والصلاحيات') }}</p>
+      <h1>{{ ui.t('Set the stage.', 'جهّز المسرح.') }}</h1>
+      <p class="muted">
+        {{
+          ui.t(
+            'Reusable halls. Clear responsibilities. Every event starts in an assigned space.',
+            'قاعات محفوظة وصلاحيات واضحة. كل فعالية تبدأ بمكان مصرّح لك فيه.'
+          )
+        }}
+      </p>
+    </div>
+    <a class="button quiet" routerLink="/organizer">{{ ui.t('Box office', 'شباك التذاكر') }}</a>
+  </header>
+  @if (error()) {
+    <p id="management-error" class="notice error" role="alert" tabindex="-1">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice" role="status">{{ success() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">{{ ui.t('Loading your permissions…', 'تحميل صلاحياتك…') }}</p>
+  } @else {
+    @if (access(); as access) {
+      @if (!access.administrator && !access.venueManager && !access.organizer) {
+        <section class="panel empty">
+          <h2>{{ ui.t('Your customer account is ready.', 'حسابك كزبون جاهز.') }}</h2>
+          <p>
+            {{
+              ui.t(
+                'Ask the system administrator to approve a venue-manager or organizer permission using your registered email. Your tickets stay available.',
+                'اطلب من مدير النظام اعتمادك كمدير مسرح أو منظّم عبر بريدك المسجّل. تذاكرك تبقى متاحة.'
+              )
+            }}
+          </p>
+          <a routerLink="/tickets" class="button">{{ ui.t('My tickets', 'تذاكري') }}</a>
+        </section>
+      } @else {
+        @if (access.administrator) {
+          <section class="panel stack" aria-labelledby="accounts-title">
+            <h2 id="accounts-title">{{ ui.t('People & permissions', 'الحسابات والصلاحيات') }}</h2>
+            <p class="muted small">
+              {{
+                ui.t(
+                  'People register first. Approve their role here, then assign them to a venue below. Changing a role removes old venue assignments and ends refresh sessions; ask them to sign in again.',
+                  'يسجّل الشخص حسابه أولًا، ثم تعتمد دوره هنا وتعيّنه على مسرح بالأسفل. تغيير الدور يلغي تعييناته السابقة وجلسات التجديد؛ اطلب منه تسجيل الدخول من جديد.'
+                )
+              }}
+            </p>
+            <form [formGroup]="permissionForm" (ngSubmit)="changePermission()">
+              <fieldset [disabled]="busy()" class="form-grid">
+                <legend class="sr-only">
+                  {{ ui.t('Approve account permission', 'اعتماد صلاحية حساب') }}
+                </legend>
+                <label class="field"
+                  >{{ ui.t('Registered email', 'البريد المسجّل')
+                  }}<input
+                    type="email"
+                    formControlName="email"
+                    maxlength="254"
+                    autocomplete="off"
+                    required
+                /></label>
+                <label class="field"
+                  >{{ ui.t('Account permission', 'صلاحية الحساب')
+                  }}<select formControlName="permission">
+                    @for (
+                      role of ['Customer', 'Organizer', 'VenueManager', 'Administrator'];
+                      track role
+                    ) {
+                      <option [value]="role">{{ permissionLabel(role) }}</option>
+                    }
+                  </select></label
+                >
+                <button class="button primary" type="submit">
+                  {{ ui.t('Apply permission', 'تطبيق الصلاحية') }}
+                </button>
+              </fieldset>
+            </form>
+            <div class="row">
+              <label class="field search"
+                >{{ ui.t('Find an account', 'ابحث عن حساب')
+                }}<input #search type="search" maxlength="254" /></label
+              ><button class="button quiet" [disabled]="busy()" (click)="loadUsers(search.value)">
+                {{ ui.t('Search', 'بحث') }}
+              </button>
+            </div>
+            <ul class="record-list">
+              @for (user of users(); track user.id) {
+                <li>
+                  <div>
+                    <strong>{{ user.displayName }}</strong
+                    ><span class="small muted email">{{ user.email }}</span>
+                  </div>
+                  <span class="badge">{{ permissionLabel(user.permission) }}</span
+                  ><button
+                    class="button quiet small"
+                    [disabled]="busy()"
+                    (click)="
+                      permissionForm.patchValue({ email: user.email, permission: user.permission })
+                    "
+                  >
+                    {{ ui.t('Choose', 'اختيار') }}
+                  </button>
+                </li>
+              } @empty {
+                <li>{{ ui.t('No matching accounts.', 'لا توجد حسابات مطابقة.') }}</li>
+              }
+            </ul>
+            <p class="small muted">
+              {{
+                ui.t(
+                  'Up to 50 accounts. Search by email to narrow the list.',
+                  'حتى ٥٠ حسابًا. ابحث بالبريد لتحديد النتائج.'
+                )
+              }}
+            </p>
+          </section>
+        }
+        <div class="venue-layout">
+          <aside class="panel stack">
+            <h2>{{ ui.t('Your venues', 'مسارحك') }}</h2>
+            @if (access.administrator || access.venueManager) {
+              <button class="button primary" [disabled]="busy()" (click)="newVenue()">
+                {{ ui.t('New venue', 'مسرح جديد') }}
+              </button>
+            }
+            <div class="stack venue-list">
+              @for (venue of venues(); track venue.id) {
+                <button
+                  class="venue-choice"
+                  [class.chosen]="selected()?.id === venue.id"
+                  [attr.aria-pressed]="selected()?.id === venue.id"
+                  [disabled]="busy()"
+                  (click)="select(venue)"
+                >
+                  <strong>{{ venue.name }}</strong
+                  ><span class="small">{{ venue.address }}</span
+                  ><span class="small">{{
+                    venue.active ? ui.t('Active', 'فعّال') : ui.t('Archived', 'مؤرشف')
+                  }}</span>
+                </button>
+              } @empty {
+                <p class="muted">
+                  {{
+                    ui.t(
+                      'No assigned venues yet. A venue manager must grant organizers access to a venue.',
+                      'لا توجد مسارح معيّنة بعد. مدير المسرح يعيّن المنظّمين على مسرح محدد.'
+                    )
+                  }}
+                </p>
+              }
+            </div>
+          </aside>
+          <div class="stack details">
+            @if (
+              selected()?.canManage ||
+              (!selected() && (access.administrator || access.venueManager))
+            ) {
+              <section class="panel stack">
+                <h2>
+                  {{
+                    selected()
+                      ? ui.t('Venue details', 'تفاصيل المسرح')
+                      : ui.t('Create a venue', 'إنشاء مسرح')
+                  }}
+                </h2>
+                <form [formGroup]="venueForm" (ngSubmit)="saveVenue()">
+                  <fieldset [disabled]="busy()" class="stack">
+                    <legend class="sr-only">{{ ui.t('Venue details', 'تفاصيل المسرح') }}</legend>
+                    <label class="field"
+                      >{{ ui.t('Venue name', 'اسم المسرح')
+                      }}<input formControlName="name" maxlength="100" required
+                    /></label>
+                    <label class="field"
+                      >{{ ui.t('Address', 'العنوان')
+                      }}<input formControlName="address" maxlength="300" required
+                    /></label>
+                    @if (selected()) {
+                      <label class="checkbox"
+                        ><input type="checkbox" formControlName="active" /><span>{{
+                          ui.t('Accept new events', 'السماح بفعاليات جديدة')
+                        }}</span></label
+                      >
+                      <p class="small muted">
+                        {{
+                          ui.t(
+                            'Archiving keeps existing bookings and tickets unchanged.',
+                            'الأرشفة لا تغيّر الحجوزات والتذاكر القائمة.'
+                          )
+                        }}
+                      </p>
+                    }
+                    <button class="button primary" type="submit">
+                      {{ ui.t('Save venue', 'حفظ المسرح') }}
+                    </button>
+                  </fieldset>
+                </form>
+              </section>
+            }
+            @if (selected(); as venue) {
+              <section class="panel stack">
+                <h2>{{ ui.t('Halls & seating', 'القاعات والمقاعد') }} · {{ venue.name }}</h2>
+                <ul class="record-list">
+                  @for (hall of halls(); track hall.id) {
+                    <li>
+                      <div>
+                        <strong>{{ hall.name }}</strong
+                        ><span class="small muted"
+                          >{{ hall.rows * hall.columns }} {{ ui.t('seats', 'مقعد') }} ·
+                          {{ ui.t('Revision', 'نسخة') }} {{ hall.revision }} ·
+                          {{
+                            hall.active ? ui.t('Active', 'فعّالة') : ui.t('Archived', 'مؤرشفة')
+                          }}</span
+                        >
+                      </div>
+                      @if (venue.canManage) {
+                        <button
+                          class="button quiet small"
+                          [disabled]="busy()"
+                          (click)="editHall(hall)"
+                        >
+                          {{ ui.t('Edit layout', 'تعديل المخطط') }}
+                        </button>
+                      }
+                    </li>
+                  } @empty {
+                    <li>
+                      {{
+                        ui.t(
+                          'No halls yet. Create the first seating layout below.',
+                          'لا توجد قاعات بعد. أنشئ أول مخطط مقاعد بالأسفل.'
+                        )
+                      }}
+                    </li>
+                  }
+                </ul>
+                @if (venue.canManage) {
+                  <h3>
+                    {{
+                      editing()
+                        ? ui.t('Revise hall layout', 'تعديل مخطط القاعة')
+                        : ui.t('Add a hall', 'إضافة قاعة')
+                    }}
+                  </h3>
+                  <p class="small muted">
+                    {{
+                      ui.t(
+                        'Rows A–Z, numbered seats, one section per layout. Edits apply to new events only. Existing events keep their original seat map.',
+                        'صفوف من A إلى Z ومقاعد مرقّمة وقسم واحد للمخطط. التعديل يطبّق على الفعاليات الجديدة فقط؛ الفعاليات السابقة تحتفظ بمقاعدها.'
+                      )
+                    }}
+                  </p>
+                  <form [formGroup]="hallForm" (ngSubmit)="saveHall()">
+                    <fieldset [disabled]="busy()" class="stack">
+                      <legend class="sr-only">{{ ui.t('Hall layout', 'مخطط القاعة') }}</legend>
+                      <div class="form-grid">
+                        <label class="field"
+                          >{{ ui.t('Hall name', 'اسم القاعة')
+                          }}<input formControlName="name" maxlength="50" required /></label
+                        ><label class="field"
+                          >{{ ui.t('Section name', 'اسم القسم')
+                          }}<input formControlName="tier" maxlength="40" required
+                        /></label>
+                      </div>
+                      <div class="form-grid">
+                        <label class="field"
+                          >{{ ui.t('Rows (1–26)', 'عدد الصفوف (١–٢٦)')
+                          }}<input
+                            type="number"
+                            formControlName="rows"
+                            min="1"
+                            max="26"
+                            step="1"
+                            required /></label
+                        ><label class="field"
+                          >{{ ui.t('Seats per row (1–40)', 'مقاعد الصف (١–٤٠)')
+                          }}<input
+                            type="number"
+                            formControlName="columns"
+                            min="1"
+                            max="40"
+                            step="1"
+                            required
+                        /></label>
+                      </div>
+                      <div class="preview" aria-hidden="true">
+                        <div class="stage">{{ ui.t('STAGE', 'المسرح') }}</div>
+                        @for (row of previewRows(); track row) {
+                          <div class="seat-row">
+                            @for (column of previewColumns(); track column) {
+                              <span>{{ row }}{{ column }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                      <p class="small" role="status">
+                        {{ capacity() }}
+                        {{
+                          ui.t(
+                            'seats total. Preview shows up to four rows and eight seats per row.',
+                            'مقعدًا إجمالًا. المعاينة تعرض حتى أربعة صفوف وثمانية مقاعد للصف.'
+                          )
+                        }}
+                      </p>
+                      @if (editing()) {
+                        <label class="checkbox"
+                          ><input type="checkbox" formControlName="active" /><span>{{
+                            ui.t('Hall accepts new events', 'القاعة تستقبل فعاليات جديدة')
+                          }}</span></label
+                        >
+                      }
+                      <div class="row">
+                        <button class="button primary" type="submit">
+                          {{ ui.t('Save hall', 'حفظ القاعة') }}
+                        </button>
+                        @if (editing()) {
+                          <button class="button quiet" type="button" (click)="resetHall()">
+                            {{ ui.t('Cancel edit', 'إلغاء التعديل') }}
+                          </button>
+                        }
+                      </div>
+                    </fieldset>
+                  </form>
+                }
+              </section>
+              @if (venue.canManage) {
+                <section class="panel stack">
+                  <h2>{{ ui.t('Venue assignments', 'تعيينات المسرح') }}</h2>
+                  <p class="small muted">
+                    {{
+                      ui.t(
+                        'Grant access to this venue only. The account must already have the matching approval.',
+                        'امنح الوصول لهذا المسرح فقط. يجب أن يكون الحساب معتمدًا للدور نفسه مسبقًا.'
+                      )
+                    }}
+                  </p>
+                  <form [formGroup]="memberForm" (ngSubmit)="assign()">
+                    <fieldset [disabled]="busy()" class="form-grid">
+                      <legend class="sr-only">{{ ui.t('Assign an account', 'تعيين حساب') }}</legend>
+                      <label class="field"
+                        >{{ ui.t('Member email', 'بريد العضو')
+                        }}<input
+                          formControlName="email"
+                          type="email"
+                          maxlength="254"
+                          required /></label
+                      ><label class="field"
+                        >{{ ui.t('Venue permission', 'صلاحية المسرح')
+                        }}<select formControlName="permission">
+                          <option value="Organizer">{{ permissionLabel('Organizer') }}</option>
+                          @if (access.administrator) {
+                            <option value="Manager">{{ permissionLabel('Manager') }}</option>
+                          }
+                        </select></label
+                      ><button class="button" type="submit">
+                        {{ ui.t('Assign to venue', 'تعيين على المسرح') }}
+                      </button>
+                    </fieldset>
+                  </form>
+                  <ul class="record-list">
+                    @for (member of members(); track member.userId) {
+                      <li>
+                        <div>
+                          <strong>{{ member.displayName }}</strong
+                          ><span class="small muted email">{{ member.email }}</span>
+                        </div>
+                        <span class="badge">{{ permissionLabel(member.permission) }}</span>
+                        @if (access.administrator || member.permission === 'Organizer') {
+                          <button
+                            class="button quiet small"
+                            [disabled]="busy()"
+                            (click)="remove(member)"
+                            [attr.aria-label]="
+                              ui.t('Revoke venue access for ', 'سحب صلاحية المسرح من ') +
+                              member.displayName
+                            "
+                          >
+                            {{ ui.t('Revoke', 'سحب') }}
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+              @if (access.organizer) {
+                <section class="panel stack">
+                  <h2>{{ ui.t('Create an event from this venue', 'إنشاء فعالية بهذا المسرح') }}</h2>
+                  <p class="small muted">
+                    {{
+                      ui.t(
+                        'Choose an active hall and a start/end time in your local timezone. Drafts reserve the interval too. Pricing applies to every seat; review and publish in the box office.',
+                        'اختَر قاعة فعّالة وموعد بداية ونهاية بتوقيتك المحلي. المسودة تحجز الفترة أيضًا. السعر يطبّق على كل المقاعد؛ راجع وانشر من شباك التذاكر.'
+                      )
+                    }}
+                  </p>
+                  <form [formGroup]="eventForm" (ngSubmit)="createEvent()">
+                    <fieldset [disabled]="busy() || !venue.active" class="stack">
+                      <legend class="sr-only">{{ ui.t('New event', 'فعالية جديدة') }}</legend>
+                      <label class="field"
+                        >{{ ui.t('Hall', 'القاعة')
+                        }}<select formControlName="hallId" required>
+                          <option value="">{{ ui.t('Choose a hall', 'اختَر قاعة') }}</option>
+                          @for (hall of halls(); track hall.id) {
+                            @if (hall.active) {
+                              <option [value]="hall.id">
+                                {{ hall.name }} · {{ hall.rows * hall.columns }}
+                                {{ ui.t('seats', 'مقعد') }}
+                              </option>
+                            }
+                          }
+                        </select></label
+                      >
+                      <label class="field"
+                        >{{ ui.t('Event title', 'عنوان الفعالية')
+                        }}<input formControlName="title" maxlength="160" required
+                      /></label>
+                      <div class="form-grid">
+                        <label class="field"
+                          >{{ ui.t('Starts at', 'وقت البداية')
+                          }}<input
+                            type="datetime-local"
+                            formControlName="startsAt"
+                            required /></label
+                        ><label class="field"
+                          >{{ ui.t('Ends at', 'وقت النهاية')
+                          }}<input type="datetime-local" formControlName="endsAt" required
+                        /></label>
+                      </div>
+                      <div class="form-grid">
+                        <label class="field"
+                          >{{ ui.t('Seat price', 'سعر المقعد')
+                          }}<input
+                            type="number"
+                            formControlName="amount"
+                            min="0"
+                            max="1000000"
+                            step="0.001"
+                            required /></label
+                        ><label class="field"
+                          >{{ ui.t('Currency', 'العملة')
+                          }}<select formControlName="currency">
+                            <option>JOD</option>
+                            <option>USD</option>
+                            <option>EUR</option>
+                          </select></label
+                        >
+                      </div>
+                      <button class="button primary" type="submit">
+                        {{ ui.t('Save event draft', 'حفظ مسودة الفعالية') }}</button
+                      ><a routerLink="/organizer">{{
+                        ui.t('Review and publish in box office', 'المراجعة والنشر من شباك التذاكر')
+                      }}</a>
+                    </fieldset>
+                  </form>
+                </section>
+              }
+            }
+          </div>
+        </div>
+        @if (access.administrator) {
+          <details class="panel audit">
+            <summary>{{ ui.t('Recent management activity', 'آخر نشاطات الإدارة') }}</summary>
+            <p class="small muted">
+              {{
+                ui.t(
+                  'Latest 100 actions, including actor and target identifiers.',
+                  'آخر ١٠٠ إجراء مع معرّف المنفّذ والهدف.'
+                )
+              }}
+            </p>
+            <ul class="record-list">
+              @for (entry of audit(); track entry.id) {
+                <li>
+                  <div>
+                    <strong>{{ entry.action }}</strong
+                    ><span class="small muted">{{ ui.date(entry.at) }}</span
+                    ><span class="small email"
+                      >{{ ui.t('Actor: ', 'المنفّذ: ') }}{{ entry.actorId }}</span
+                    ><span class="small email">{{ entry.target }}</span>
+                  </div>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      }
+    }
+  }
+</div>

@@ -17,7 +17,8 @@ public sealed class SqlIdentityStore(IDbContextFactory<TicketFlowDbContext> cont
     public async Task<Result<AuthSession>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         if (IdentityValidation.Registration(request).Count > 0) return Result<AuthSession>.Failure("auth.validation", "Review the registration fields.");
-        var user = new UserRecord { Id = Guid.NewGuid(), Email = request.Email.Trim().ToUpperInvariant(), DisplayName = request.DisplayName.Trim(), Role = request.Organizer ? "Organizer" : "Customer" };
+        // Public registration never grants operational privileges, including old clients sending Organizer=true.
+        var user = new UserRecord { Id = Guid.NewGuid(), Email = request.Email.Trim().ToUpperInvariant(), DisplayName = request.DisplayName.Trim(), Role = "Customer" };
         user.PasswordHash = passwords.HashPassword(user, request.Password);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         db.Add(user);

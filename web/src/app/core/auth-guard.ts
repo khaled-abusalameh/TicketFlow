@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Session } from './session';
+import { ManagementApi } from './management-api';
 export const signedIn: CanActivateFn = async (_route, state) => {
   const session = inject(Session),
     router = inject(Router);
@@ -10,15 +11,24 @@ export const signedIn: CanActivateFn = async (_route, state) => {
   );
 };
 export const organizerOnly: CanActivateFn = async (_route, state) => {
+  const management = inject(ManagementApi);
   const session = inject(Session),
     router = inject(Router);
   if (!(await session.ensure()))
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
-  return session.user()?.role === 'Organizer' || router.createUrlTree(['/tickets']);
+  if (session.user()?.role === 'Organizer') return true;
+  try {
+    if ((await management.managementAccess()).organizer) return true;
+  } catch {
+    /* Server authorization remains authoritative. */
+  }
+  return router.createUrlTree(['/tickets']);
 };
 export function safeReturnUrl(value: string | null): string {
   return value &&
-    /^\/(?:events\/[\w-]+|checkout\/[\w-]+|tickets|organizer)(?:\?seat=[\w-]+)?$/.test(value)
+    /^\/(?:events\/[\w-]+|checkout\/[\w-]+|tickets|organizer|management)(?:\?seat=[\w-]+)?$/.test(
+      value,
+    )
     ? value
     : '/tickets';
 }

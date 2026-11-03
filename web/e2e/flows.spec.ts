@@ -96,19 +96,17 @@ test('authentication validates input and returns to the selected seat', async ({
     'true',
   );
 });
-test('organizer creates a draft and polls a queued export before downloading', async ({
+test('organizer opens assigned hall creation and polls a queued export before downloading', async ({
   page,
   context,
 }) => {
-  const state = await mountApi(context);
+  await mountApi(context);
   await page.goto('/organizer');
   await expect(page.locator('.kpis')).toBeVisible();
-  await page.getByText('Create a new event', { exact: true }).click();
-  await page.getByLabel('Event name', { exact: true }).fill('Winter Courtyard');
-  await page.getByLabel('Venue', { exact: true }).fill('The Courtyard');
-  await page.getByRole('button', { name: 'Save draft' }).click();
-  await expect(page.getByText('Winter Courtyard', { exact: true })).toBeVisible();
-  expect(state.drafts).toHaveLength(1);
+  await expect(page.getByRole('link', { name: 'Choose a hall', exact: true })).toHaveAttribute(
+    'href',
+    '/management',
+  );
   await page.getByRole('button', { name: 'Export revenue' }).click();
   await expect(page.getByRole('button', { name: 'Download CSV' })).toBeVisible();
   const downloading = page.waitForEvent('download');

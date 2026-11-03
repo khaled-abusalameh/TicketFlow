@@ -137,11 +137,14 @@
         }}</span>
       </div>
       @if (register) {
-        <label class="checkbox"
-          ><input type="checkbox" formControlName="organizer" /><span>{{
-            ui.t('I organize events and need a box office.', 'أنا بنظّم فعاليات وبحتاج شباك تذاكر.')
-          }}</span></label
-        >
+        <p class="small muted">
+          {{
+            ui.t(
+              'New accounts are customers. An administrator approves organizer and venue-manager access.',
+              'الحسابات الجديدة للزبائن. مدير النظام يعتمد صلاحيات المنظّمين ومديري المسارح.'
+            )
+          }}
+        </p>
       }
       <button
         class="button primary full"

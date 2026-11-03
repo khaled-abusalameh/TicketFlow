@@ -58,13 +58,13 @@ public sealed class RevenueReportTests(SqlServerFixture fixture)
         await using var host = new ConfiguredApiFactory(fixture);
         using var http = host.CreateClient();
         var tokens = host.Services.GetRequiredService<JwtTokens>();
-        http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.Issue(Guid.NewGuid(), "Organizer").Token);
+        http.DefaultRequestHeaders.Authorization = new("Bearer", await host.OrganizerTokenAsync());
         using var accepted = await http.PostAsJsonAsync("/api/v1/reports", new ExportRequest(DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow), CancellationToken.None);
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
         Assert.NotNull(accepted.Headers.Location);
         using var status = await http.GetAsync(accepted.Headers.Location, CancellationToken.None);
         Assert.Equal(HttpStatusCode.OK, status.StatusCode);
-        http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.Issue(Guid.NewGuid(), "Organizer").Token);
+        http.DefaultRequestHeaders.Authorization = new("Bearer", await host.OrganizerTokenAsync());
         using var stranger = await http.GetAsync(accepted.Headers.Location, CancellationToken.None);
         Assert.Equal(HttpStatusCode.NotFound, stranger.StatusCode);
     }
