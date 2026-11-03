@@ -1,0 +1,47 @@
+
+   _____ _              _               _   _ ______ _______  
+  / ____| |            | |             | \ | |  ____|__   __| 
+ | (___ | |_ _ __ _   _| | _____ _ __  |  \| | |__     | |    
+  \___ \| __| '__| | | | |/ / _ \ '__| | . ` |  __|    | |    
+  ____) | |_| |  | |_| |   <  __/ |    | |\  | |____   | |    
+ |_____/ \__|_|   \__, |_|\_\___|_| (_)|_| \_|______|  |_|    
+                   __/ |                                      
+                  |___/                                       
+
+
+Version: 5.0.0
+
+[08:51:15 INF] Stryker will use a max of 2 parallel testsessions.
+[08:51:15 INF] Analysis starting.
+[08:51:15 INF] Analyzing 1 test project(s).
+[08:51:25 INF] Picking net10.0 for project E:\TicketFlow\repo\src\TicketFlow.Domain\TicketFlow.Domain.csproj. 
+[08:51:25 INF] Found project E:\TicketFlow\repo\src\TicketFlow.Domain\TicketFlow.Domain.csproj to mutate.
+[08:51:25 INF] Analysis complete.
+[08:51:25 INF] Building test project E:\TicketFlow\repo\tests\TicketFlow.UnitTests\TicketFlow.UnitTests.csproj (1/1)
+[08:51:26 INF] Building project TicketFlow.UnitTests.csproj using dotnet build TicketFlow.UnitTests.csproj -c Debug --property:Platform=AnyCPU (directory E:\TicketFlow\repo\tests\TicketFlow.UnitTests.)
+[08:51:58 INF] Number of tests found: 39 for project E:\TicketFlow\repo\src\TicketFlow.Domain\TicketFlow.Domain.csproj. Initial test run started.
+[08:52:04 INF] 263 mutants created
+[08:52:04 INF] Capture mutant coverage using 'CoverageBasedTest' mode.
+Hint: by passing "--open-report or -o" the report will open automatically and 
+update the report in real-time.
+[08:52:05 INF] 2     mutants got status CompileError. Reason: Mutant caused compile errors
+[08:52:05 INF] 7     mutants got status NoCoverage.   Reason: Not covered by any test.
+[08:52:05 INF] 35    mutants got status Ignored.      Reason: Removed by block already covered filter
+[08:52:05 INF] 44    total mutants are skipped for the above mentioned reasons
+[08:52:05 INF] 219   total mutants will be tested
+
+Killed:   147
+Survived:  72
+Timeout:    0
+Errors:    0
+
+Your json report has been generated at:
+file://E:/TicketFlow/work/measurement/mutation-before/reports/mutation-report.js
+on
+
+Your html report has been generated at:
+file://E:/TicketFlow/work/measurement/mutation-before/reports/mutation-report.ht
+ml
+You can open it in your browser of choice.
+[08:53:18 INF] Time Elapsed 00:02:03.2751656
+[08:53:18 INF] The final mutation score is 65.04 %

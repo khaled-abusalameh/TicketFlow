@@ -1,0 +1,261 @@
+﻿2026-11-03T06:14:07.2212516Z Current runner version: '2.338.2'
+2026-11-03T06:14:07.2237249Z ##[group]Runner Image Provisioner
+2026-11-03T06:14:07.2238063Z Hosted Compute Agent
+2026-11-03T06:14:07.2238624Z Version: 20261021.618
+2026-11-03T06:14:07.2239508Z Commit: 21505ad2541d5be6135ed84fc33697146cf75b8e
+2026-11-03T06:14:07.2240390Z Build Date: 2026-10-21T00:45:21Z
+2026-11-03T06:14:07.2241082Z Worker ID: {2b3b0c60-79db-4c5a-9f6e-89dc7aa6d311}
+2026-11-03T06:14:07.2241756Z Region: centralus
+2026-11-03T06:14:07.2242225Z Cloud: Azure
+2026-11-03T06:14:07.2242814Z ##[endgroup]
+2026-11-03T06:14:07.2244088Z ##[group]Operating System
+2026-11-03T06:14:07.2244710Z Ubuntu
+2026-11-03T06:14:07.2245219Z 26.04.1
+2026-11-03T06:14:07.2245660Z LTS
+2026-11-03T06:14:07.2246169Z ##[endgroup]
+2026-11-03T06:14:07.2246664Z ##[group]Runner Image
+2026-11-03T06:14:07.2247284Z Image: ubuntu-26.04
+2026-11-03T06:14:07.2247829Z Version: 20261025.179.1
+2026-11-03T06:14:07.2249033Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261025.179/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-03T06:14:07.2250764Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261025.179
+2026-11-03T06:14:07.2251747Z ##[endgroup]
+2026-11-03T06:14:07.2252803Z ##[group]GITHUB_TOKEN Permissions
+2026-11-03T06:14:07.2254966Z Contents: read
+2026-11-03T06:14:07.2255505Z Metadata: read
+2026-11-03T06:14:07.2255991Z ##[endgroup]
+2026-11-03T06:14:07.2258042Z Secret source: Actions
+2026-11-03T06:14:07.2258908Z Cache mode: write
+2026-11-03T06:14:07.2259926Z Prepare workflow directory
+2026-11-03T06:14:07.2691550Z Prepare all required actions
+2026-11-03T06:14:07.2735004Z Getting action download info
+2026-11-03T06:14:07.5358767Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-03T06:14:07.6864058Z Download action repository 'actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68' (SHA:a98b56852c35b8e3190ac28c8c2271da59106c68)
+2026-11-03T06:14:08.0858303Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-11-03T06:14:08.2771828Z Complete job name: mutation
+2026-11-03T06:14:08.3286099Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-03T06:14:08.3286648Z with:
+2026-11-03T06:14:08.3286930Z   repository: khaled-abusalameh/TicketFlow
+2026-11-03T06:14:08.3289330Z   token: ***
+2026-11-03T06:14:08.3289592Z   ssh-strict: true
+2026-11-03T06:14:08.3289858Z   ssh-user: git
+2026-11-03T06:14:08.3290127Z   persist-credentials: true
+2026-11-03T06:14:08.3290423Z   clean: true
+2026-11-03T06:14:08.3290694Z   sparse-checkout-cone-mode: true
+2026-11-03T06:14:08.3291008Z   fetch-depth: 1
+2026-11-03T06:14:08.3291291Z   fetch-tags: false
+2026-11-03T06:14:08.3291570Z   show-progress: true
+2026-11-03T06:14:08.3291837Z   lfs: false
+2026-11-03T06:14:08.3292090Z   submodules: false
+2026-11-03T06:14:08.3292370Z   set-safe-directory: true
+2026-11-03T06:14:08.3292669Z   allow-unsafe-pr-checkout: false
+2026-11-03T06:14:08.3293066Z ##[endgroup]
+2026-11-03T06:14:08.5868235Z Syncing repository: khaled-abusalameh/TicketFlow
+2026-11-03T06:14:08.5873026Z ##[group]Getting Git version info
+2026-11-03T06:14:08.5876219Z Working directory is '/home/runner/work/TicketFlow/TicketFlow'
+2026-11-03T06:14:08.5878758Z [command]/usr/bin/git version
+2026-11-03T06:14:08.5884082Z git version 2.56.0
+2026-11-03T06:14:08.5900670Z ##[endgroup]
+2026-11-03T06:14:08.5930404Z Temporarily overriding HOME='/home/runner/work/_temp/1189904a-cecf-49d0-b8eb-86525459cae4' before making global git config changes
+2026-11-03T06:14:08.5933019Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-03T06:14:08.5935210Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/TicketFlow/TicketFlow
+2026-11-03T06:14:08.6010489Z Deleting the contents of '/home/runner/work/TicketFlow/TicketFlow'
+2026-11-03T06:14:08.6013063Z ##[group]Determining repository object format
+2026-11-03T06:14:08.6015339Z ##[endgroup]
+2026-11-03T06:14:08.6028992Z ##[group]Initializing the repository
+2026-11-03T06:14:08.6030861Z [command]/usr/bin/git init /home/runner/work/TicketFlow/TicketFlow
+2026-11-03T06:14:08.6192043Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-03T06:14:08.6194633Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-03T06:14:08.6196954Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-03T06:14:08.6198888Z hint: call:
+2026-11-03T06:14:08.6200029Z hint:
+2026-11-03T06:14:08.6201232Z hint: 	git config --global init.defaultBranch <name>
+2026-11-03T06:14:08.6202673Z hint:
+2026-11-03T06:14:08.6204063Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-03T06:14:08.6206349Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-03T06:14:08.6208181Z hint:
+2026-11-03T06:14:08.6209308Z hint: 	git branch -m <name>
+2026-11-03T06:14:08.6210478Z hint:
+2026-11-03T06:14:08.6211953Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-03T06:14:08.6214567Z Initialized empty Git repository in /home/runner/work/TicketFlow/TicketFlow/.git/
+2026-11-03T06:14:08.6232318Z [command]/usr/bin/git remote add origin https://github.com/khaled-abusalameh/TicketFlow
+2026-11-03T06:14:08.6294298Z ##[endgroup]
+2026-11-03T06:14:08.6295907Z ##[group]Disabling automatic garbage collection
+2026-11-03T06:14:08.6297479Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-03T06:14:08.6351304Z ##[endgroup]
+2026-11-03T06:14:08.6353029Z ##[group]Setting up auth
+2026-11-03T06:14:08.6354194Z Removing SSH command configuration
+2026-11-03T06:14:08.6355906Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-03T06:14:08.6461729Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-03T06:14:08.6919047Z Removing HTTP extra header
+2026-11-03T06:14:08.6925243Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-03T06:14:08.6958137Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-03T06:14:08.7178523Z Removing includeIf entries pointing to credentials config files
+2026-11-03T06:14:08.7181390Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-03T06:14:08.7224212Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-03T06:14:08.7437477Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-03T06:14:08.7471474Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git.path /home/runner/work/_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:14:08.7503453Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:14:08.7534786Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:14:08.7565814Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:14:08.7594960Z ##[endgroup]
+2026-11-03T06:14:08.7596617Z ##[group]Fetching the repository
+2026-11-03T06:14:08.7599833Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5d9fc08002bcea249c60ed387955649b8381568a:refs/remotes/origin/main
+2026-11-03T06:14:09.6535886Z From https://github.com/khaled-abusalameh/TicketFlow
+2026-11-03T06:14:09.6540023Z  * [new ref]         5d9fc08002bcea249c60ed387955649b8381568a -> origin/main
+2026-11-03T06:14:09.6542436Z [command]/usr/bin/git branch --list --remote origin/main
+2026-11-03T06:14:09.6543202Z   origin/main
+2026-11-03T06:14:09.6544689Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-11-03T06:14:09.6545444Z 5d9fc08002bcea249c60ed387955649b8381568a
+2026-11-03T06:14:09.6547333Z ##[endgroup]
+2026-11-03T06:14:09.6548166Z ##[group]Determining the checkout info
+2026-11-03T06:14:09.6548826Z ##[endgroup]
+2026-11-03T06:14:09.6549889Z [command]/usr/bin/git sparse-checkout disable
+2026-11-03T06:14:09.6586612Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-03T06:14:09.6613830Z ##[group]Checking out the ref
+2026-11-03T06:14:09.6616209Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-11-03T06:14:09.7227495Z Switched to a new branch 'main'
+2026-11-03T06:14:09.7228573Z branch 'main' set up to track 'origin/main'.
+2026-11-03T06:14:09.7242774Z ##[endgroup]
+2026-11-03T06:14:09.7243460Z [command]/usr/bin/git log -1 --format=%H
+2026-11-03T06:14:09.7243793Z 5d9fc08002bcea249c60ed387955649b8381568a
+2026-11-03T06:14:09.7475931Z ##[group]Run actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+2026-11-03T06:14:09.7476192Z with:
+2026-11-03T06:14:09.7476353Z   global-json-file: global.json
+2026-11-03T06:14:09.7476532Z   cache: false
+2026-11-03T06:14:09.7476679Z ##[endgroup]
+2026-11-03T06:14:09.8447771Z [command]/home/runner/work/_actions/actions/setup-dotnet/a98b56852c35b8e3190ac28c8c2271da59106c68/externals/install-dotnet.sh --skip-non-versioned-files --runtime dotnet --channel LTS
+2026-11-03T06:14:10.4118638Z dotnet-install: .NET Core Runtime with version '10.0.14' is already installed.
+2026-11-03T06:14:10.4145242Z [command]/home/runner/work/_actions/actions/setup-dotnet/a98b56852c35b8e3190ac28c8c2271da59106c68/externals/install-dotnet.sh --skip-non-versioned-files --channel 10.0.4xx
+2026-11-03T06:14:10.8135921Z dotnet-install: .NET Core SDK with version '10.0.403' is already installed.
+2026-11-03T06:14:10.8272754Z ##[group]Run dotnet restore --locked-mode && dotnet tool restore
+2026-11-03T06:14:10.8273067Z [36;1mdotnet restore --locked-mode && dotnet tool restore[0m
+2026-11-03T06:14:10.8301667Z shell: /usr/bin/bash -e {0}
+2026-11-03T06:14:10.8301851Z env:
+2026-11-03T06:14:10.8301978Z   DOTNET_ROOT: /usr/share/dotnet
+2026-11-03T06:14:10.8302124Z ##[endgroup]
+2026-11-03T06:14:42.9490894Z   Determining projects to restore...
+2026-11-03T06:14:53.5488750Z   Restored /home/runner/work/TicketFlow/TicketFlow/tests/TicketFlow.UnitTests/TicketFlow.UnitTests.csproj (in 5.08 sec).
+2026-11-03T06:14:53.7422738Z   Restored /home/runner/work/TicketFlow/TicketFlow/tools/TicketFlow.LoadFixture/TicketFlow.LoadFixture.csproj (in 5.58 sec).
+2026-11-03T06:14:53.8102485Z   Restored /home/runner/work/TicketFlow/TicketFlow/tests/TicketFlow.ArchitectureTests/TicketFlow.ArchitectureTests.csproj (in 59 ms).
+2026-11-03T06:14:53.8278903Z   Restored /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Worker/TicketFlow.Worker.csproj (in 11 ms).
+2026-11-03T06:14:54.9323421Z   Restored /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Infrastructure/TicketFlow.Infrastructure.csproj (in 1.1 sec).
+2026-11-03T06:14:54.9360354Z   Restored /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Domain/TicketFlow.Domain.csproj (in 1 ms).
+2026-11-03T06:14:54.9417034Z   Restored /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Application/TicketFlow.Application.csproj (in 1 ms).
+2026-11-03T06:15:01.8216904Z   Restored /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Api/TicketFlow.Api.csproj (in 6.52 sec).
+2026-11-03T06:15:01.9983780Z   Restored /home/runner/work/TicketFlow/TicketFlow/tests/TicketFlow.IntegrationTests/TicketFlow.IntegrationTests.csproj (in 7.92 sec).
+2026-11-03T06:15:04.9300686Z   Restored /home/runner/work/TicketFlow/TicketFlow/benchmarks/TicketFlow.Benchmarks/TicketFlow.Benchmarks.csproj (in 2.89 sec).
+2026-11-03T06:15:09.0943475Z Tool 'dotnet-stryker' (version '5.0.0') was restored. Available commands: dotnet-stryker
+2026-11-03T06:15:09.0962573Z 
+2026-11-03T06:15:09.0979865Z Restore was successful.
+2026-11-03T06:15:09.1227535Z ##[group]Run dotnet stryker --output ../../artifacts/mutation
+2026-11-03T06:15:09.1227821Z [36;1mdotnet stryker --output ../../artifacts/mutation[0m
+2026-11-03T06:15:09.1253260Z shell: /usr/bin/bash -e {0}
+2026-11-03T06:15:09.1253406Z env:
+2026-11-03T06:15:09.1253531Z   DOTNET_ROOT: /usr/share/dotnet
+2026-11-03T06:15:09.1253681Z ##[endgroup]
+2026-11-03T06:15:09.6369503Z 
+2026-11-03T06:15:09.6395681Z [38;5;11m   _____ _              _               _   _ ______ _______  [0m
+2026-11-03T06:15:09.6396520Z [38;5;11m  / ____| |            | |             | \ | |  ____|__   __| [0m
+2026-11-03T06:15:09.6397289Z [38;5;11m | (___ | |_ _ __ _   _| | _____ _ __  |  \| | |__     | |    [0m
+2026-11-03T06:15:09.6397982Z [38;5;11m  \___ \| __| '__| | | | |/ / _ \ '__| | . ` |  __|    | |    [0m
+2026-11-03T06:15:09.6398612Z [38;5;11m  ____) | |_| |  | |_| |   <  __/ |    | |\  | |____   | |    [0m
+2026-11-03T06:15:09.6399499Z [38;5;11m |_____/ \__|_|   \__, |_|\_\___|_| (_)|_| \_|______|  |_|    [0m
+2026-11-03T06:15:09.6400096Z [38;5;11m                   __/ |                                      [0m
+2026-11-03T06:15:09.6400758Z [38;5;11m                  |___/                                       [0m
+2026-11-03T06:15:09.6401389Z 
+2026-11-03T06:15:09.6401575Z 
+2026-11-03T06:15:09.6775288Z Version: [38;5;2m5.0.0[0m
+2026-11-03T06:15:09.6838802Z 
+2026-11-03T06:15:09.8287662Z [06:15:09 WRN] Using a concurrency of 2 which is more than recommended 1 for normal system operation. This might have an impact on performance.
+2026-11-03T06:15:09.8309473Z [06:15:09 INF] Stryker will use a max of 2 parallel testsessions.
+2026-11-03T06:15:10.0090065Z [06:15:10 INF] Analysis starting.
+2026-11-03T06:15:10.0108477Z [06:15:10 INF] Analyzing 1 test project(s).
+2026-11-03T06:15:15.9695243Z [06:15:15 INF] Picking net10.0 for project /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Domain/TicketFlow.Domain.csproj. 
+2026-11-03T06:15:16.0610449Z [06:15:16 INF] Found project /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Domain/TicketFlow.Domain.csproj to mutate.
+2026-11-03T06:15:16.0612368Z [06:15:16 INF] Analysis complete.
+2026-11-03T06:15:16.0627456Z [06:15:16 INF] Building test project /home/runner/work/TicketFlow/TicketFlow/tests/TicketFlow.UnitTests/TicketFlow.UnitTests.csproj (1/1)
+2026-11-03T06:15:16.2071341Z [06:15:16 INF] Building project TicketFlow.UnitTests.csproj using dotnet build TicketFlow.UnitTests.csproj -c Debug --property:Platform=AnyCPU (directory /home/runner/work/TicketFlow/TicketFlow/tests/TicketFlow.UnitTests.)
+2026-11-03T06:15:52.3160954Z [06:15:52 INF] Number of tests found: 58 for project /home/runner/work/TicketFlow/TicketFlow/src/TicketFlow.Domain/TicketFlow.Domain.csproj. Initial test run started.
+2026-11-03T06:15:56.1108187Z [06:15:56 INF] 263 mutants created
+2026-11-03T06:15:56.1112760Z [06:15:56 INF] Capture mutant coverage using 'CoverageBasedTest' mode.
+2026-11-03T06:15:57.1798735Z [06:15:57 INF] 2     mutants got status CompileError. Reason: Mutant caused compile errors
+2026-11-03T06:15:57.1799904Z [06:15:57 INF] 1     mutants got status NoCoverage.   Reason: Not covered by any test.
+2026-11-03T06:15:57.1801061Z [06:15:57 INF] 35    mutants got status Ignored.      Reason: Removed by block already covered filter
+2026-11-03T06:15:57.1801738Z [06:15:57 INF] 38    total mutants are skipped for the above mentioned reasons
+2026-11-03T06:15:57.1802323Z [06:15:57 INF] 225   total mutants will be tested
+2026-11-03T06:16:43.4827162Z 
+2026-11-03T06:16:43.4828829Z Killed:   [38;5;13m180[0m
+2026-11-03T06:16:43.4829377Z Survived: [38;5;13m 45[0m
+2026-11-03T06:16:43.4833011Z Timeout:  [38;5;13m  0[0m
+2026-11-03T06:16:43.4834002Z Errors:  [38;5;13m  0[0m
+2026-11-03T06:16:43.5124542Z 
+2026-11-03T06:16:43.5127607Z [38;5;2mYour json report has been generated at:[0m
+2026-11-03T06:16:43.5156563Z [38;5;2mfile:///home/runner/work/TicketFlow/TicketFlow/tests/TicketFlow.UnitTests/../../[0m
+2026-11-03T06:16:43.5158249Z [38;5;2martifacts/mutation/reports/mutation-report.json[0m
+2026-11-03T06:16:43.5247634Z 
+2026-11-03T06:16:43.5251146Z [38;5;2mYour html report has been generated at:[0m
+2026-11-03T06:16:43.5256939Z [38;5;2mfile:///home/runner/work/TicketFlow/TicketFlow/tests/TicketFlow.UnitTests/../../[0m
+2026-11-03T06:16:43.5258114Z [38;5;2martifacts/mutation/reports/mutation-report.html[0m
+2026-11-03T06:16:43.5259575Z [38;5;2mYou can open it in your browser of choice.[0m
+2026-11-03T06:16:43.5275350Z [06:16:43 INF] Time Elapsed 00:01:33.7625210
+2026-11-03T06:16:43.5275922Z [06:16:43 INF] The final mutation score is 79.65 %
+2026-11-03T06:16:43.5990196Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+2026-11-03T06:16:43.5990461Z with:
+2026-11-03T06:16:43.5990586Z   name: mutation-report
+2026-11-03T06:16:43.5990724Z   path: artifacts/mutation
+2026-11-03T06:16:43.5990872Z   if-no-files-found: warn
+2026-11-03T06:16:43.5991010Z   compression-level: 6
+2026-11-03T06:16:43.5991141Z   overwrite: false
+2026-11-03T06:16:43.5991274Z   include-hidden-files: false
+2026-11-03T06:16:43.5991416Z   archive: true
+2026-11-03T06:16:43.5991538Z env:
+2026-11-03T06:16:43.5991662Z   DOTNET_ROOT: /usr/share/dotnet
+2026-11-03T06:16:43.5991805Z ##[endgroup]
+2026-11-03T06:16:43.7132488Z With the provided path, there will be 2 files uploaded
+2026-11-03T06:16:43.7136113Z Artifact name is valid!
+2026-11-03T06:16:43.7136611Z Root directory input is valid!
+2026-11-03T06:16:43.9996411Z Uploading artifact: mutation-report.zip
+2026-11-03T06:16:43.9997237Z Beginning upload of artifact content to blob storage
+2026-11-03T06:16:44.3052392Z Uploaded bytes 118121
+2026-11-03T06:16:44.3461347Z Finished uploading artifact content to blob storage!
+2026-11-03T06:16:44.3462350Z SHA256 digest of uploaded artifact is fd959840ff7be8d07abf637c8f7230363aae2b8fc42b7cc5a01af952840fce8a
+2026-11-03T06:16:44.3465201Z Finalizing artifact upload
+2026-11-03T06:16:44.8726931Z Artifact mutation-report successfully finalized. Artifact ID 13208279640
+2026-11-03T06:16:44.8727881Z Artifact mutation-report has been successfully uploaded! Final size is 118121 bytes. Artifact ID is 13208279640
+2026-11-03T06:16:44.8730906Z Artifact download URL: https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41588594282/artifacts/13208279640
+2026-11-03T06:16:44.8898320Z Post job cleanup.
+2026-11-03T06:16:44.9976546Z Post job cleanup.
+2026-11-03T06:16:45.0654956Z [command]/usr/bin/git version
+2026-11-03T06:16:45.0718989Z git version 2.56.0
+2026-11-03T06:16:45.0764390Z Temporarily overriding HOME='/home/runner/work/_temp/d425d237-87f8-4fd3-ab86-3f54334da4ed' before making global git config changes
+2026-11-03T06:16:45.0765496Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-03T06:16:45.0766354Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/TicketFlow/TicketFlow
+2026-11-03T06:16:45.0812455Z Removing SSH command configuration
+2026-11-03T06:16:45.0823012Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-03T06:16:45.0877728Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-03T06:16:45.1287571Z Removing HTTP extra header
+2026-11-03T06:16:45.1316710Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-03T06:16:45.1342003Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-03T06:16:45.1660268Z Removing includeIf entries pointing to credentials config files
+2026-11-03T06:16:45.1660933Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-03T06:16:45.1690093Z includeif.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git.path
+2026-11-03T06:16:45.1690880Z includeif.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git/worktrees/*.path
+2026-11-03T06:16:45.1691671Z includeif.gitdir:/github/workspace/.git.path
+2026-11-03T06:16:45.1693791Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-03T06:16:45.1695275Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git.path
+2026-11-03T06:16:45.1718339Z /home/runner/work/_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:16:45.1725554Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-76440f0c\-5b52\-412b\-96da\-742fafa57aaa\.config
+2026-11-03T06:16:45.1763457Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git/worktrees/*.path
+2026-11-03T06:16:45.1788513Z /home/runner/work/_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:16:45.1799929Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/TicketFlow/TicketFlow/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-76440f0c\-5b52\-412b\-96da\-742fafa57aaa\.config
+2026-11-03T06:16:45.1841243Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-03T06:16:45.1865917Z /github/runner_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:16:45.1908054Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-76440f0c\-5b52\-412b\-96da\-742fafa57aaa\.config
+2026-11-03T06:16:45.1951066Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-03T06:16:45.1976724Z /github/runner_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config
+2026-11-03T06:16:45.2003540Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-76440f0c\-5b52\-412b\-96da\-742fafa57aaa\.config
+2026-11-03T06:16:45.2010688Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-03T06:16:45.2393454Z Removing credentials config '/home/runner/work/_temp/git-credentials-76440f0c-5b52-412b-96da-742fafa57aaa.config'
+2026-11-03T06:16:45.2577624Z Cleaning up orphan processes
+2026-11-03T06:16:45.2780166Z Terminate orphan process: pid (2255) (dotnet)
+2026-11-03T06:16:45.2801397Z Terminate orphan process: pid (2544) (VBCSCompiler)

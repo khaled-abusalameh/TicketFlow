@@ -69,6 +69,16 @@ A ticket tear marks confirmed payment; precise seating and useful organizer data
 
 [Milestones](docs/PROGRESS.md) distinguish delivered work from planned work. Measurements will link to raw output and document the hardware, workload and commit used.
 
+## Measured changes
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Domain mutation score | 65.04% | 79.65% |
+| 500-seat cache decode allocation | 404.69 KiB | 223.77 KiB |
+| 5,000-seat cache decode allocation | 4,084.47 KiB | 2,277.46 KiB |
+| Native k6 hold p95 | 261.39 ms | 689.31 ms (worse) |
+
+Both native k6 runs and the separate two-API Compose run produced 100 paid winners and 400 expected conflicts from 500 attempts, with zero duplicate sales. The supported optimization is roughly 45% less cache decode allocation; these single load runs do not establish an overall latency or capacity improvement. [Exact workload, raw evidence and limits](docs/evidence/010-measurements.md) · [Reproduction](docs/PERFORMANCE.md).
 ## Live race
 
 ![Two buyers race for one seat; only the winner receives a ticket](docs/evidence/seat-race.gif)

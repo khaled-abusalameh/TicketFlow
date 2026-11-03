@@ -1,0 +1,11 @@
+{
+  "eventId": "77ced097-f353-4635-b8c8-6795b82e5e20",
+  "expectedSales": 100,
+  "orders": 100,
+  "paid": 100,
+  "soldSeats": 100,
+  "correct": true,
+  "frameworkDescription": ".NET 10.0.14",
+  "osDescription": "Ubuntu 26.04.1 LTS",
+  "processorCount": 2
+}

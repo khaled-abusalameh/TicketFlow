@@ -1,0 +1,501 @@
+// Validating benchmarks:
+// ***** BenchmarkRunner: Start   *****
+// ***** Found 4 benchmark(s) in total *****
+// ***** Building 1 exe(s) in Parallel: Start   *****
+// start dotnet  restore --nodeReuse:false /p:UseSharedCompilation=false /p:Deterministic=true /p:Optimize=true /p:ArtifactsPath="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1/" /p:OutDir="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0/" /p:OutputPath="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0/" /p:PublishDir="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\publish/" in E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1
+// command took 3.08 sec and exited with 0
+// start dotnet  build -c Release --no-restore --nodeReuse:false /p:UseSharedCompilation=false /p:Deterministic=true /p:Optimize=true /p:ArtifactsPath="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1/" /p:OutDir="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0/" /p:OutputPath="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0/" /p:PublishDir="E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\publish/" --output "E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0/" in E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1
+// command took 27.23 sec and exited with 0
+// ***** Done, took 00:00:31 (31.29 sec)   *****
+// Found 4 benchmarks:
+//   CacheDecode.Utf16String: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=500]
+//   CacheDecode.Utf8Bytes: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=500]
+//   CacheDecode.Utf16String: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=5000]
+//   CacheDecode.Utf8Bytes: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=5000]
+
+Setup power plan (GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c FriendlyName: High performance)
+// **************************
+// Benchmark: CacheDecode.Utf16String: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=500]
+// *** Execute ***
+// Launch: 1 / 1
+// Execute: dotnet TicketFlow.Benchmarks-Job-UWLSOM-1.dll --anonymousPipes 3612 1588 --benchmarkName "CacheDecode.Utf16String(Seats: 500)" --job "IterationCount=10, LaunchCount=1, WarmupCount=3" --benchmarkId 0 in E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0
+// BeforeAnythingElse
+
+// Benchmark Process Environment Information:
+// BenchmarkDotNet v0.15.8
+// Runtime=.NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3
+// GC=Concurrent Workstation
+// HardwareIntrinsics=AVX2+BMI1+BMI2+F16C+FMA+LZCNT+MOVBE,AVX,SSE3+SSSE3+SSE4.1+SSE4.2+POPCNT,X86Base+SSE+SSE2,AES+PCLMUL VectorSize=256
+// Job: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3)
+
+OverheadJitting  1: 1 op, 232300.00 ns, 232.3000 us/op
+WorkloadJitting  1: 1 op, 1628000.00 ns, 1.6280 ms/op
+
+OverheadJitting  2: 16 op, 557500.00 ns, 34.8438 us/op
+WorkloadJitting  2: 16 op, 24174900.00 ns, 1.5109 ms/op
+
+WorkloadPilot    1: 16 op, 26950000.00 ns, 1.6844 ms/op
+WorkloadPilot    2: 32 op, 45005600.00 ns, 1.4064 ms/op
+WorkloadPilot    3: 64 op, 147610100.00 ns, 2.3064 ms/op
+WorkloadPilot    4: 128 op, 328846400.00 ns, 2.5691 ms/op
+WorkloadPilot    5: 256 op, 311112400.00 ns, 1.2153 ms/op
+WorkloadPilot    6: 512 op, 334424700.00 ns, 653.1732 us/op
+WorkloadPilot    7: 1024 op, 697802600.00 ns, 681.4479 us/op
+
+OverheadWarmup   1: 1024 op, 22300.00 ns, 21.7773 ns/op
+OverheadWarmup   2: 1024 op, 19200.00 ns, 18.7500 ns/op
+OverheadWarmup   3: 1024 op, 29400.00 ns, 28.7109 ns/op
+OverheadWarmup   4: 1024 op, 10600.00 ns, 10.3516 ns/op
+OverheadWarmup   5: 1024 op, 4300.00 ns, 4.1992 ns/op
+OverheadWarmup   6: 1024 op, 20700.00 ns, 20.2148 ns/op
+OverheadWarmup   7: 1024 op, 4100.00 ns, 4.0039 ns/op
+
+OverheadActual   1: 1024 op, 4600.00 ns, 4.4922 ns/op
+OverheadActual   2: 1024 op, 4600.00 ns, 4.4922 ns/op
+OverheadActual   3: 1024 op, 19500.00 ns, 19.0430 ns/op
+OverheadActual   4: 1024 op, 4200.00 ns, 4.1016 ns/op
+OverheadActual   5: 1024 op, 4400.00 ns, 4.2969 ns/op
+OverheadActual   6: 1024 op, 21500.00 ns, 20.9961 ns/op
+OverheadActual   7: 1024 op, 17300.00 ns, 16.8945 ns/op
+OverheadActual   8: 1024 op, 7800.00 ns, 7.6172 ns/op
+OverheadActual   9: 1024 op, 19200.00 ns, 18.7500 ns/op
+OverheadActual  10: 1024 op, 19100.00 ns, 18.6523 ns/op
+OverheadActual  11: 1024 op, 19100.00 ns, 18.6523 ns/op
+OverheadActual  12: 1024 op, 19100.00 ns, 18.6523 ns/op
+OverheadActual  13: 1024 op, 8500.00 ns, 8.3008 ns/op
+OverheadActual  14: 1024 op, 7900.00 ns, 7.7148 ns/op
+OverheadActual  15: 1024 op, 7500.00 ns, 7.3242 ns/op
+OverheadActual  16: 1024 op, 7700.00 ns, 7.5195 ns/op
+OverheadActual  17: 1024 op, 9500.00 ns, 9.2773 ns/op
+OverheadActual  18: 1024 op, 7800.00 ns, 7.6172 ns/op
+OverheadActual  19: 1024 op, 21800.00 ns, 21.2891 ns/op
+OverheadActual  20: 1024 op, 26300.00 ns, 25.6836 ns/op
+
+WorkloadWarmup   1: 1024 op, 710963400.00 ns, 694.3002 us/op
+WorkloadWarmup   2: 1024 op, 685648200.00 ns, 669.5783 us/op
+WorkloadWarmup   3: 1024 op, 718800600.00 ns, 701.9537 us/op
+
+// BeforeActualRun
+WorkloadActual   1: 1024 op, 794256800.00 ns, 775.6414 us/op
+WorkloadActual   2: 1024 op, 646486500.00 ns, 631.3345 us/op
+WorkloadActual   3: 1024 op, 639137200.00 ns, 624.1574 us/op
+WorkloadActual   4: 1024 op, 657344600.00 ns, 641.9381 us/op
+WorkloadActual   5: 1024 op, 766087700.00 ns, 748.1325 us/op
+WorkloadActual   6: 1024 op, 686592300.00 ns, 670.5003 us/op
+WorkloadActual   7: 1024 op, 672421000.00 ns, 656.6611 us/op
+WorkloadActual   8: 1024 op, 758022200.00 ns, 740.2561 us/op
+WorkloadActual   9: 1024 op, 707296500.00 ns, 690.7192 us/op
+WorkloadActual  10: 1024 op, 688783700.00 ns, 672.6403 us/op
+
+// AfterActualRun
+WorkloadResult   1: 1024 op, 794247800.00 ns, 775.6326 us/op
+WorkloadResult   2: 1024 op, 646477500.00 ns, 631.3257 us/op
+WorkloadResult   3: 1024 op, 639128200.00 ns, 624.1486 us/op
+WorkloadResult   4: 1024 op, 657335600.00 ns, 641.9293 us/op
+WorkloadResult   5: 1024 op, 766078700.00 ns, 748.1237 us/op
+WorkloadResult   6: 1024 op, 686583300.00 ns, 670.4915 us/op
+WorkloadResult   7: 1024 op, 672412000.00 ns, 656.6523 us/op
+WorkloadResult   8: 1024 op, 758013200.00 ns, 740.2473 us/op
+WorkloadResult   9: 1024 op, 707287500.00 ns, 690.7104 us/op
+WorkloadResult  10: 1024 op, 688774700.00 ns, 672.6315 us/op
+// GC:  60 60 60 424344320 1024
+// Threading:  0 0 1024
+
+// AfterAll
+// Benchmark Process 11708 has exited with code 0.
+
+Mean = 685.189 us, StdErr = 16.630 us (2.43%), N = 10, StdDev = 52.588 us
+Min = 624.149 us, Q1 = 645.610 us, Median = 671.562 us, Q3 = 727.863 us, Max = 775.633 us
+IQR = 82.253 us, LowerFence = 522.231 us, UpperFence = 851.243 us
+ConfidenceInterval = [605.684 us; 764.695 us] (CI 99.9%), Margin = 79.505 us (11.60% of Mean)
+Skewness = 0.46, Kurtosis = 1.55, MValue = 2.67
+
+// ** Remained 3 (75.0%) benchmark(s) to run. Estimated finish 2026-11-03 8:58 (0h 0m from now) **
+Setup power plan (GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c FriendlyName: High performance)
+// **************************
+// Benchmark: CacheDecode.Utf8Bytes: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=500]
+// *** Execute ***
+// Launch: 1 / 1
+// Execute: dotnet TicketFlow.Benchmarks-Job-UWLSOM-1.dll --anonymousPipes 2300 2400 --benchmarkName "CacheDecode.Utf8Bytes(Seats: 500)" --job "IterationCount=10, LaunchCount=1, WarmupCount=3" --benchmarkId 1 in E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0
+// BeforeAnythingElse
+
+// Benchmark Process Environment Information:
+// BenchmarkDotNet v0.15.8
+// Runtime=.NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3
+// GC=Concurrent Workstation
+// HardwareIntrinsics=AVX2+BMI1+BMI2+F16C+FMA+LZCNT+MOVBE,AVX,SSE3+SSSE3+SSE4.1+SSE4.2+POPCNT,X86Base+SSE+SSE2,AES+PCLMUL VectorSize=256
+// Job: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3)
+
+OverheadJitting  1: 1 op, 229500.00 ns, 229.5000 us/op
+WorkloadJitting  1: 1 op, 2112500.00 ns, 2.1125 ms/op
+
+OverheadJitting  2: 16 op, 733600.00 ns, 45.8500 us/op
+WorkloadJitting  2: 16 op, 24624500.00 ns, 1.5390 ms/op
+
+WorkloadPilot    1: 16 op, 23423200.00 ns, 1.4640 ms/op
+WorkloadPilot    2: 32 op, 45342500.00 ns, 1.4170 ms/op
+WorkloadPilot    3: 64 op, 82779900.00 ns, 1.2934 ms/op
+WorkloadPilot    4: 128 op, 198757700.00 ns, 1.5528 ms/op
+WorkloadPilot    5: 256 op, 383137100.00 ns, 1.4966 ms/op
+WorkloadPilot    6: 512 op, 264964600.00 ns, 517.5090 us/op
+WorkloadPilot    7: 1024 op, 529355300.00 ns, 516.9485 us/op
+
+OverheadWarmup   1: 1024 op, 5300.00 ns, 5.1758 ns/op
+OverheadWarmup   2: 1024 op, 4000.00 ns, 3.9063 ns/op
+OverheadWarmup   3: 1024 op, 4000.00 ns, 3.9063 ns/op
+OverheadWarmup   4: 1024 op, 4000.00 ns, 3.9063 ns/op
+OverheadWarmup   5: 1024 op, 6600.00 ns, 6.4453 ns/op
+OverheadWarmup   6: 1024 op, 4200.00 ns, 4.1016 ns/op
+
+OverheadActual   1: 1024 op, 4000.00 ns, 3.9063 ns/op
+OverheadActual   2: 1024 op, 4100.00 ns, 4.0039 ns/op
+OverheadActual   3: 1024 op, 4300.00 ns, 4.1992 ns/op
+OverheadActual   4: 1024 op, 19100.00 ns, 18.6523 ns/op
+OverheadActual   5: 1024 op, 4300.00 ns, 4.1992 ns/op
+OverheadActual   6: 1024 op, 4200.00 ns, 4.1016 ns/op
+OverheadActual   7: 1024 op, 4100.00 ns, 4.0039 ns/op
+OverheadActual   8: 1024 op, 19100.00 ns, 18.6523 ns/op
+OverheadActual   9: 1024 op, 19000.00 ns, 18.5547 ns/op
+OverheadActual  10: 1024 op, 19000.00 ns, 18.5547 ns/op
+OverheadActual  11: 1024 op, 4200.00 ns, 4.1016 ns/op
+OverheadActual  12: 1024 op, 19100.00 ns, 18.6523 ns/op
+OverheadActual  13: 1024 op, 19100.00 ns, 18.6523 ns/op
+OverheadActual  14: 1024 op, 19300.00 ns, 18.8477 ns/op
+OverheadActual  15: 1024 op, 4000.00 ns, 3.9063 ns/op
+OverheadActual  16: 1024 op, 17300.00 ns, 16.8945 ns/op
+OverheadActual  17: 1024 op, 4100.00 ns, 4.0039 ns/op
+OverheadActual  18: 1024 op, 4200.00 ns, 4.1016 ns/op
+OverheadActual  19: 1024 op, 7000.00 ns, 6.8359 ns/op
+OverheadActual  20: 1024 op, 4800.00 ns, 4.6875 ns/op
+
+WorkloadWarmup   1: 1024 op, 478048000.00 ns, 466.8438 us/op
+WorkloadWarmup   2: 1024 op, 498644400.00 ns, 486.9574 us/op
+WorkloadWarmup   3: 1024 op, 595059300.00 ns, 581.1126 us/op
+
+// BeforeActualRun
+WorkloadActual   1: 1024 op, 573097600.00 ns, 559.6656 us/op
+WorkloadActual   2: 1024 op, 543789100.00 ns, 531.0440 us/op
+WorkloadActual   3: 1024 op, 666565000.00 ns, 650.9424 us/op
+WorkloadActual   4: 1024 op, 504383500.00 ns, 492.5620 us/op
+WorkloadActual   5: 1024 op, 608438600.00 ns, 594.1783 us/op
+WorkloadActual   6: 1024 op, 591795300.00 ns, 577.9251 us/op
+WorkloadActual   7: 1024 op, 564336900.00 ns, 551.1103 us/op
+WorkloadActual   8: 1024 op, 537505300.00 ns, 524.9075 us/op
+WorkloadActual   9: 1024 op, 684794800.00 ns, 668.7449 us/op
+WorkloadActual  10: 1024 op, 601304200.00 ns, 587.2111 us/op
+
+// AfterActualRun
+WorkloadResult   1: 1024 op, 573093050.00 ns, 559.6612 us/op
+WorkloadResult   2: 1024 op, 543784550.00 ns, 531.0396 us/op
+WorkloadResult   3: 1024 op, 666560450.00 ns, 650.9379 us/op
+WorkloadResult   4: 1024 op, 504378950.00 ns, 492.5576 us/op
+WorkloadResult   5: 1024 op, 608434050.00 ns, 594.1739 us/op
+WorkloadResult   6: 1024 op, 591790750.00 ns, 577.9207 us/op
+WorkloadResult   7: 1024 op, 564332350.00 ns, 551.1058 us/op
+WorkloadResult   8: 1024 op, 537500750.00 ns, 524.9031 us/op
+WorkloadResult   9: 1024 op, 684790250.00 ns, 668.7405 us/op
+WorkloadResult  10: 1024 op, 601299650.00 ns, 587.2067 us/op
+// GC:  56 14 0 234643456 1024
+// Threading:  0 0 1024
+
+// AfterAll
+// Benchmark Process 42052 has exited with code 0.
+
+Mean = 573.825 us, StdErr = 17.356 us (3.02%), N = 10, StdDev = 54.884 us
+Min = 492.558 us, Q1 = 536.056 us, Median = 568.791 us, Q3 = 592.432 us, Max = 668.740 us
+IQR = 56.376 us, LowerFence = 451.492 us, UpperFence = 676.996 us
+ConfidenceInterval = [490.848 us; 656.802 us] (CI 99.9%), Margin = 82.977 us (14.46% of Mean)
+Skewness = 0.35, Kurtosis = 1.87, MValue = 2.33
+
+// ** Remained 2 (50.0%) benchmark(s) to run. Estimated finish 2026-11-03 8:58 (0h 0m from now) **
+Setup power plan (GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c FriendlyName: High performance)
+// **************************
+// Benchmark: CacheDecode.Utf16String: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=5000]
+// *** Execute ***
+// Launch: 1 / 1
+// Execute: dotnet TicketFlow.Benchmarks-Job-UWLSOM-1.dll --anonymousPipes 4364 3644 --benchmarkName "CacheDecode.Utf16String(Seats: 5000)" --job "IterationCount=10, LaunchCount=1, WarmupCount=3" --benchmarkId 2 in E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0
+// BeforeAnythingElse
+
+// Benchmark Process Environment Information:
+// BenchmarkDotNet v0.15.8
+// Runtime=.NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3
+// GC=Concurrent Workstation
+// HardwareIntrinsics=AVX2+BMI1+BMI2+F16C+FMA+LZCNT+MOVBE,AVX,SSE3+SSSE3+SSE4.1+SSE4.2+POPCNT,X86Base+SSE+SSE2,AES+PCLMUL VectorSize=256
+// Job: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3)
+
+OverheadJitting  1: 1 op, 250600.00 ns, 250.6000 us/op
+WorkloadJitting  1: 1 op, 24537500.00 ns, 24.5375 ms/op
+
+OverheadJitting  2: 16 op, 894800.00 ns, 55.9250 us/op
+WorkloadJitting  2: 16 op, 290341700.00 ns, 18.1464 ms/op
+
+WorkloadPilot    1: 16 op, 279610100.00 ns, 17.4756 ms/op
+WorkloadPilot    2: 32 op, 525629600.00 ns, 16.4259 ms/op
+
+OverheadWarmup   1: 32 op, 1900.00 ns, 59.3750 ns/op
+OverheadWarmup   2: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadWarmup   3: 32 op, 500.00 ns, 15.6250 ns/op
+OverheadWarmup   4: 32 op, 500.00 ns, 15.6250 ns/op
+OverheadWarmup   5: 32 op, 600.00 ns, 18.7500 ns/op
+OverheadWarmup   6: 32 op, 600.00 ns, 18.7500 ns/op
+OverheadWarmup   7: 32 op, 600.00 ns, 18.7500 ns/op
+
+OverheadActual   1: 32 op, 800.00 ns, 25.0000 ns/op
+OverheadActual   2: 32 op, 1200.00 ns, 37.5000 ns/op
+OverheadActual   3: 32 op, 1300.00 ns, 40.6250 ns/op
+OverheadActual   4: 32 op, 600.00 ns, 18.7500 ns/op
+OverheadActual   5: 32 op, 500.00 ns, 15.6250 ns/op
+OverheadActual   6: 32 op, 500.00 ns, 15.6250 ns/op
+OverheadActual   7: 32 op, 600.00 ns, 18.7500 ns/op
+OverheadActual   8: 32 op, 600.00 ns, 18.7500 ns/op
+OverheadActual   9: 32 op, 1700.00 ns, 53.1250 ns/op
+OverheadActual  10: 32 op, 800.00 ns, 25.0000 ns/op
+OverheadActual  11: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadActual  12: 32 op, 600.00 ns, 18.7500 ns/op
+OverheadActual  13: 32 op, 600.00 ns, 18.7500 ns/op
+OverheadActual  14: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadActual  15: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadActual  16: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadActual  17: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadActual  18: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadActual  19: 32 op, 700.00 ns, 21.8750 ns/op
+OverheadActual  20: 32 op, 600.00 ns, 18.7500 ns/op
+
+WorkloadWarmup   1: 32 op, 219311100.00 ns, 6.8535 ms/op
+WorkloadWarmup   2: 32 op, 205407200.00 ns, 6.4190 ms/op
+WorkloadWarmup   3: 32 op, 197216500.00 ns, 6.1630 ms/op
+
+// BeforeActualRun
+WorkloadActual   1: 32 op, 196602300.00 ns, 6.1438 ms/op
+WorkloadActual   2: 32 op, 195020500.00 ns, 6.0944 ms/op
+WorkloadActual   3: 32 op, 226871700.00 ns, 7.0897 ms/op
+WorkloadActual   4: 32 op, 243137400.00 ns, 7.5980 ms/op
+WorkloadActual   5: 32 op, 252558200.00 ns, 7.8924 ms/op
+WorkloadActual   6: 32 op, 203167300.00 ns, 6.3490 ms/op
+WorkloadActual   7: 32 op, 185640900.00 ns, 5.8013 ms/op
+WorkloadActual   8: 32 op, 187286700.00 ns, 5.8527 ms/op
+WorkloadActual   9: 32 op, 192804100.00 ns, 6.0251 ms/op
+WorkloadActual  10: 32 op, 196457700.00 ns, 6.1393 ms/op
+
+// AfterActualRun
+WorkloadResult   1: 32 op, 196601600.00 ns, 6.1438 ms/op
+WorkloadResult   2: 32 op, 195019800.00 ns, 6.0944 ms/op
+WorkloadResult   3: 32 op, 226871000.00 ns, 7.0897 ms/op
+WorkloadResult   4: 32 op, 243136700.00 ns, 7.5980 ms/op
+WorkloadResult   5: 32 op, 252557500.00 ns, 7.8924 ms/op
+WorkloadResult   6: 32 op, 203166600.00 ns, 6.3490 ms/op
+WorkloadResult   7: 32 op, 185640200.00 ns, 5.8013 ms/op
+WorkloadResult   8: 32 op, 187286000.00 ns, 5.8527 ms/op
+WorkloadResult   9: 32 op, 192803400.00 ns, 6.0251 ms/op
+WorkloadResult  10: 32 op, 196457000.00 ns, 6.1393 ms/op
+// GC:  17 14 4 133839784 32
+// Threading:  0 0 32
+
+// AfterAll
+// Benchmark Process 25988 has exited with code 0.
+
+Mean = 6.499 ms, StdErr = 0.237 ms (3.65%), N = 10, StdDev = 0.751 ms
+Min = 5.801 ms, Q1 = 6.042 ms, Median = 6.142 ms, Q3 = 6.905 ms, Max = 7.892 ms
+IQR = 0.862 ms, LowerFence = 4.749 ms, UpperFence = 8.198 ms
+ConfidenceInterval = [5.364 ms; 7.633 ms] (CI 99.9%), Margin = 1.135 ms (17.46% of Mean)
+Skewness = 0.8, Kurtosis = 1.85, MValue = 2.86
+
+// ** Remained 1 (25.0%) benchmark(s) to run. Estimated finish 2026-11-03 8:58 (0h 0m from now) **
+Setup power plan (GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c FriendlyName: High performance)
+// **************************
+// Benchmark: CacheDecode.Utf8Bytes: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=5000]
+// *** Execute ***
+// Launch: 1 / 1
+// Execute: dotnet TicketFlow.Benchmarks-Job-UWLSOM-1.dll --anonymousPipes 3932 3580 --benchmarkName "CacheDecode.Utf8Bytes(Seats: 5000)" --job "IterationCount=10, LaunchCount=1, WarmupCount=3" --benchmarkId 3 in E:\TicketFlow\repo\benchmarks\TicketFlow.Benchmarks\bin\Release\net10.0\TicketFlow.Benchmarks-Job-UWLSOM-1\bin\Release\net10.0
+// BeforeAnythingElse
+
+// Benchmark Process Environment Information:
+// BenchmarkDotNet v0.15.8
+// Runtime=.NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3
+// GC=Concurrent Workstation
+// HardwareIntrinsics=AVX2+BMI1+BMI2+F16C+FMA+LZCNT+MOVBE,AVX,SSE3+SSSE3+SSE4.1+SSE4.2+POPCNT,X86Base+SSE+SSE2,AES+PCLMUL VectorSize=256
+// Job: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3)
+
+OverheadJitting  1: 1 op, 229800.00 ns, 229.8000 us/op
+WorkloadJitting  1: 1 op, 13999700.00 ns, 13.9997 ms/op
+
+OverheadJitting  2: 16 op, 611000.00 ns, 38.1875 us/op
+WorkloadJitting  2: 16 op, 251616700.00 ns, 15.7260 ms/op
+
+WorkloadPilot    1: 16 op, 258076600.00 ns, 16.1298 ms/op
+WorkloadPilot    2: 32 op, 448180300.00 ns, 14.0056 ms/op
+WorkloadPilot    3: 64 op, 335177500.00 ns, 5.2371 ms/op
+WorkloadPilot    4: 128 op, 748473300.00 ns, 5.8474 ms/op
+
+OverheadWarmup   1: 128 op, 2200.00 ns, 17.1875 ns/op
+OverheadWarmup   2: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadWarmup   3: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadWarmup   4: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadWarmup   5: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadWarmup   6: 128 op, 900.00 ns, 7.0313 ns/op
+
+OverheadActual   1: 128 op, 1200.00 ns, 9.3750 ns/op
+OverheadActual   2: 128 op, 14300.00 ns, 111.7188 ns/op
+OverheadActual   3: 128 op, 1400.00 ns, 10.9375 ns/op
+OverheadActual   4: 128 op, 1200.00 ns, 9.3750 ns/op
+OverheadActual   5: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual   6: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadActual   7: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadActual   8: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadActual   9: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual  10: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadActual  11: 128 op, 900.00 ns, 7.0313 ns/op
+OverheadActual  12: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual  13: 128 op, 1300.00 ns, 10.1563 ns/op
+OverheadActual  14: 128 op, 1100.00 ns, 8.5938 ns/op
+OverheadActual  15: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual  16: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual  17: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual  18: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual  19: 128 op, 1000.00 ns, 7.8125 ns/op
+OverheadActual  20: 128 op, 1000.00 ns, 7.8125 ns/op
+
+WorkloadWarmup   1: 128 op, 687804100.00 ns, 5.3735 ms/op
+WorkloadWarmup   2: 128 op, 697614700.00 ns, 5.4501 ms/op
+WorkloadWarmup   3: 128 op, 657273700.00 ns, 5.1350 ms/op
+
+// BeforeActualRun
+WorkloadActual   1: 128 op, 637575300.00 ns, 4.9811 ms/op
+WorkloadActual   2: 128 op, 640325600.00 ns, 5.0025 ms/op
+WorkloadActual   3: 128 op, 647078200.00 ns, 5.0553 ms/op
+WorkloadActual   4: 128 op, 739195500.00 ns, 5.7750 ms/op
+WorkloadActual   5: 128 op, 694197700.00 ns, 5.4234 ms/op
+WorkloadActual   6: 128 op, 838563900.00 ns, 6.5513 ms/op
+WorkloadActual   7: 128 op, 795223900.00 ns, 6.2127 ms/op
+WorkloadActual   8: 128 op, 788162000.00 ns, 6.1575 ms/op
+WorkloadActual   9: 128 op, 795235800.00 ns, 6.2128 ms/op
+WorkloadActual  10: 128 op, 814542800.00 ns, 6.3636 ms/op
+
+// AfterActualRun
+WorkloadResult   1: 128 op, 637574300.00 ns, 4.9810 ms/op
+WorkloadResult   2: 128 op, 640324600.00 ns, 5.0025 ms/op
+WorkloadResult   3: 128 op, 647077200.00 ns, 5.0553 ms/op
+WorkloadResult   4: 128 op, 739194500.00 ns, 5.7750 ms/op
+WorkloadResult   5: 128 op, 694196700.00 ns, 5.4234 ms/op
+WorkloadResult   6: 128 op, 838562900.00 ns, 6.5513 ms/op
+WorkloadResult   7: 128 op, 795222900.00 ns, 6.2127 ms/op
+WorkloadResult   8: 128 op, 788161000.00 ns, 6.1575 ms/op
+WorkloadResult   9: 128 op, 795234800.00 ns, 6.2128 ms/op
+WorkloadResult  10: 128 op, 814541800.00 ns, 6.3636 ms/op
+// GC:  50 42 0 298511360 128
+// Threading:  0 0 128
+
+// AfterAll
+// Benchmark Process 33384 has exited with code 0.
+
+Mean = 5.774 ms, StdErr = 0.193 ms (3.34%), N = 10, StdDev = 0.610 ms
+Min = 4.981 ms, Q1 = 5.147 ms, Median = 5.966 ms, Q3 = 6.213 ms, Max = 6.551 ms
+IQR = 1.065 ms, LowerFence = 3.549 ms, UpperFence = 7.811 ms
+ConfidenceInterval = [4.852 ms; 6.696 ms] (CI 99.9%), Margin = 0.922 ms (15.97% of Mean)
+Skewness = -0.21, Kurtosis = 1.17, MValue = 3.2
+
+// ** Remained 0 (0.0%) benchmark(s) to run. Estimated finish 2026-11-03 8:58 (0h 0m from now) **
+Successfully reverted power plan (GUID: 381b4222-f694-41f0-9685-ff5bb260df2e FriendlyName: Balanced)
+// ***** BenchmarkRunner: Finish  *****
+
+// * Export *
+  BenchmarkDotNet.Artifacts\results\CacheDecode-report.csv
+  BenchmarkDotNet.Artifacts\results\CacheDecode-report-github.md
+  BenchmarkDotNet.Artifacts\results\CacheDecode-report.html
+  BenchmarkDotNet.Artifacts\results\CacheDecode-report-full.json
+
+// * Detailed results *
+CacheDecode.Utf16String: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=500]
+Runtime = .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3; GC = Concurrent Workstation
+Mean = 685.189 us, StdErr = 16.630 us (2.43%), N = 10, StdDev = 52.588 us
+Min = 624.149 us, Q1 = 645.610 us, Median = 671.562 us, Q3 = 727.863 us, Max = 775.633 us
+IQR = 82.253 us, LowerFence = 522.231 us, UpperFence = 851.243 us
+ConfidenceInterval = [605.684 us; 764.695 us] (CI 99.9%), Margin = 79.505 us (11.60% of Mean)
+Skewness = 0.46, Kurtosis = 1.55, MValue = 2.67
+-------------------- Histogram --------------------
+[616.353 us ; 680.427 us) | @@@@@@
+[680.427 us ; 725.903 us) | @
+[725.903 us ; 789.977 us) | @@@
+---------------------------------------------------
+
+CacheDecode.Utf8Bytes: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=500]
+Runtime = .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3; GC = Concurrent Workstation
+Mean = 573.825 us, StdErr = 17.356 us (3.02%), N = 10, StdDev = 54.884 us
+Min = 492.558 us, Q1 = 536.056 us, Median = 568.791 us, Q3 = 592.432 us, Max = 668.740 us
+IQR = 56.376 us, LowerFence = 451.492 us, UpperFence = 676.996 us
+ConfidenceInterval = [490.848 us; 656.802 us] (CI 99.9%), Margin = 82.977 us (14.46% of Mean)
+Skewness = 0.35, Kurtosis = 1.87, MValue = 2.33
+-------------------- Histogram --------------------
+[459.122 us ; 522.619 us) | @
+[522.619 us ; 589.491 us) | @@@@@@
+[589.491 us ; 626.403 us) | @
+[626.403 us ; 702.176 us) | @@
+---------------------------------------------------
+
+CacheDecode.Utf16String: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=5000]
+Runtime = .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3; GC = Concurrent Workstation
+Mean = 6.499 ms, StdErr = 0.237 ms (3.65%), N = 10, StdDev = 0.751 ms
+Min = 5.801 ms, Q1 = 6.042 ms, Median = 6.142 ms, Q3 = 6.905 ms, Max = 7.892 ms
+IQR = 0.862 ms, LowerFence = 4.749 ms, UpperFence = 8.198 ms
+ConfidenceInterval = [5.364 ms; 7.633 ms] (CI 99.9%), Margin = 1.135 ms (17.46% of Mean)
+Skewness = 0.8, Kurtosis = 1.85, MValue = 2.86
+-------------------- Histogram --------------------
+[5.618 ms ; 6.532 ms) | @@@@@@@
+[6.532 ms ; 7.034 ms) | 
+[7.034 ms ; 7.948 ms) | @@@
+---------------------------------------------------
+
+CacheDecode.Utf8Bytes: Job-UWLSOM(IterationCount=10, LaunchCount=1, WarmupCount=3) [Seats=5000]
+Runtime = .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3; GC = Concurrent Workstation
+Mean = 5.774 ms, StdErr = 0.193 ms (3.34%), N = 10, StdDev = 0.610 ms
+Min = 4.981 ms, Q1 = 5.147 ms, Median = 5.966 ms, Q3 = 6.213 ms, Max = 6.551 ms
+IQR = 1.065 ms, LowerFence = 3.549 ms, UpperFence = 7.811 ms
+ConfidenceInterval = [4.852 ms; 6.696 ms] (CI 99.9%), Margin = 0.922 ms (15.97% of Mean)
+Skewness = -0.21, Kurtosis = 1.17, MValue = 3.2
+-------------------- Histogram --------------------
+[4.831 ms ; 5.574 ms) | @@@@
+[5.574 ms ; 5.983 ms) | @
+[5.983 ms ; 6.726 ms) | @@@@@
+---------------------------------------------------
+
+// * Summary *
+
+BenchmarkDotNet v0.15.8, Windows 10 (10.0.19045.6456/22H2/2022Update)
+Intel Core i7-7700 CPU 3.60GHz (Kaby Lake), 1 CPU, 8 logical and 4 physical cores
+.NET SDK 10.0.403
+  [Host]     : .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3
+  Job-UWLSOM : .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v3
+
+IterationCount=10  LaunchCount=1  WarmupCount=3  
+
+| Method      | Seats | Mean       | Error       | StdDev    | Ratio | RatioSD | Gen0     | Gen1     | Gen2     | Allocated  | Alloc Ratio |
+|------------ |------ |-----------:|------------:|----------:|------:|--------:|---------:|---------:|---------:|-----------:|------------:|
+| Utf16String | 500   |   685.2 us |    79.51 us |  52.59 us |  1.01 |    0.10 |  58.5938 |  58.5938 |  58.5938 |  404.69 KB |        1.00 |
+| Utf8Bytes   | 500   |   573.8 us |    82.98 us |  54.88 us |  0.84 |    0.10 |  54.6875 |  13.6719 |        - |  223.77 KB |        0.55 |
+|             |       |            |             |           |       |         |          |          |          |            |             |
+| Utf16String | 5000  | 6,498.6 us | 1,134.66 us | 750.51 us |  1.01 |    0.15 | 531.2500 | 437.5000 | 125.0000 | 4084.47 KB |        1.00 |
+| Utf8Bytes   | 5000  | 5,773.5 us |   922.00 us | 609.85 us |  0.90 |    0.13 | 390.6250 | 328.1250 |        - | 2277.46 KB |        0.56 |
+
+// * Legends *
+  Seats       : Value of the 'Seats' parameter
+  Mean        : Arithmetic mean of all measurements
+  Error       : Half of 99.9% confidence interval
+  StdDev      : Standard deviation of all measurements
+  Ratio       : Mean of the ratio distribution ([Current]/[Baseline])
+  RatioSD     : Standard deviation of the ratio distribution ([Current]/[Baseline])
+  Gen0        : GC Generation 0 collects per 1000 operations
+  Gen1        : GC Generation 1 collects per 1000 operations
+  Gen2        : GC Generation 2 collects per 1000 operations
+  Allocated   : Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)
+  Alloc Ratio : Allocated memory ratio distribution ([Current]/[Baseline])
+  1 us        : 1 Microsecond (0.000001 sec)
+
+// * Diagnostic Output - MemoryDiagnoser *
+
+
+// ***** BenchmarkRunner: End *****
+Run time: 00:00:40 (40.33 sec), executed benchmarks: 4
+
+Global total time: 00:01:13 (73.35 sec), executed benchmarks: 4
+// * Artifacts cleanup *
+Artifacts cleanup is finished

@@ -1,0 +1,87 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: scripts/load/booking.js
+        output: json (E:\TicketFlow\work\measurement\k6-after\metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 25 max VUs, 3m30s max duration (incl. graceful stop):
+              * booking: 500 iterations shared among 25 VUs (maxDuration: 3m0s, gracefulStop: 30s)
+
+
+running (0m00.9s), 25/25 VUs, 0 complete and 0 interrupted iterations
+booking   [   0% ] 25 VUs  0m00.9s/3m0s  000/500 shared iters
+
+running (0m01.9s), 25/25 VUs, 60 complete and 0 interrupted iterations
+booking   [  12% ] 25 VUs  0m01.9s/3m0s  060/500 shared iters
+
+running (0m02.9s), 25/25 VUs, 234 complete and 0 interrupted iterations
+booking   [  47% ] 25 VUs  0m02.9s/3m0s  234/500 shared iters
+
+running (0m03.9s), 25/25 VUs, 397 complete and 0 interrupted iterations
+booking   [  79% ] 25 VUs  0m03.9s/3m0s  397/500 shared iters
+
+running (0m04.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m04.9s/3m0s  494/500 shared iters
+
+running (0m05.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m05.9s/3m0s  494/500 shared iters
+
+running (0m06.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m06.9s/3m0s  494/500 shared iters
+
+running (0m07.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m07.9s/3m0s  494/500 shared iters
+
+running (0m08.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m08.9s/3m0s  494/500 shared iters
+
+running (0m09.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m09.9s/3m0s  494/500 shared iters
+
+running (0m10.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m10.9s/3m0s  494/500 shared iters
+
+running (0m11.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m11.9s/3m0s  494/500 shared iters
+
+running (0m12.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m12.9s/3m0s  494/500 shared iters
+
+running (0m13.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m13.9s/3m0s  494/500 shared iters
+
+running (0m14.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m14.9s/3m0s  494/500 shared iters
+
+running (0m15.9s), 06/25 VUs, 494 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m15.9s/3m0s  494/500 shared iters
+
+running (0m16.9s), 05/25 VUs, 495 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m16.9s/3m0s  495/500 shared iters
+
+running (0m17.9s), 05/25 VUs, 495 complete and 0 interrupted iterations
+booking   [  99% ] 25 VUs  0m17.9s/3m0s  495/500 shared iters
+
+running (0m18.9s), 01/25 VUs, 499 complete and 0 interrupted iterations
+booking   [ 100% ] 25 VUs  0m18.9s/3m0s  499/500 shared iters
+
+running (0m19.9s), 01/25 VUs, 499 complete and 0 interrupted iterations
+booking   [ 100% ] 25 VUs  0m19.9s/3m0s  499/500 shared iters
+
+running (0m20.9s), 01/25 VUs, 499 complete and 0 interrupted iterations
+booking   [ 100% ] 25 VUs  0m20.9s/3m0s  499/500 shared iters
+
+running (0m21.9s), 01/25 VUs, 499 complete and 0 interrupted iterations
+booking   [ 100% ] 25 VUs  0m21.9s/3m0s  499/500 shared iters
+
+running (0m22.9s), 01/25 VUs, 499 complete and 0 interrupted iterations
+booking   [ 100% ] 25 VUs  0m22.9s/3m0s  499/500 shared iters
+
+running (0m23.5s), 00/25 VUs, 500 complete and 0 interrupted iterations
+booking ✓ [ 100% ] 25 VUs  0m23.5s/3m0s  500/500 shared iters

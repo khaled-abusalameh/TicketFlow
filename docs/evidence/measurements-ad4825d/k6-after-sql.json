@@ -1,0 +1,11 @@
+{
+  "eventId": "a482460d-0863-4258-b053-79d7c2ef635f",
+  "expectedSales": 100,
+  "orders": 100,
+  "paid": 100,
+  "soldSeats": 100,
+  "correct": true,
+  "frameworkDescription": ".NET 10.0.14",
+  "osDescription": "Microsoft Windows 10.0.19045",
+  "processorCount": 8
+}
