@@ -63,11 +63,17 @@ A ticket tear marks confirmed payment; precise seating and useful organizer data
 | Contended hold attempts (TestServer, 2 CPUs) | 162.93/s; median 1,470.69 ms; p95 2,380.80 ms; includes rejected contenders, excludes network/proxy |
 | SQL logical reads, 1M seats | SARGability 19,562 → 5; covering 1,106 → 16; keyset 95 → 3; [plans and methodology](docs/sql/README.md) |
 | 500-seat read model, SQL → cache | Median 3.0321 → 1.0260 ms; p95 5.3988 → 2.0646 ms; [workload and limitations](docs/evidence/cache-b8ccd90/README.md) |
-| Lighthouse / seat-map frame rate | Not measured; design approval pending |
+| Lighthouse / seat-map frame rate | Not measured; dedicated performance pass pending |
 | Bilingual ticket PDF | Native and non-root Compose downloads verified; embedded fonts, one page and QR decoded from the rendered file; [evidence](docs/evidence/007-ticket-pdf.md) |
 | API contract and generated client | 22 documented operations; real Scalar JWT request, generation drift and semantic breaking-change checks passed; [evidence](docs/evidence/008-api-contract.md) |
 
 [Milestones](docs/PROGRESS.md) distinguish delivered work from planned work. Measurements will link to raw output and document the hardware, workload and commit used.
+
+## Live race
+
+![Two buyers race for one seat; only the winner receives a ticket](docs/evidence/seat-race.gif)
+
+Four actual browser checkpoints, with the admission QR masked. The live race checks HTTP 201/409, SQL ownership, SignalR delivery and the worker-ready ticket; the Compose job additionally requires distinct API backends behind Nginx. [Method, reproduction and limitations](docs/evidence/009-live-race.md).
 
 ## Engineering judgment
 

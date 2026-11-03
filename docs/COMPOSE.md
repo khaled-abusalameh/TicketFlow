@@ -39,11 +39,16 @@ $env:TICKETFLOW_BASE_URL='http://127.0.0.1:8087'
 $env:TICKETFLOW_FULL_STACK='1'
 $env:TICKETFLOW_COMPOSE='1'
 Set-Location E:\TicketFlow\repo\web
-npx playwright test e2e/worker.spec.ts --reporter=list
+npx playwright test e2e/race.spec.ts --output=test-results/race --reporter=list
+# Respect the 10/minute authentication limit shared by this client's IP.
+Start-Sleep -Seconds 60
+npx playwright test e2e/worker.spec.ts --output=test-results/worker --reporter=list
 Remove-Item Env:TICKETFLOW_BASE_URL,Env:TICKETFLOW_FULL_STACK,Env:TICKETFLOW_COMPOSE
 ```
 
 The Compose GitHub workflow builds images, starts the actual stack, reruns migrations/seed, checks distinct API routing, live seat delivery, Ready QR, notification, receipt and revenue export, then checks telemetry and non-root application users. No HTTP fixtures are used. CI runs on an isolated Linux runner; that does not imply local Windows containers ran.
+
+The second journey races two buyers for A01 across different APIs, requires HTTP 201/409 and one SQL-paid winner, checks cross-owner denial, and waits for the actual worker ticket. Both PDFs are verified and the race checkpoints are rendered into a masked GIF. See [race evidence and reproduction](evidence/009-live-race.md).
 
 ## Stop and preserve data
 
