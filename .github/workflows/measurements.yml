@@ -1,5 +1,12 @@
 name: Named measurement tools
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Measurement suite
+        type: choice
+        default: all
+        options: [all, mutation]
 permissions:
   contents: read
 jobs:
@@ -20,6 +27,7 @@ jobs:
           name: mutation-report
           path: artifacts/mutation
   benchmark:
+    if: inputs.suite != 'mutation'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,6 +43,7 @@ jobs:
           name: benchmark-report
           path: BenchmarkDotNet.Artifacts
   k6:
+    if: inputs.suite != 'mutation'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
