@@ -4,7 +4,7 @@ The owner approved [The Box Office design brief](design/BRIEF.md) on 2026-11-01.
 
 | Milestone | State | Acceptance |
 | --- | --- | --- |
-| Version and license research | Reviewed incrementally | Official metadata and exact lockfiles; final inventory remains pending |
+| Version and license research | Inventory delivered 2026-11-03 | Resolved dependencies, licenses and actual package/image scans; open findings in [security inventory](SECURITY_INVENTORY.md) |
 | Walking skeleton | Published, CI passed | Commit 1a75136; GitHub Actions run 41119105579 succeeded |
 | Domain | Published, CI passed | 31 domain tests; commit 212f951; run 41119827746 succeeded |
 | Data | Published, CI passed | Fluent mapping, generated migrations, million-seat seed, 5 real SQL tests; PKCS advisory patched to 10.0.14; SQL evidence run 41121566565 passed |
@@ -44,7 +44,7 @@ The 5,000-customer/500-seat TestServer experiment passed in run 41127638403 on c
 4. Dockerfiles/Compose, repeatable migrations/seed, generated secrets, image digests, readiness and authenticated cross-API SignalR through Nginx are delivered and verified on Linux CI. Local Windows execution remains blocked by firmware virtualization and the missing engine; configure its storage on E: before use.
 5. Delivered: the masked race GIF and live two-buyer test now cover distinct APIs through Nginx, SQL ownership, cross-owner denial, SignalR Sold delivery and the real worker ticket. The test exposed and fixed delayed-notification polling. Native and complete Compose checks passed; see [evidence 009](evidence/009-live-race.md).
 6. Delivered: actual Stryker.NET, BenchmarkDotNet and k6 runs, raw evidence, reproduction and limitations. Mutation score improved from 65.04% to 79.65%; measured direct UTF-8 cache decoding reduces managed allocation by roughly 45%. Native and real Compose k6 workloads passed booking/SQL correctness gates, with mixed latency results explicitly retained. See [evidence 010](evidence/010-measurements.md).
-7. Finish dependency/vulnerability inventory, the pattern/problem/downside matrix, architectural diagrams and operational runbooks. Document retention/cleanup for jobs, sessions and messaging/idempotency records. Real payment-provider integration and durable real-money compensation remain outside the simulated-provider implementation.
+7. Delivered: resolved dependency/license inventory, actual package and eight-image vulnerability scans, pattern/problem/downside matrix, system/code/sequence/data diagrams, operations and retention/replay guides, and validated read-only SQL diagnostics. PDF audit tooling patched. Image findings remain open and block a production-clean claim; see [evidence 011](evidence/011-operational-inventory.md). Real-provider compensation and automated retention remain explicit prerequisites, not implemented features.
 8. Perform the requested strict final review and fix findings before claiming completion. Update README with actual screenshots, GIF, test pyramid and measured results only.
 
 All repository, tooling, cache and temporary project artifacts are maintained under `E:\TicketFlow`. Changes are committed and pushed incrementally to the private GitHub repository.

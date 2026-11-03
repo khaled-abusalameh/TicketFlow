@@ -1,0 +1,103 @@
+[
+  {
+    "image": "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090",
+    "imageId": "sha256:5b0916c7af8ca97ce9390be7e1182862d6fa90bff9f44f035dbe1626df140637",
+    "report": "1.json",
+    "reportSha256": "b960ed955984fd997d8b694f2f5e8074367760ecaaaee3b8d4823435c57493ac",
+    "findings": 347,
+    "severity": {
+      "MEDIUM": 205,
+      "LOW": 65,
+      "HIGH": 75,
+      "UNKNOWN": 2
+    },
+    "withFixedVersion": 281
+  },
+  {
+    "image": "nginx:1.31.8-alpine@sha256:785835ea65db4bba6f021acc0f3be91b0fef76a53fe41f8588c6698d2aed0606",
+    "imageId": "sha256:3d6cab9c2941df2441024a2f02a65ebe1b8916c3cbe7b9527f62627accea8004",
+    "report": "2.json",
+    "reportSha256": "030c6808b0a300c54f901783b6921ccdaa48b70ef54589acf416f1f57820db31",
+    "findings": 53,
+    "severity": {
+      "CRITICAL": 1,
+      "HIGH": 4,
+      "MEDIUM": 3,
+      "LOW": 44,
+      "UNKNOWN": 1
+    },
+    "withFixedVersion": 53
+  },
+  {
+    "image": "otel/opentelemetry-collector-contrib:0.153.0@sha256:93aad750175cbf1a973ae1c5886c3371f4d800f61be25cdd26870b8441ffe9fa",
+    "imageId": "sha256:971344cab87ed2f0cafc2db1d081e5534cc6ba21b33e8d931be3c87dd84fafef",
+    "report": "3.json",
+    "reportSha256": "2cc1d5426647bfc691a9a72776908ee9a2d05372d003ab37af5809dcd089f888",
+    "findings": 76,
+    "severity": {
+      "HIGH": 35,
+      "LOW": 7,
+      "MEDIUM": 28,
+      "CRITICAL": 3,
+      "UNKNOWN": 3
+    },
+    "withFixedVersion": 76
+  },
+  {
+    "image": "rabbitmq:4.4.0-management-alpine@sha256:b768d2e09a809b48458d6c3c32fc2894643a6bfafd76264c120373eff0ee6532",
+    "imageId": "sha256:9ff2176ebe25a747d6438e419abf0afb768414ac3222e4bdd8256bc3720a57c5",
+    "report": "4.json",
+    "reportSha256": "cfe726cba20953e430b3e2d5b9245e73e0c69e7d3dc1a61fbe09a767c49385f1",
+    "findings": 0,
+    "severity": {},
+    "withFixedVersion": 0
+  },
+  {
+    "image": "redis:8.10.3-alpine@sha256:21090af93f8324db2f0f0f4f38a7c60369d47d917e000c3423d89d2ae2883537",
+    "imageId": "sha256:9722accf3e8eeaeb7cd74a86256d6a41b83deb44d508c2988c8e5776bfdb7694",
+    "report": "5.json",
+    "reportSha256": "2c3065722e490a6f4d7f21588d67f8ad6c2b9382d2968530cc1b3b5e3ab59627",
+    "findings": 0,
+    "severity": {},
+    "withFixedVersion": 0
+  },
+  {
+    "image": "ticketflow-api:local",
+    "imageId": "sha256:e0965fdfb5ed726423c67f70245f1f25f947089901e84dafb16ca6dbb4505122",
+    "report": "6.json",
+    "reportSha256": "d50c868311f7987ea7780ae5d282be159bfda0fd1778a262d58fda3456f52748",
+    "findings": 46,
+    "severity": {
+      "MEDIUM": 28,
+      "LOW": 18
+    },
+    "withFixedVersion": 0
+  },
+  {
+    "image": "ticketflow-web:local",
+    "imageId": "sha256:74c1f8930dafa1d7896fce664acf184bfdf4944cb869532e90e062dfd3986a49",
+    "report": "7.json",
+    "reportSha256": "6635d0aa9c31f432d2e65c594dc33ff273767369c86bcdb95b6a9c23bbb2a84e",
+    "findings": 235,
+    "severity": {
+      "LOW": 84,
+      "HIGH": 38,
+      "MEDIUM": 111,
+      "UNKNOWN": 1,
+      "CRITICAL": 1
+    },
+    "withFixedVersion": 20
+  },
+  {
+    "image": "ticketflow-worker:local",
+    "imageId": "sha256:0f84087049e501ebbcd1f93f009a79bb6f859ff34bbea33e25909ea1bd5327b9",
+    "report": "8.json",
+    "reportSha256": "9c66f4278b77659903f0e50eaf85141eb7ebf22ca7ba03894b1a202e6c81077d",
+    "findings": 26,
+    "severity": {
+      "MEDIUM": 21,
+      "LOW": 5
+    },
+    "withFixedVersion": 0
+  }
+]

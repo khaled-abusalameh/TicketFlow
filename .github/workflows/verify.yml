@@ -23,6 +23,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y poppler-utils
           python -m pip install -r scripts/requirements-pdf.txt
+          python scripts/audit/python-advisories.py --output "$RUNNER_TEMP/python-advisories.json"
           python scripts/verify-ticket-pdfs.py "$RUNNER_TEMP/ticketflow-pdf"
       - run: dotnet format --verify-no-changes --no-restore
   frontend:

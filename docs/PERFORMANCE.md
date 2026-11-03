@@ -10,7 +10,7 @@ These are bounded development experiments. Results, raw files, environment and l
 | BenchmarkDotNet | 0.15.8 | Exact package and lockfile; MIT; [NuGet](https://www.nuget.org/packages/BenchmarkDotNet/0.15.8), [memory diagnoser](https://benchmarkdotnet.org/articles/configs/diagnosers.html) |
 | k6 | 2.3.0 | Unmodified standalone CLI, not linked into the product; [release](https://github.com/grafana/k6/releases/tag/v2.3.0), [AGPL-3.0 license](https://github.com/grafana/k6/blob/v2.3.0/LICENSE.md) |
 
-The Windows k6 archive was checked against the release checksum: SHA-256 `112276d495e5741c968e2bc09ea6196099c1275bd6db9ee0875d173c7148ce43`. The Linux archive checksum is `39c3117b6af817592dcd0ce4242105c0a7af10948c2a425306f0be8f7a8a8ab1`; the CI script checks the published checksums before extraction. Tool binaries, package caches, private fixtures and temporary output stay under `E:\TicketFlow` locally. A complete dependency inventory remains a separate milestone.
+The Windows k6 archive was checked against the release checksum: SHA-256 `112276d495e5741c968e2bc09ea6196099c1275bd6db9ee0875d173c7148ce43`. The Linux archive checksum is `39c3117b6af817592dcd0ce4242105c0a7af10948c2a425306f0be8f7a8a8ab1`; the CI script checks the published checksums before extraction. Tool binaries, package caches, private fixtures and temporary output stay under `E:\TicketFlow` locally. The resolved dependency and deployed-image inventory is now available in [SECURITY_INVENTORY.md](SECURITY_INVENTORY.md).
 
 ## Mutation analysis
 

@@ -1,4 +1,26 @@
-# Dependency decisions
+# Dependency decisions and resolved inventory
+
+## Current inventory — 2026-11-03
+
+The [machine-readable inventory](evidence/security-20261103/dependency-inventory.json) contains **178 unique NuGet package/version pairs**, their direct/transitive project references and integrity hashes, **650 npm lockfile entries** including optional/development packages and license declarations, Python verification pins, .NET tool versions, image digest references and GitHub Action pins. This is a resolved dependency manifest, not a claim that all packages are shipped or a standards-certified SBOM. Reproduce it with [inventory.py](../scripts/audit/inventory.py). Full deployed-image package/license inventories are retained in the [security report](SECURITY_INVENTORY.md); open findings must not be mistaken for a clean scan.
+
+Seven NuGet declarations require interpretation beyond an SPDX expression:
+
+| Package | Resolved license evidence |
+| --- | --- |
+| CommandLineParser 2.9.1 | Packaged `License.md`: MIT; file hash retained in inventory |
+| Microsoft.Data.SqlClient.SNI.runtime 6.0.3 | Packaged `LICENSE.txt`: Microsoft Software License Terms for the SNI library; proprietary terms, not MIT |
+| Microsoft.DotNet.PlatformAbstractions 3.1.6 | Packaged `LICENSE.TXT`: MIT |
+| Microsoft.Identity.Client.NativeInterop 0.20.6 | Packaged `LICENSE`: Microsoft Software License Terms; proprietary terms |
+| Mono.Cecil 0.11.3 | Legacy manifest URL; [versioned upstream MIT notice](https://github.com/jbevain/cecil/blob/0.11.3/LICENSE.txt) |
+| NetArchTest.Rules 1.3.2 | Nuspec lacks a license declaration; [upstream MIT notice](https://github.com/BenMorris/NetArchTest/blob/master/LICENSE), current upstream rather than a versioned package notice |
+| xunit.abstractions 2.0.3 | Legacy URL; [official abstractions repository Apache-2.0 notice](https://github.com/xunit/abstractions.xunit/blob/main/license.txt), current upstream rather than a package-version snapshot |
+
+All 650 npm entries have license declarations. They include MIT, Apache-2.0, ISC, BSD variants, MPL-2.0, BlueOak-1.0.0, MIT-0, 0BSD, CC-BY-4.0, CC0-1.0, Python-2.0, Unlicense and a combined expression. Preserve the actual notices and evaluate distribution obligations; do not collapse them into “all MIT.” Font OFL notices and Chromium's bundled third-party licenses remain required. SQL Server Developer and the two Microsoft native libraries have their own terms.
+
+Stryker.NET 5.0.0 (Apache-2.0), BenchmarkDotNet 0.15.8 (MIT), k6 2.3.0 (AGPL-3.0), checksums and usage scope are in [PERFORMANCE.md](PERFORMANCE.md). Trivy 0.76.1 is standalone audit tooling under [Apache-2.0](https://github.com/aquasecurity/trivy/blob/v0.76.1/LICENSE); its binary is checksum-verified in CI. pypdf 6.21.4 (BSD-3-Clause), Pillow 13.0.0 (MIT-CMU) and zxing-cpp 3.1.1 (Apache-2.0) are pinned test tools; exact PyPI metadata and OSV queries informed the upgrade. Python/Poppler host tooling and separately packaged CLI internals are not part of the solution NuGet/npm audit scope. Package/license declarations alone do not grant product-wide legal clearance.
+
+The dated sections below preserve earlier selection rationale. The current vulnerability state and remediation priorities are exclusively in [SECURITY_INVENTORY.md](SECURITY_INVENTORY.md).
 
 Verified 2026-10-30 from official documentation, NuGet package manifests, npm metadata and Docker Official Images source manifests. Exact restored versions and integrity hashes are committed in NuGet/npm lock files. No unverified latest image is used.
 
@@ -19,7 +41,7 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 
 - Use xUnit Assert (Apache-2.0). Do not add FluentAssertions 8, whose [licensing](https://fluentassertions.com/documentation/) requires reviewing eligibility rather than assuming the old terms.
 - Do not add MediatR 14: direct handlers suffice. [Current vendor licensing](https://mediatr.io/) was reviewed.
-- Do not add MassTransit 9: it [requires a license](https://masstransit.massient.com/configuration/license). Use RabbitMQ.Client 7.2.2 (Apache-2.0 OR MPL-2.0) for the planned explicit reliability implementation.
+- Do not add MassTransit 9: it [requires a license](https://masstransit.massient.com/configuration/license). Use RabbitMQ.Client 7.2.2 (Apache-2.0 OR MPL-2.0) for the implemented explicit reliability implementation.
 - SQL/Redis test modules: Testcontainers 4.16.0 (MIT), now exercised in CI. RabbitMQ uses the same reviewed version.
 - StackExchange.Redis 3.4.29 is MIT. SQL Server's dependency chain initially restored System.Security.Cryptography.Pkcs 9.0.11; CI vulnerability auditing rejected it. A direct 10.0.14 reference patches the transitive component without suppressing NU1902/NU1903.
 - Installed observability/resilience packages, checked against their restored nuspec manifests: Polly 8.9.0 (BSD-3-Clause), Serilog.AspNetCore 10.0.0 (Apache-2.0), OpenTelemetry.Extensions.Hosting, Instrumentation.AspNetCore, Instrumentation.Http and Exporter.OpenTelemetryProtocol 1.20.1 (Apache-2.0). Their exact transitive dependencies are in the project lockfiles.
@@ -29,7 +51,7 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 
 Microsoft.Playwright **1.64.1** (Apache-2.0) and QRCoder **1.8.1** (MIT) were checked against official NuGet manifests before installation; exact transitive dependencies and hashes are in the committed lockfiles. Chromium is installed through the matching Playwright package, not an unrelated system-browser version. Its bundled third-party notices remain with the browser installation. Existing OFL-1.1 font files are embedded from `web/public/fonts`, and their notices are copied into the API image. No commercial PDF SDK or external rendering service is used. See [runtime and verification](TICKET_PDF.md).
 
-PDF verification uses exact Python versions in `scripts/requirements-pdf.txt`: pypdf 6.10.0, Pillow 12.3.0 and zxing-cpp 3.1.1, plus Poppler's `pdftoppm`. These are test tooling, not API runtime dependencies. Python package downloads/cache for this workstation are under E:; pre-existing bundled Python/Poppler executables are read without copying project output to C:.
+PDF verification uses exact Python versions in `scripts/requirements-pdf.txt`: pypdf 6.21.4, Pillow 13.0.0 and zxing-cpp 3.1.1, plus Poppler's `pdftoppm`. These are test tooling, not API runtime dependencies. Python package downloads/cache for this workstation are under E:; pre-existing bundled Python/Poppler executables are read without copying project output to C:.
 
 ## API documentation additions (2026-11-02)
 
@@ -47,13 +69,13 @@ The QR encoder is lazy-loaded. Its CommonJS shape is normalized explicitly and c
 
 Docker Official Images manifests checked: [Redis](https://github.com/docker-library/official-images/blob/master/library/redis), [RabbitMQ](https://github.com/docker-library/official-images/blob/master/library/rabbitmq), [Nginx](https://github.com/docker-library/official-images/blob/master/library/nginx), [Node](https://github.com/docker-library/official-images/blob/master/library/node).
 
-Observed tags: Redis 8.10.3; RabbitMQ 4.4.0; Nginx mainline 1.31.8; Node 24.22.2 runtime selected for Angular. Exact platform digests will be resolved when Dockerfiles and Compose are introduced.
+Observed tags: Redis 8.10.3; RabbitMQ 4.4.0; Nginx mainline 1.31.8; Node 24.22.2 runtime selected for Angular. Exact image digests are now committed in Dockerfiles and Compose.
 
 CI fixtures have exercised `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04`, `redis:8.10.3-alpine` and `rabbitmq:4.4.0-management-alpine`. Nginx and the complete pinned Compose stack subsequently passed [evidence 006](evidence/006-compose.md).
 
 Redis 8 is tri-licensed (RSALv2 / SSPLv1 / AGPLv3): [vendor terms](https://redis.io/legal/licenses/). This project plans an unmodified standalone server under the AGPLv3 option; preserve license/source notices. RabbitMQ server is MPL-2.0; Nginx is BSD-2-Clause; OS layers carry their own notices. SQL Server Developer is proprietary, limited to development/test; its explicit EULA acceptance belongs in the local setup, and no paid production license is implied.
 
-A complete image inventory and package vulnerability checks are acceptance criteria of the infrastructure milestone, not claims made by this document.
+The completed 2026-11-03 inventory and open container findings are documented in [SECURITY_INVENTORY.md](SECURITY_INVENTORY.md).
 
 ## Compose image pins (2026-11-01)
 
@@ -67,6 +89,6 @@ The standalone Windows Compose CLI 5.6.1 was installed only at `E:\TicketFlow\to
 
 - Official [Erlang OTP 29.1.2 portable Windows ZIP](https://github.com/erlang/otp/releases/tag/OTP-29.1.2), Apache-2.0. Downloaded archive `otp_win64_29.1.2.zip` verified SHA-256 `4efe9772a84c6c1ef75377e9326815584958776c905f2bf687b62509e2d809c0` before extraction.
 - Official [RabbitMQ 4.4.0 Windows ZIP](https://github.com/rabbitmq/rabbitmq-server/releases/tag/v4.4.0), MPL-2.0. Downloaded archive `rabbitmq-server-windows-4.4.0.zip` verified SHA-256 `c077a084890e57e1498e479913d4d5bda77e88647e153b433e97f72a31431542`. [Vendor Erlang compatibility matrix](https://www.rabbitmq.com/docs/which-erlang).
-- Existing Redis Windows 3.0.504 binaries copied to an isolated E: folder, rather than changing the installed service. This is the [archived Microsoft port](https://github.com/microsoftarchive/redis), BSD-3-Clause ([license](https://github.com/microsoftarchive/redis/blob/3.0/license.txt)). Its successful local cache/backplane check is not evidence of a supported production deployment or a current vulnerability audit. No Redis binary is redistributed in this repository. Modern Redis deployment is pending.
+- Existing Redis Windows 3.0.504 binaries copied to an isolated E: folder, rather than changing the installed service. This is the [archived Microsoft port](https://github.com/microsoftarchive/redis), BSD-3-Clause ([license](https://github.com/microsoftarchive/redis/blob/3.0/license.txt)). Its successful local cache/backplane check is not evidence of a supported production deployment or a current vulnerability audit. No Redis binary is redistributed in this repository. Modern Redis 8 Compose deployment passed on Linux CI; native Windows containers remain blocked by firmware virtualization.
 
 Extracted upstream licenses remain alongside the tooling. Local configuration, data, JWT material and Erlang cookie are outside the Git repository. See [local startup configuration](LOCAL_WINDOWS.md).

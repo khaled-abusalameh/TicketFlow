@@ -1,0 +1,114 @@
+# Implemented architecture and trade-offs
+
+TicketFlow is a modular monolith with a separately running background worker, not independently owned microservices. SQL Server is authoritative for bookings. Redis accelerates reads and carries live notifications; RabbitMQ transports replayable work. Payment remains a simulator. The [ADRs](adr/001-modular-monolith.md), [API guide](API.md) and [operations guide](OPERATIONS.md) provide details.
+
+## System and deployment
+
+```mermaid
+flowchart LR
+    Browser[Angular browser application] --> Proxy[Nginx loopback port 8087]
+    Proxy --> SSR[Angular SSR Node process]
+    Proxy --> API[Two ASP.NET Core API instances]
+    SSR -->|public server reads| API
+    API -->|transactional writes and reads| SQL[(SQL Server)]
+    API -->|cache and SignalR backplane| Redis[(Redis)]
+    Worker[Background worker] -->|outbox, expiry, reports and projections| SQL
+    Worker <-->|publisher confirms and manual acknowledgments| Rabbit[(RabbitMQ quorum queues)]
+    Worker -->|invalidation and live seat broadcasts| Redis
+    API -->|OTLP| Collector[OpenTelemetry Collector]
+    Worker -->|OTLP| Collector
+    Collector --> Metrics[Local Prometheus scrape endpoint and console traces]
+```
+
+Nginx uses a cookie for API affinity so SignalR negotiation and WebSocket traffic reach the same instance; Redis distributes broadcasts across hosts. SQL/RabbitMQ data are bind-mounted. Redis is disposable; SQL fences still govern sales. The collector is development telemetry, not a durable monitoring service. Loopback HTTP, a single SQL node and a single RabbitMQ node are explicit deployment limitations. See [Compose pins and startup](COMPOSE.md).
+
+## Code dependencies
+
+```mermaid
+flowchart TD
+    Api[API composition root and HTTP endpoints] --> App[Application use cases and interfaces]
+    Api --> Infra[Infrastructure adapters]
+    Worker[Worker composition root] --> Infra
+    Infra --> App
+    Infra --> Domain[Domain entities, values and transitions]
+    App --> Domain
+    Web[Angular pages and state] --> Client[Generated HTTP client]
+    Client --> Contract[Versioned OpenAPI contract]
+```
+
+Domain has no EF/HTTP/broker dependencies. Application coordinates booking through narrow interfaces. Infrastructure implements SQL, cache, messaging, identity and reporting. API and Worker wire implementations. Architecture tests enforce inward references; the generated client is checked against the committed contract. Tests, benchmarks and the offline load fixture are separate solution projects and do not become API dependencies.
+
+## Hold, payment and asynchronous delivery
+
+```mermaid
+sequenceDiagram
+    participant Buyer
+    participant API
+    participant SQL
+    participant Pay as Simulated provider
+    participant Worker
+    participant Rabbit
+    Buyer->>API: Hold seat with JWT and Idempotency-Key
+    API->>SQL: Transaction: request fence, seat arbitration, hold, order, outbox
+    SQL-->>API: Commit or conflict
+    API-->>Buyer: 201 receipt or 409 ProblemDetails
+    Buyer->>API: Pay own order with Idempotency-Key
+    API->>SQL: Validate owner and current payment intent
+    API->>Pay: Charge outside SQL transaction
+    Pay-->>API: Simulated reference
+    API->>SQL: Transaction: recheck hold, mark sold/paid, append outbox
+    API-->>Buyer: Paid receipt
+    Worker->>SQL: Claim pending outbox row
+    Worker->>Rabbit: Publish persistent event, await confirmation
+    Worker->>SQL: Commit publication marker
+    Rabbit-->>Worker: Deliver independently to ticket, notification and analytics consumers
+    Worker->>SQL: Transaction: projection plus inbox receipt
+    Worker->>Rabbit: Acknowledge after commit
+    Buyer->>API: Poll owner-scoped tickets and notifications
+    API-->>Buyer: Ready views; render/download signed bilingual PDF
+```
+
+Crashes between broker confirmation and SQL commit may republish. Crashes after projection commit and before acknowledgment may redeliver. Inbox keys and projection business keys handle duplicates; this is at-least-once transport, not a general exactly-once guarantee. Ticket and notification projections can complete in either order. Seat notifications follow their own consumer, reload current SQL state and carry rowversion; browsers merge revisions and reload snapshots on reconnect.
+
+If the simulated charge succeeds but finalization fails, the application requests a simulated refund. A production payment adapter needs a durable compensation/reconciliation process before real money is enabled. Neither an in-memory provider nor a synchronous refund call provides that guarantee.
+
+## Pattern / problem / downside matrix
+
+| Implemented choice | Concrete problem and code | Cost or limit |
+| --- | --- | --- |
+| Modular monolith / inward dependencies | [Domain](../src/TicketFlow.Domain), [Application](../src/TicketFlow.Application), [Infrastructure](../src/TicketFlow.Infrastructure); isolate business rules from transports | Shared database and coordinated deployments; boundaries require tests/review |
+| Factory methods + value objects | `Money.Create`, `Seat.Create`, `Hold.Create`, `Event.Schedule`; reject invalid state and keep currency/IDs explicit | Persistence mapping and validation have to preserve the same invariants; no speculative Abstract Factory layer |
+| State pattern | [OrderState](../src/TicketFlow.Domain/Orders/OrderState.cs); permit payment, expiry, cancellation and confirmed refund only from valid states | Extra state classes; external refund reliability still belongs to infrastructure/workflow |
+| Reservation algorithm selection | [SqlBookingStore](../src/TicketFlow.Infrastructure/Booking/SqlBookingStore.cs) branches on `ReservationMode`: pessimistic, optimistic, Redis TTL | It is an enum-driven choice in one store; contention/retry and Redis outage costs differ. SQL rowversion/sold fences remain mandatory |
+| Adapter boundary | `IBookingStore`, `IPaymentGateway`, concrete SQL/simulated adapters | Interfaces protect real I/O seams; an interface does not supply durable real-money compensation |
+| Cache decorator | [CachedEventCatalog](../src/TicketFlow.Infrastructure/Catalog/CachedEventCatalog.cs) wraps `IEventCatalog` | Stale snapshots, invalidation and extra Redis hops; TTLs and versioned keys do not replace transactional booking checks |
+| Stampede suppression / circuit bypass | [RedisReadCache](../src/TicketFlow.Infrastructure/Caching/RedisReadCache.cs), striped locks, short distributed fill lock, five-second SQL bypass | Head-of-line waiting and extra state; outages transfer load to SQL. UTF-8 decoding saves measured allocation, not a capacity guarantee |
+| Transaction + idempotency | Owner/operation/key records and SQL locks in booking store | Records must be retained for the supported retry contract; same-key/different-request rejection is part of correctness |
+| Outbox / inbox | [OutboxPump](../src/TicketFlow.Infrastructure/Messaging/OutboxPump.cs), [ProjectionConsumer](../src/TicketFlow.Infrastructure/Messaging/ProjectionConsumer.cs) | At-least-once duplicates, queue lag, record growth and replay policy are operational responsibilities |
+| Publish/subscribe | Four RabbitMQ consumers; SignalR with Redis backplane | Browser messages are not durable. Duplicate or out-of-order notifications require revision merging and snapshot recovery |
+| Separate read/write models | SQL catalog projections and revenue facts separated from booking commands | Eventual consistency; the implementation shares SQL rather than introducing independent read databases |
+| SQL-backed job queue | [ReportPump](../src/TicketFlow.Infrastructure/Reporting/ReportPump.cs), `UPDLOCK/READPAST` claim and atomic result commit | Long transaction while generating CSV, bounded result size; no automatic result retention or cancellation endpoint |
+| Rotating session family | Hashed refresh credentials, serialized family rotation and reuse revocation | Five-minute access-token revocation window; consumed credentials must remain until the family expires |
+| Resilience pipeline | Bounded provider calls and retry behavior documented in [ADR 011](adr/011-observability-and-payment-budgets.md) | Retrying non-idempotent external effects is unsafe; simulation is not a production provider integration |
+
+EF Core's context/transaction is used directly; there is no generic repository, mediator bus or event-sourced aggregate. Pricing/discount Strategy is still a separate pending product requirement. No implemented-pattern claim is made for it.
+
+## Data relationships and retention boundaries
+
+```mermaid
+flowchart LR
+    Users --> Families[Refresh families]
+    Families --> Credentials[Rotating credential hashes]
+    Events --> Seats
+    Seats --> Holds
+    Holds --> Orders
+    Keys[Customer + operation + idempotency key] --> Orders
+    Orders --> Outbox
+    Outbox --> Inbox[Consumer + message ID receipts]
+    Orders --> Tickets
+    Orders --> Notifications
+    Orders --> Revenue[Revenue facts]
+    Revenue --> Reports[Organizer report jobs and CSV]
+```
+
+These are logical references, not an assertion that every arrow is an enforced foreign key. A seat can have historical holds/orders but at most one current sold-order pointer. Projection rows are keyed by OrderId; inbox is keyed by Consumer/MessageId; idempotency is keyed by CustomerId/Key/Operation. Retention must respect those different identities; see [retention and recovery](RETENTION.md).

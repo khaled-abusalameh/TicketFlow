@@ -1,0 +1,20 @@
+[
+  {
+    "name": "pypdf",
+    "version": "6.21.4",
+    "requiresPython": ">=3.9",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "Pillow",
+    "version": "13.0.0",
+    "requiresPython": ">=3.11",
+    "license": "MIT-CMU"
+  },
+  {
+    "name": "zxing-cpp",
+    "version": "3.1.1",
+    "requiresPython": ">=3.9",
+    "license": "Apache-2.0"
+  }
+]

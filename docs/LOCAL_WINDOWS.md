@@ -1,6 +1,6 @@
 # Local Windows workflow
 
-This machine's development setup lives under `E:\TicketFlow`. It uses the existing SQL Server `SQL2022` instance and a dedicated `TicketFlow_Local` database whose MDF/LDF files are in `E:\TicketFlow\data`. It does not install Windows services or change the existing Redis service on port 6379. This is a native development setup, not the pending Compose deployment.
+This machine's development setup lives under `E:\TicketFlow`. It uses the existing SQL Server `SQL2022` instance and a dedicated `TicketFlow_Local` database whose MDF/LDF files are in `E:\TicketFlow\data`. It does not install Windows services or change the existing Redis service on port 6379. This is a native development setup, separate from the verified Linux Compose deployment.
 
 ## Prerequisites already prepared on this workstation
 
@@ -8,7 +8,7 @@ This machine's development setup lives under `E:\TicketFlow`. It uses the existi
 - .NET 10 and Node 24 under `E:\TicketFlow\tooling`; `E:\TicketFlow\work\env.ps1` sets PATH, package caches, CLI home and temporary directories to E:.
 - Migrated local SQL database, with integrated access for the current Windows user. Run these commands as that user, not a different sandbox identity. SQL service data permissions are scoped to the project data folder.
 - Official portable OTP 29.1.2 extracted to `tooling\erlang-29.1.2`, RabbitMQ 4.4.0 to `tooling\rabbitmq\rabbitmq_server-4.4.0`. See [download hashes and licenses](DEPENDENCIES.md#local-native-runtime-2026-11-01).
-- Existing Windows Redis 3.0.504 executable, CLI and EventLog DLL copied into `tooling\redis-local`. This archived runtime is only a loopback development compatibility check. Modern Redis deployment remains pending; do not use this setup for production.
+- Existing Windows Redis 3.0.504 executable, CLI and EventLog DLL copied into `tooling\redis-local`. This archived runtime is only a loopback development compatibility check. Modern Redis 8 has passed in Linux Compose; native Windows containers remain blocked; do not use this setup for production.
 - Playwright Chromium installed with `PLAYWRIGHT_BROWSERS_PATH=E:\TicketFlow\tooling\playwright`; the API's matching browser powers [bilingual ticket PDFs](TICKET_PDF.md). Follow that guide after package upgrades.
 
 The scripts below configure and run these prerequisites; they are not an installer or database migration tool.

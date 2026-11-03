@@ -87,4 +87,6 @@ Four actual browser checkpoints, with the admission QR masked. The live race che
 
 ## Engineering judgment
 
+[System diagrams and pattern trade-offs](docs/ARCHITECTURE.md) · [Operations guide](docs/OPERATIONS.md) · [Retention and replay](docs/RETENTION.md) · [Dependency/license inventory](docs/DEPENDENCIES.md) · [Current vulnerability findings](docs/SECURITY_INVENTORY.md). The image audit found open Critical/High occurrences; this development stack is not approved for production. [Milestone 7 evidence](docs/evidence/011-operational-inventory.md).
+
 Start with a modular monolith. Add abstractions only where they protect a real boundary. Do not add MediatR, a generic repository over EF Core, or a distributed service split by habit. Never replace SQL Server concurrency tests with an in-memory database and call them equivalent.

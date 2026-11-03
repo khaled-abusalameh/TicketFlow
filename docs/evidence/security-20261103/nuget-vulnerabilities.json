@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "parameters": "--vulnerable --include-transitive",
+  "sources": [
+    "https://api.nuget.org/v3/index.json"
+  ],
+  "projects": [
+    {
+      "path": "E:/TicketFlow/repo/benchmarks/TicketFlow.Benchmarks/TicketFlow.Benchmarks.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/src/TicketFlow.Api/TicketFlow.Api.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/src/TicketFlow.Application/TicketFlow.Application.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/src/TicketFlow.Domain/TicketFlow.Domain.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/src/TicketFlow.Infrastructure/TicketFlow.Infrastructure.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/src/TicketFlow.Worker/TicketFlow.Worker.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/tests/TicketFlow.ArchitectureTests/TicketFlow.ArchitectureTests.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/tests/TicketFlow.IntegrationTests/TicketFlow.IntegrationTests.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/tests/TicketFlow.UnitTests/TicketFlow.UnitTests.csproj"
+    },
+    {
+      "path": "E:/TicketFlow/repo/tools/TicketFlow.LoadFixture/TicketFlow.LoadFixture.csproj"
+    }
+  ]
+}
