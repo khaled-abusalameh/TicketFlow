@@ -21,7 +21,16 @@ for (const locale of ['en', 'ar'] as const) {
           return route.fulfill({
             json: { administrator: true, venueManager: false, organizer: true },
           });
-        if (path.endsWith('/users') || path.endsWith('/audit') || path.endsWith('/members'))
+        if (path.endsWith('/users'))
+          return route.fulfill({
+            json: Array.from({ length: 50 }, (_, i) => ({
+              id: String(i),
+              email: `account-${i}@example.test`,
+              displayName: `Account ${i}`,
+              permission: 'Customer',
+            })),
+          });
+        if (path.endsWith('/audit') || path.endsWith('/members'))
           return route.fulfill({ json: [] });
         if (path.endsWith('/venues')) {
           if (method === 'POST') {
@@ -114,6 +123,16 @@ for (const locale of ['en', 'ar'] as const) {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBeTruthy();
+      expect(
+        (await page
+          .getByRole('button', { name: locale === 'ar' ? 'مسرح جديد' : 'New venue', exact: true })
+          .boundingBox())!.height,
+      ).toBeLessThan(100);
+      const accounts = page.getByRole('list', {
+        name: locale === 'ar' ? 'الحسابات المسجّلة' : 'Registered accounts',
+      });
+      await expect(accounts).toHaveAttribute('tabindex', '0');
+      expect(await accounts.evaluate((el) => el.scrollHeight > el.clientHeight)).toBeTruthy();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.screenshot({
         path: info.outputPath(`venues-${locale}-${mobile ? 'mobile' : 'desktop'}.png`),

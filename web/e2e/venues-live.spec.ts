@@ -200,10 +200,10 @@ test('real administrator, scoped manager and organizer create a hall-backed even
       .getByRole('button', { name: new RegExp('Live venue ' + suffix.slice(0, 8)) })
       .click();
     await expect(adminPage.getByText(/Revision 2/)).toBeVisible();
-    await adminPage.screenshot({
+    await adminPage.locator('.venue-layout').screenshot({
       path: info.outputPath('live-venue-admin.png'),
-      fullPage: true,
-      mask: [adminPage.locator('.email'), adminPage.locator('.record-list').first()],
+      mask: [adminPage.locator('.venue-layout .email')],
+      maskColor: '#8b8277',
     });
     await writeFile(
       info.outputPath('venue-proof.json'),

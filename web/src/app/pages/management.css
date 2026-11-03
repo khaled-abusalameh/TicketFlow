@@ -25,6 +25,7 @@
 }
 .venue-layout {
   display: grid;
+  align-items: start;
   grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr);
   gap: 1.5rem;
   margin-block-start: 1.5rem;
@@ -56,6 +57,10 @@ fieldset[disabled] {
   list-style: none;
   padding: 0;
   margin: 0;
+}
+.account-list {
+  max-height: 24rem;
+  overflow-y: auto;
 }
 .record-list li {
   display: flex;

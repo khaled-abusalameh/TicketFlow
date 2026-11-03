@@ -87,7 +87,11 @@
                 {{ ui.t('Search', 'بحث') }}
               </button>
             </div>
-            <ul class="record-list">
+            <ul
+              class="record-list account-list"
+              [attr.tabindex]="users().length ? 0 : null"
+              [attr.aria-label]="ui.t('Registered accounts', 'الحسابات المسجّلة')"
+            >
               @for (user of users(); track user.id) {
                 <li>
                   <div>
