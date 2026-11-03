@@ -33,6 +33,21 @@ Do not downgrade a schema or purge queues just to obtain a green readiness respo
 
 SQL contains authoritative orders, inventory, identities, outbox/inbox and projections. Back up SQL with a supported SQL Server backup command, `COPY_ONLY` for an ad hoc full backup and `CHECKSUM`; use a unique file under `E:\TicketFlow\backups`. Grant the SQL service identity only the required directory access. Back up with the database's chosen recovery model/log policy; no point-in-time recovery or RPO/RTO is promised by this repository.
 
+Example for the native database, after creating the restricted backup directory and replacing the timestamp with a unique run identifier (documented only; not executed by this milestone):
+
+```sql
+BACKUP DATABASE [TicketFlow_Local]
+TO DISK = N'E:\TicketFlow\backups\TicketFlow_Local_YYYYMMDD_HHMMSS.bak'
+WITH COPY_ONLY, CHECKSUM, COMPRESSION, STATS = 10;
+RESTORE VERIFYONLY
+FROM DISK = N'E:\TicketFlow\backups\TicketFlow_Local_YYYYMMDD_HHMMSS.bak'
+WITH CHECKSUM;
+RESTORE FILELISTONLY
+FROM DISK = N'E:\TicketFlow\backups\TicketFlow_Local_YYYYMMDD_HHMMSS.bak';
+```
+
+For Compose, host paths must map to a path visible to the SQL container; the native E: path is not directly usable inside Linux. Add a dedicated restricted backup mount before using the equivalent SQL command. Do not place backup files in a public web directory.
+
 `RESTORE VERIFYONLY ... WITH CHECKSUM` checks the backup, but is not a restore drill. Restore to a **new database and new MDF/LDF paths**, run integrity checks, migration compatibility and an isolated end-to-end booking, then record recovery time and data boundary. Never test restoration over `TicketFlow_Local`. A backup/restore drill was documented, not executed in this milestone.
 
 Preserve RabbitMQ definitions, permissions and durable data with a broker-supported consistent backup/restore procedure; raw copies of a live data directory are not a recovery plan. Reconcile queue state with SQL outbox/inbox before resuming. Redis is expendable cache/backplane state and must not restore stale reservation ownership over SQL. Secure backups contain personal information and need access controls and an explicitly selected retention policy.

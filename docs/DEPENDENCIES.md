@@ -30,8 +30,8 @@ Verified 2026-10-30 from official documentation, NuGet package manifests, npm me
 - Angular core 22.2.4 / CLI and SSR 22.2.5 (MIT): latest stable npm tags were checked before scaffolding. [Version compatibility](https://angular.dev/reference/versions). Node 24.22.2 was chosen from the supported 24.x line; archive SHA-256 verified against the official SHASUMS256 file. Node is MIT with bundled third-party notices.
 - Zoneless is default in v21+: [guide](https://angular.dev/guide/zoneless). Use standalone components, signals and OnPush; no Zone.js dependency.
 - Vitest is the default Angular test runner: [testing guide](https://angular.dev/guide/testing). Use the CLI builder instead of a custom competing compilation pipeline.
-- SSR and hydration follow [hybrid rendering guidance](https://angular.dev/guide/ssr). Public event pages will use SSR; account/checkout state must not leak into shared transfer cache.
-- First-party ASP.NET Core OpenAPI generation: [Microsoft guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/overview?view=aspnetcore-10.0). Map the document only in Development; API UI will follow in its milestone.
+- SSR and hydration follow [hybrid rendering guidance](https://angular.dev/guide/ssr). Public event pages use SSR; account/checkout state must not leak into shared transfer cache.
+- First-party ASP.NET Core OpenAPI generation: [Microsoft guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/overview?view=aspnetcore-10.0). The document and Scalar UI are available only in Development; the integration/versioning milestone is delivered.
 
 ## Packages
 
@@ -65,7 +65,7 @@ Installed exact versions: `@microsoft/signalr` 10.0.11 (MIT), `qrcode` 1.5.4 and
 
 The QR encoder is lazy-loaded. Its CommonJS shape is normalized explicitly and checked with prebundling disabled as well as the normal development server. The `minimatch` 11.0.1 override fixes GHSA-g3hv-75wg-m249 in modern ESLint/TypeScript-ESLint dependencies; no legacy callable v3 dependency is overridden. Lint, unit checks and build pass. `npm audit --audit-level=moderate` is now part of CI; audit results are time-dependent.
 
-## Infrastructure images: tested fixtures, deployment pending
+## Infrastructure image selection history
 
 Docker Official Images manifests checked: [Redis](https://github.com/docker-library/official-images/blob/master/library/redis), [RabbitMQ](https://github.com/docker-library/official-images/blob/master/library/rabbitmq), [Nginx](https://github.com/docker-library/official-images/blob/master/library/nginx), [Node](https://github.com/docker-library/official-images/blob/master/library/node).
 
@@ -73,7 +73,7 @@ Observed tags: Redis 8.10.3; RabbitMQ 4.4.0; Nginx mainline 1.31.8; Node 24.22.2
 
 CI fixtures have exercised `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04`, `redis:8.10.3-alpine` and `rabbitmq:4.4.0-management-alpine`. Nginx and the complete pinned Compose stack subsequently passed [evidence 006](evidence/006-compose.md).
 
-Redis 8 is tri-licensed (RSALv2 / SSPLv1 / AGPLv3): [vendor terms](https://redis.io/legal/licenses/). This project plans an unmodified standalone server under the AGPLv3 option; preserve license/source notices. RabbitMQ server is MPL-2.0; Nginx is BSD-2-Clause; OS layers carry their own notices. SQL Server Developer is proprietary, limited to development/test; its explicit EULA acceptance belongs in the local setup, and no paid production license is implied.
+Redis 8 is tri-licensed (RSALv2 / SSPLv1 / AGPLv3): [vendor terms](https://redis.io/legal/licenses/). This project uses an unmodified standalone server under the AGPLv3 option; preserve license/source notices. RabbitMQ server is MPL-2.0; Nginx is BSD-2-Clause; OS layers carry their own notices. SQL Server Developer is proprietary, limited to development/test; its explicit EULA acceptance belongs in the local setup, and no paid production license is implied.
 
 The completed 2026-11-03 inventory and open container findings are documented in [SECURITY_INVENTORY.md](SECURITY_INVENTORY.md).
 

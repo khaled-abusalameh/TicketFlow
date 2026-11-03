@@ -24,8 +24,11 @@ Tooling/security commit **f0a2d561239d171897fcc5222c977c4466d7fa9d** patched PDF
 | Native patched Python environment | Two actual bilingual PDFs passed embedded-font, page, text and decoded-QR checks; actual four-checkpoint race capture rendered successfully with Pillow 13 |
 | Native SQL diagnostics | Read-only script executed successfully against TicketFlow_Local; [aggregate output](security-20261103/retention-status.txt), no deletion |
 | NuGet/npm/OSV after patch | No known advisories returned for the audited package scopes; raw results retained |
+| Documentation checks | Local links resolve; all four Mermaid diagrams parsed and rendered with Mermaid 11.17.2 in existing Chromium. A sequence-label delimiter found by rendering was corrected |
 
 The image archive retains scanner-native package/license data and findings for all severities, including unfixed ones. `image-summary.json` records report SHA-256 and image identities; `image-findings.csv` retains each occurrence, not a deduplicated vulnerability count. These reports describe the f0a2d56 images, not host Windows or unknown future builds. Subsequent documentation/audit-script changes do not change application image sources or pins.
+
+The completed documentation/audit-script commit **73abbad260f69fafcc4aac9403c72eb3acab7a5f** also passed [Verify 41592970133](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41592970133), including the new live OSV check, [API contract 41592970050](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41592970050) and [Compose 41592970056](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41592970056). The final follow-up changes only documentation: rendered diagram syntax/readability, historical wording, backup examples and this evidence record; no application, tool or workflow changes follow those passing checks.
 
 All new workstation tooling/output stayed on E:, including the patched `E:\TicketFlow\tooling\pdf-verify-20261103` environment. Existing bundled Python/Poppler executables were read; older tool environments were not falsely claimed patched. Container verification ran on isolated GitHub Linux runners because native firmware virtualization remains disabled.
 

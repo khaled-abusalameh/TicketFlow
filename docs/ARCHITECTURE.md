@@ -10,17 +10,17 @@ flowchart LR
     Proxy --> SSR[Angular SSR Node process]
     Proxy --> API[Two ASP.NET Core API instances]
     SSR -->|public server reads| API
-    API -->|transactional writes and reads| SQL[(SQL Server)]
-    API -->|cache and SignalR backplane| Redis[(Redis)]
-    Worker[Background worker] -->|outbox, expiry, reports and projections| SQL
-    Worker <-->|publisher confirms and manual acknowledgments| Rabbit[(RabbitMQ quorum queues)]
-    Worker -->|invalidation and live seat broadcasts| Redis
-    API -->|OTLP| Collector[OpenTelemetry Collector]
-    Worker -->|OTLP| Collector
+    API -->|Reads and writes| SQL[(SQL Server)]
+    API -->|Cache and live updates| Redis[(Redis)]
+    Worker[Background worker] -->|Jobs and projections| SQL
+    Worker <-->|Events and acknowledgments| Rabbit[(RabbitMQ quorum queues)]
+    Worker -->|Invalidate and broadcast| Redis
+    API --> Collector[OpenTelemetry Collector]
+    Worker --> Collector
     Collector --> Metrics[Local Prometheus scrape endpoint and console traces]
 ```
 
-Nginx uses a cookie for API affinity so SignalR negotiation and WebSocket traffic reach the same instance; Redis distributes broadcasts across hosts. SQL/RabbitMQ data are bind-mounted. Redis is disposable; SQL fences still govern sales. The collector is development telemetry, not a durable monitoring service. Loopback HTTP, a single SQL node and a single RabbitMQ node are explicit deployment limitations. See [Compose pins and startup](COMPOSE.md).
+Nginx uses a cookie for API affinity so SignalR negotiation and WebSocket traffic reach the same instance; Redis distributes broadcasts across hosts. SQL/RabbitMQ data are bind-mounted. Redis is disposable; SQL fences still govern sales. API and worker export OTLP to the collector. The collector is development telemetry, not a durable monitoring service. Loopback HTTP, a single SQL node and a single RabbitMQ node are explicit deployment limitations. See [Compose pins and startup](COMPOSE.md).
 
 ## Code dependencies
 
@@ -65,7 +65,7 @@ sequenceDiagram
     Worker->>SQL: Transaction: projection plus inbox receipt
     Worker->>Rabbit: Acknowledge after commit
     Buyer->>API: Poll owner-scoped tickets and notifications
-    API-->>Buyer: Ready views; render/download signed bilingual PDF
+    API-->>Buyer: Ready views and rendered signed bilingual PDF
 ```
 
 Crashes between broker confirmation and SQL commit may republish. Crashes after projection commit and before acknowledgment may redeliver. Inbox keys and projection business keys handle duplicates; this is at-least-once transport, not a general exactly-once guarantee. Ticket and notification projections can complete in either order. Seat notifications follow their own consumer, reload current SQL state and carry rowversion; browsers merge revisions and reload snapshots on reconnect.
