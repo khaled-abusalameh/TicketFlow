@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { approveFixture } from './venue-fixture';
+import type { Dashboard } from '../src/app/generated/models';
 
 test('real administrator, scoped manager and organizer create a hall-backed event without cross-venue access', async ({
   browser,
@@ -142,8 +143,17 @@ test('real administrator, scoped manager and organizer create a hall-backed even
     await page.getByRole('button', { name: 'Save event draft', exact: true }).click();
     const response = await eventResponse;
     expect(response.status()).toBe(200);
-    const event = await response.json();
     const organizerHeaders = { Authorization: `Bearer ${organizer.accessToken}` };
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
+    const dashboardResponse = await request.get('/api/v1/organizer/dashboard', {
+      headers: organizerHeaders,
+    });
+    expect(dashboardResponse.status()).toBe(200);
+    const dashboard: Dashboard = await dashboardResponse.json();
+    const created = dashboard.events.find((entry) => entry.event.title === 'Live hall event');
+    expect(created).toBeDefined();
+    const event = created!.event;
+
     expect(
       (
         await request.post(`/api/v1/organizer/events/${event.id}/publish`, {

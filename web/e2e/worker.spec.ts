@@ -25,7 +25,7 @@ test('paid booking reaches worker projections, signed QR, realtime and revenue C
     request,
     headers,
     `worker-demo-${suffix}`,
-    'Worker Verification � Demo',
+    'Worker Verification - Demo',
     1,
     2,
   );
