@@ -45,7 +45,7 @@ test('real administrator, scoped manager and organizer create a hall-backed even
     ]) {
       await adminPage.getByLabel('Registered email', { exact: true }).fill(accounts[role].email);
       await adminPage
-        .getByLabel('Account permission', { exact: true })
+        .getByRole('combobox', { name: 'Account permission', exact: true })
         .selectOption({ label: permission === 'VenueManager' ? 'Venue manager' : 'Organizer' });
       await adminPage.getByRole('button', { name: 'Apply permission', exact: true }).click();
       await expect(
@@ -66,7 +66,7 @@ test('real administrator, scoped manager and organizer create a hall-backed even
     const venue = await (await venueResponse).json();
     await adminPage.getByLabel('Member email', { exact: true }).fill(accounts['manager'].email);
     await adminPage
-      .getByLabel('Venue permission', { exact: true })
+      .getByRole('combobox', { name: 'Venue permission', exact: true })
       .selectOption({ label: 'Venue manager' });
     await adminPage.getByRole('button', { name: 'Assign to venue', exact: true }).click();
     await expect(
@@ -128,7 +128,7 @@ test('real administrator, scoped manager and organizer create a hall-backed even
       .click();
     await expect(page.getByRole('heading', { name: 'People & permissions' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Save hall', exact: true })).toHaveCount(0);
-    await page.getByLabel('Hall', { exact: true }).selectOption({ index: 1 });
+    await page.getByRole('combobox', { name: 'Hall', exact: true }).selectOption({ index: 1 });
     await page.getByLabel('Event title', { exact: true }).fill('Live hall event');
     const start = new Date(Date.now() + 40 * 86400000);
     const end = new Date(start.getTime() + 7200000);
