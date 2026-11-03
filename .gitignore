@@ -16,3 +16,5 @@
 *.pfx
 *.pem
 artifacts/
+**/StrykerOutput/
+**/BenchmarkDotNet.Artifacts/

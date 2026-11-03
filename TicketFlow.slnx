@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/TicketFlow.Benchmarks/TicketFlow.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/TicketFlow.Api/TicketFlow.Api.csproj" />
     <Project Path="src/TicketFlow.Application/TicketFlow.Application.csproj" />
@@ -10,5 +13,8 @@
     <Project Path="tests/TicketFlow.ArchitectureTests/TicketFlow.ArchitectureTests.csproj" />
     <Project Path="tests/TicketFlow.IntegrationTests/TicketFlow.IntegrationTests.csproj" />
     <Project Path="tests/TicketFlow.UnitTests/TicketFlow.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/TicketFlow.LoadFixture/TicketFlow.LoadFixture.csproj" />
   </Folder>
 </Solution>
