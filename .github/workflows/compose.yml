@@ -45,6 +45,8 @@ jobs:
           # Both scenarios share one proxy IP. Respect the production 10/minute auth policy.
           sleep 60
           npx playwright test e2e/worker.spec.ts --output=test-results/worker --reporter=list
+          sleep 60
+          npx playwright test e2e/venues-live.spec.ts --output=test-results/venues --reporter=list
       - name: Assert the race winner directly in SQL
         run: |
           proof=$(find web/test-results -name assert-race.sql)

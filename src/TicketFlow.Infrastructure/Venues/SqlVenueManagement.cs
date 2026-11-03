@@ -213,7 +213,7 @@ public sealed class SqlVenueManagement(IDbContextFactory<TicketFlowDbContext> co
             var show = scheduled.Value;
             db.Add(show);
             for (var row = 0; row < h.Rows; row++) for (var col = 1; col <= h.Columns; col++)
-                db.Add(Seat.Create(show.Id, $"{(char)('A' + row)}{col:00}", h.Tier, money.Value).Value);
+                db.Add(Seat.Create(show.Id, $"{(char)('A' + row)}{col:00}", h.Tier, Money.Create(money.Value.Amount, money.Value.Currency).Value).Value);
             db.Add(new HallBooking { EventId = show.Id.Value, HallId = h.Id, HallRevision = h.Revision, StartsAt = draft.StartsAt, EndsAt = draft.EndsAt });
             Audit(db, actor, "event.create.from-hall", show.Id.ToString());
             return Result<EventDetails>.Success(new(show.Id.Value, show.Slug, show.Title, show.Venue, show.StartsAt));

@@ -1,6 +1,7 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 
 export async function approveFixture(
   request: APIRequestContext,
@@ -14,7 +15,9 @@ export async function approveFixture(
     [
       '-NoProfile',
       '-File',
-      resolve('../scripts/provision-browser-fixture.ps1'),
+      existsSync(resolve('scripts/provision-browser-fixture.ps1'))
+        ? resolve('scripts/provision-browser-fixture.ps1')
+        : resolve('../scripts/provision-browser-fixture.ps1'),
       '-UserId',
       id,
       ...(process.env['TICKETFLOW_COMPOSE'] ? ['-Compose'] : []),
