@@ -20,7 +20,11 @@ PASS: one order, one paid winner, one sold A01, one owner-scoped worker ticket
 
 The Compose workflow runs both the existing worker journey and this race. It chooses affinity cookies that reach **different API containers**, then checks the actual hold responses' upstream headers against those choices. The race crosses Nginx, two APIs, SQL Server, Redis, RabbitMQ and the worker. SQL assertions, both downloaded PDFs and GIF generation are separate required CI steps. Native execution uses one API; the native GIF does not claim to show containers.
 
-CI results are recorded below after completion.
+Code **43ac7be** passed all final gates:
+
+- [Compose 41584923715](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41584923715): the race passed in 15.5 seconds, with HTTP `[409,201]` and distinct actual backends `172.30.87.6:8080` / `172.30.87.8:8080`. Both live journeys, SQL winner assertions, both actual PDF/QR checks, GIF generation, repeatable migrations/seed, telemetry and non-root application checks passed.
+- [Verify 41584923632](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41584923632): **96 backend checks** (39 unit, 2 architecture, 55 integration), one additional real-SQL browser race, **19 Angular unit checks**, **68 browser UI checks**, lint, build, format, PDF checks and npm audit passed.
+- [API contract 41584923702](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/41584923702): generated-client drift and semantic compatibility checks passed.
 
 The extended deployment check exposed a genuine delivery-order bug: the tickets page stopped polling once the PDF projection was Ready, even if the independently consumed notification had not arrived. The page now waits for both projections, with a regression test that deliberately returns the notification later and verifies polling stops afterward. Browser setup also avoids reading a registration response after a full page navigation. The scenarios run separately with a 60-second gap because their shared proxy IP is subject to the unchanged 10-per-minute authentication limit.
 
