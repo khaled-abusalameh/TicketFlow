@@ -64,6 +64,12 @@ test('two buyers race across APIs and only the winner receives a worker ticket',
     await Promise.all(
       pages.map(async (page, i) => {
         await page.evaluate(() => window.scrollTo(0, 0));
+        const grid = page.getByRole('grid');
+        if (await grid.count()) {
+          await grid.evaluate((element) =>
+            window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 80),
+          );
+        }
         // Never publish an admission credential in the GIF.
         await page.screenshot({
           path: info.outputPath(names[i]),
@@ -173,6 +179,7 @@ test('two buyers race across APIs and only the winner receives a worker ticket',
     await expect(winner.locator('.ticket .badge')).toHaveText('✓ Ready', { timeout: 30000 });
     await expect(winner.locator('.ticket-item')).toHaveCount(1);
     await expect(winner.locator('.seat-number')).toHaveText('A01');
+    await expect(winner.getByAltText('Signed ticket QR for venue verification')).toBeVisible();
     await expect(loser.getByRole('heading', { name: 'Your first stub is waiting.' })).toBeVisible();
     const tickets = await (
       await winner.request.get('/api/v1/tickets', { headers: winnerHeaders })

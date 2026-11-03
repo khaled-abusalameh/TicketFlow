@@ -51,6 +51,8 @@ jobs:
           sudo apt-get update && sudo apt-get install -y poppler-utils
           python -m pip install -r scripts/requirements-pdf.txt
           python scripts/verify-ticket-pdfs.py web/test-results
+      - name: Render the masked race checkpoints
+        run: python scripts/render-race-gif.py "$(find web/test-results -name race-proof.json)" web/test-results/seat-race.gif
       - name: Verify telemetry, Redis version and non-root applications
         run: |
           curl --fail http://127.0.0.1:13133/
