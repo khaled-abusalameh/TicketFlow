@@ -40,7 +40,12 @@ jobs:
           TICKETFLOW_BASE_URL: http://127.0.0.1:8087
           TICKETFLOW_FULL_STACK: '1'
           TICKETFLOW_COMPOSE: '1'
-        run: npx playwright test e2e/worker.spec.ts --reporter=list
+        run: npx playwright test e2e/worker.spec.ts e2e/race.spec.ts --reporter=list
+      - name: Assert the race winner directly in SQL
+        run: |
+          proof=$(find web/test-results -name assert-race.sql)
+          test -n "$proof"
+          docker compose --env-file "$COMPOSE_ENV" exec -T sql bash -c 'SQLCMDPASSWORD="$(cat /run/secrets/sql-password)" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d TicketFlow_Compose -b' < "$proof"
       - name: Verify the actual downloaded ticket PDF
         run: |
           sudo apt-get update && sudo apt-get install -y poppler-utils
