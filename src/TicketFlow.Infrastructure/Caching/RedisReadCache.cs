@@ -23,7 +23,7 @@ public sealed class RedisReadCache(IConnectionMultiplexer redis, TimeProvider cl
             var version = await db.StringGetAsync(VersionKey(group)).WaitAsync(ct);
             var key = $"ticketflow:cache:{group}:{item}:v{(version.IsNull ? "0" : version.ToString())}";
             var cached = await db.StringGetAsync(key).WaitAsync(ct);
-            if (!cached.IsNull) return JsonSerializer.Deserialize<Envelope<T>>(cached.ToString())!.Value;
+            if (!cached.IsNull) return JsonSerializer.Deserialize<Envelope<T>>((byte[])cached!)!.Value;
 
             var lockKey = (RedisKey)(key + ":fill");
             var token = Guid.NewGuid().ToString("N");
@@ -35,7 +35,7 @@ public sealed class RedisReadCache(IConnectionMultiplexer redis, TimeProvider cl
                 {
                     await Task.Delay(TimeSpan.FromMilliseconds(50), ct);
                     cached = await db.StringGetAsync(key).WaitAsync(ct);
-                    if (!cached.IsNull) return JsonSerializer.Deserialize<Envelope<T>>(cached.ToString())!.Value;
+                    if (!cached.IsNull) return JsonSerializer.Deserialize<Envelope<T>>((byte[])cached!)!.Value;
                 }
                 return await source(ct);
             }

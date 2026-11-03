@@ -64,6 +64,19 @@ public sealed class CacheTests(SqlServerFixture fixture)
         Assert.Equal("sql", result!.Text);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Utf8_reader_preserves_legacy_unicode_and_negative_cache_entries(bool missing)
+    {
+        var group = Guid.NewGuid().ToString();
+        var payload = missing ? "{\"Value\":null}" : "{\"Value\":{\"Text\":\"أهلاً — Amman 🎟\"}}";
+        await fixture.Redis.GetDatabase().StringSetAsync($"ticketflow:cache:{group}:detail:v0", payload, TimeSpan.FromMinutes(1));
+        var value = await NewCache().GetAsync<Value>(group, "detail", TimeSpan.FromMinutes(1),
+            _ => throw new InvalidOperationException("A valid legacy cache entry must not hit SQL"), CancellationToken.None);
+        if (missing) Assert.Null(value);
+        else Assert.Equal("أهلاً — Amman 🎟", value!.Text);
+    }
     private RedisReadCache NewCache() => new(fixture.Redis, TimeProvider.System, NullLogger<RedisReadCache>.Instance);
     private sealed record Value(string Text);
 }
