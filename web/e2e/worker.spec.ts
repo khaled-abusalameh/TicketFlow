@@ -99,7 +99,7 @@ test('paid booking reaches worker projections, signed QR, realtime and revenue C
       await buyer.request.get('/api/v1/tickets', { headers: buyerHeaders })
     ).json();
     expect(tickets).toHaveLength(1);
-    expect(tickets[0].qrPayload).toMatch(/^TF1\./);
+    expect(tickets[0].qrPayload).toMatch(/^TF2\./);
     const notes = await (
       await buyer.request.get('/api/v1/notifications', { headers: buyerHeaders })
     ).json();
