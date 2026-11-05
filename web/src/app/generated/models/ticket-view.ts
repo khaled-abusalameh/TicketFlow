@@ -3,6 +3,7 @@
 
 import { BookedSeat } from '../models/booked-seat';
 import { EventDetails } from '../models/event-details';
+import { SeatTicket } from '../models/seat-ticket';
 export interface TicketView {
   amount: number;
   currency: string;
@@ -11,6 +12,7 @@ export interface TicketView {
   qrPayload: string | null;
   ready: boolean;
   seatLabel: string;
+  seatTickets?: Array<SeatTicket>;
   seats?: Array<BookedSeat>;
   tier: string;
 }

@@ -94,26 +94,28 @@ test('overlapping real groups produce one complete booking, payment and signed g
     await winner.getByRole('button', { name: 'Confirm demo payment', exact: true }).click();
     await expect(winner.getByRole('heading', { name: 'YOU’RE ON THE LIST.' })).toBeVisible();
     await winner.getByRole('link', { name: 'Go to my tickets' }).click();
-    await expect(winner.locator('.ticket .badge')).toHaveText('✓ Ready', { timeout: 40000 });
-    await expect(winner.locator('app-qr img')).toHaveCount(1);
+    await expect(winner.locator('.ticket .badge')).toHaveText(['✓ Ready', '✓ Ready'], {
+      timeout: 40000,
+    });
+    await expect(winner.locator('app-qr img')).toHaveCount(2);
     const tickets = await (await request.get('/api/v1/tickets', { headers: buyerHeaders })).json();
     expect(tickets).toHaveLength(1);
     expect(tickets[0].seats).toHaveLength(2);
     const validated = await request.post('/api/v1/organizer/tickets/validate', {
       headers,
-      data: { code: tickets[0].qrPayload },
+      data: { code: tickets[0].seatTickets[0].qrPayload },
     });
     expect(validated.status()).toBe(200);
-    expect((await validated.json()).seats).toHaveLength(2);
+    expect((await validated.json()).seats).toHaveLength(1);
     const pending = winner.waitForEvent('download');
-    await winner.getByRole('button', { name: 'Download ticket PDF', exact: true }).click();
+    await winner.getByRole('button', { name: 'Download ticket PDF', exact: true }).first().click();
     await (await pending).saveAs(info.outputPath('group-ticket.pdf'));
     await writeFile(
       info.outputPath('group-ticket.json'),
       JSON.stringify({
-        qr: tickets[0].qrPayload,
-        seat: tickets[0].seatLabel,
-        amount: '70.000 JOD',
+        qr: tickets[0].seatTickets[0].qrPayload,
+        seat: tickets[0].seatTickets[0].label,
+        amount: '35.000 JOD',
       }),
     );
     const seats = await (await request.get(`/api/v1/events/${event.id}/seats`)).json();

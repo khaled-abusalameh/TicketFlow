@@ -5,5 +5,6 @@ export interface AdmissionEntry {
   admittedAt: string;
   admittedBy: string;
   orderId: string;
+  seatId?: string | null;
   seats: Array<string>;
 }

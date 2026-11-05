@@ -77,7 +77,14 @@ public sealed class GroupBookingTests(SqlServerFixture fixture)
         var ticket = Assert.Single(await experience.TicketsAsync(customer.Value, CancellationToken.None));
         Assert.Equal(3, ticket.Seats.Count);
         Assert.All(seats, seat => Assert.Contains(seat.Label, ticket.SeatLabel));
-        Assert.NotNull(await experience.ValidateTicketAsync(ticket.QrPayload!, show.OrganizerId.Value, CancellationToken.None));
+        Assert.Null(ticket.QrPayload);
+        Assert.Equal(3, ticket.SeatTickets.Count);
+        Assert.Equal(3, ticket.SeatTickets.Select(t => t.QrPayload).Distinct().Count());
+        foreach (var seatTicket in ticket.SeatTickets)
+        {
+            var validated = await experience.ValidateTicketAsync(seatTicket.QrPayload!, show.OrganizerId.Value, CancellationToken.None);
+            Assert.NotNull(validated); Assert.Single(validated.Seats); Assert.Equal(seatTicket.Amount, validated.Amount);
+        }
         var dashboard = await experience.DashboardAsync(show.OrganizerId.Value, CancellationToken.None);
         Assert.Equal(3, Assert.Single(dashboard.Revenue).Tickets);
         Assert.Equal(60m, Assert.Single(dashboard.Revenue).Amount);

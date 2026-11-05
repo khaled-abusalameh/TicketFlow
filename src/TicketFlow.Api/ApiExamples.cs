@@ -19,8 +19,8 @@ internal static class ApiExamples
             "holdSeat" => new JsonObject { ["seatId"] = "cccccccc-1111-4222-8333-bbbbbbbbbbbb" },
             "createEvent" => JsonNode.Parse("""{"slug":"amman-night","title":"Amman After Hours / عمّان بعد العتمة","venue":"Amman Theatre","startsAt":"2030-12-12T17:30:00Z","seats":[{"label":"A01","tier":"Stalls","amount":35,"currency":"JOD"}]}"""),
             "createReport" => JsonNode.Parse("""{"fromUtc":"2030-12-01T00:00:00Z","untilUtc":"2031-01-01T00:00:00Z"}"""),
-            "inspectAdmission" or "admitTicket" => new JsonObject { ["eventId"] = Id, ["code"] = "TF1.example-only-not-a-valid-signature" },
-            "validateTicket" => new JsonObject { ["code"] = "TF1.example-only-not-a-valid-signature" },
+            "inspectAdmission" or "admitTicket" => new JsonObject { ["eventId"] = Id, ["code"] = "TF2.example-only-not-a-valid-signature" },
+            "validateTicket" => new JsonObject { ["code"] = "TF2.example-only-not-a-valid-signature" },
             _ => null,
         };
         if (body is not null && operation.RequestBody?.Content is { } requestContent)
@@ -52,7 +52,7 @@ internal static class ApiExamples
         if (id == "listTickets") result![0]!["seats"] = lines.DeepClone();
         if (id == "validateTicket") result!["seats"] = lines.DeepClone();
         if (id == "payOrder") result!["status"] = "Paid";
-        if (id == "validateTicket") { result!["ready"] = true; result["qrPayload"] = "TF1.example-only-not-a-valid-signature"; }
+        if (id == "validateTicket") { result!["ready"] = true; result["qrPayload"] = "TF2.example-only-not-a-valid-signature"; }
         foreach (var (status, response) in operation.Responses!)
         {
             if (response.Content is null) continue;

@@ -11,13 +11,14 @@ internal static class ApiDocumentation
     private sealed record Operation(string Id, string Summary, string Description, int[] Errors);
     private static readonly Dictionary<string, Operation> Operations = new()
     {
+        ["GET api/v1/tickets/{id}/seats/{seatId}/download"] = new("downloadSeatTicket", "Download one seat ticket PDF", "Owner-only ready paid seat ticket, with its own signed TF2 QR. One bilingual PDF per seat. The order-level download contains one page per seat. Already admitted tickets remain readable but cannot admit again.", [404, 503]),
         ["GET api/v1/bookings"] = new("myBookings", "List own bookings including cancellations", "Latest 100 bookings with authoritative cancellation eligibility and full-group refund state. Refunds are simulated; no real funds move.", []),
         ["GET api/v1/bookings/{orderId}"] = new("managedBooking", "Read an owned or assigned booking", "Owner, administrator, current venue manager or assigned event organizer. Inspectors cannot manage other customers. Unassigned identifiers return 404.", [404]),
         ["POST api/v1/bookings/{orderId}/cancel"] = new("cancelBooking", "Cancel a whole booking and simulate its full refund", "Non-zero UUID Idempotency-Key and reason (5–300 characters) required. Owners before event start; authorized operators may cancel later. Any admission permanently forbids cancellation, including administrators. Pending bookings cancel without a refund. Paid bookings enter RefundPending, disabling admission; seats release atomically only after simulated refund acknowledgement. A durable worker retries failures. Repeat requests never issue a second logical refund. No partial-group cancellations or real funds.", [400, 403, 404, 409, 503]),
         ["GET api/v1/gate/events"] = new("gateEvents", "List assigned admission events", "Administrator or Inspector with current venue assignment. At most 200 published events. No financial or management access is granted to inspectors.", [403]),
-        ["POST api/v1/gate/inspect"] = new("inspectAdmission", "Inspect a QR without admitting", "Select the intended event. A valid paid, worker-ready signed ticket returns Ready or AlreadyUsed. Preview does not reserve admission; confirm separately. No raw QR is returned or stored.", [403, 404, 503]),
-        ["POST api/v1/gate/admit"] = new("admitTicket", "Record one-time group admission", "Requires a non-zero UUID Idempotency-Key. SQL serializes the ticket across devices. Admitted records one entry for all group seats; AlreadyUsed refuses a second entry and includes the first time/operator. Replay confirms the same operator/request was already recorded, and must not admit again. Current permissions are checked transactionally. No offline admission.", [400, 403, 404, 409, 503]),
-        ["GET api/v1/gate/events/{eventId}/admissions"] = new("admissionHistory", "Read recent admissions for an assigned event", "Latest 100 admissions, with group seats, operator and UTC time. Requires current admission permission for this event.", [403]),
+        ["POST api/v1/gate/inspect"] = new("inspectAdmission", "Inspect a QR without admitting", "Select the intended event. A valid paid, worker-ready signed ticket returns Ready or AlreadyUsed. Preview does not reserve admission; confirm separately. Legacy group QRs require replacement (409). No raw QR is returned or stored.", [403, 404, 409, 503]),
+        ["POST api/v1/gate/admit"] = new("admitTicket", "Record one-time seat admission", "Requires a non-zero UUID Idempotency-Key. SQL serializes admission/cancellation on the order. Each signed TF2 seat enters independently; legacy TF1 group codes return 409 ticket.upgrade_required. Admitted records one entry for the signed seat; AlreadyUsed refuses a second entry and includes the first time/operator. Replay confirms the same operator/request was already recorded, and must not admit again. Current permissions are checked transactionally. No offline admission.", [400, 403, 404, 409, 503]),
+        ["GET api/v1/gate/events/{eventId}/admissions"] = new("admissionHistory", "Read recent admissions for an assigned event", "Latest 100 admissions, with seat identity, operator and UTC time; historical group records remain included. Requires current admission permission for this event.", [403]),
         ["POST api/v1/auth/register"] = new("register", "Create a customer account", "Returns an access token and sets the HttpOnly tf_refresh cookie. The legacy organizer flag is ignored; operational permissions require administrator approval.", [400, 409]),
         ["POST api/v1/auth/login"] = new("login", "Sign in", "Returns a short-lived JWT and a rotating HttpOnly refresh cookie. Tokens and cookies must never be logged.", [400, 401]),
         ["POST api/v1/auth/refresh"] = new("refresh", "Rotate the refresh session", "Requires the tf_refresh cookie and X-TicketFlow-Request: 1. A reused refresh token revokes its family. Browser clients must use the same origin; the cookie is HttpOnly, SameSite=Strict and Secure outside Development.", [400, 401]),
@@ -36,7 +37,7 @@ internal static class ApiDocumentation
         ["GET api/v1/reports/{id}/download"] = new("downloadReport", "Download your completed CSV", "Organizer role and job ownership required. Returns UTF-8 CSV as an attachment. Missing, other-owner and unfinished reports return 404. Currency totals are never merged across currencies.", [404]),
         ["GET api/v1/orders/{id}/details"] = new("getOrderDetails", "Get your checkout details", "Owner-only order, event, seat label and tier. Missing and other-owner orders return 404.", [404]),
         ["GET api/v1/tickets"] = new("listTickets", "List your paid tickets", "ready=false and qrPayload=null mean the durable worker projection is still pending. When ready, the same signed QR is used on screen and in the PDF. Keep it private.", []),
-        ["GET api/v1/tickets/{id}/download"] = new("downloadTicket", "Download your bilingual ticket PDF", "Owner-only paid, worker-ready ticket. Arabic/English text and fonts are embedded. Usually one A5 page, A4 for exceptionally long labels. Event times are UTC. Missing, other-owner or not-ready tickets return 404; renderer contention/failure returns 503.", [404, 503]),
+        ["GET api/v1/tickets/{id}/download"] = new("downloadTicket", "Download your bilingual ticket PDF", "Owner-only paid, worker-ready ticket. Arabic/English text and fonts are embedded. One page per seat, each with its own QR; A5, or A4 for exceptionally long labels. Event times are UTC. Missing, other-owner or not-ready tickets return 404; renderer contention/failure returns 503.", [404, 503]),
         ["GET api/v1/notifications"] = new("listNotifications", "List your internal notifications", "Owner-scoped delivery notifications from the worker. These are in-app messages, not emails.", []),
         ["GET api/v1/organizer/dashboard"] = new("getDashboard", "Get your organizer dashboard", "Organizer role required. Only your events, tier capacity/sales and currency-separated revenue totals are returned.", []),
         ["POST api/v1/organizer/tickets/validate"] = new("validateTicket", "Validate a signed ticket for your event", "Organizer role and event ownership required. Invalid signatures, missing tickets and other-owner events return 404. Validation does not mark admission or prevent reuse at the gate.", [400, 404]),
@@ -68,6 +69,8 @@ internal static class ApiDocumentation
             {
                 schema.Required = schema.Properties.Keys.ToHashSet(StringComparer.Ordinal);
                 if (context.JsonTypeInfo.Type.Name is "BookingReceipt" or "TicketView") schema.Required.Remove("seats");
+                if (context.JsonTypeInfo.Type.Name == "TicketView") schema.Required.Remove("seatTickets");
+                if (context.JsonTypeInfo.Type.Name is "GateTicket" or "AdmissionEntry") schema.Required.Remove("seatId");
                 if (context.JsonTypeInfo.Type.Name == "GroupHoldRequest" && schema.Properties["seatIds"] is OpenApiSchema selection)
                 { selection.MinItems = 1; selection.MaxItems = 10; selection.UniqueItems = true; }
                 if (context.JsonTypeInfo.Type.Name == "ManagementAccess") schema.Required.Remove("inspector");
@@ -78,7 +81,7 @@ internal static class ApiDocumentation
                     role.Enum = [JsonValue.Create("Customer"), JsonValue.Create("Organizer")];
                 // Web JSON accepts quoted numbers in requests, but responses always write numbers.
                 // Keep input SeatDraft flexible and document the actual numeric response contract.
-                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView" or "BookedSeat" or "BookingManagement" or "CancellationView")
+                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView" or "BookedSeat" or "BookingManagement" or "CancellationView" or "SeatTicket")
                     foreach (var property in context.JsonTypeInfo.Properties)
                         if (property.PropertyType == typeof(decimal) || property.PropertyType == typeof(int))
                             schema.Properties[property.Name] = new OpenApiSchema
@@ -150,12 +153,12 @@ internal static class ApiDocumentation
             if (status == "429") concrete.Headers["Retry-After"] = ResponseHeader("Seconds to wait; currently 60.");
             if (status is "201" or "202") concrete.Headers["Location"] = ResponseHeader("Resource/status URL.");
             if (description.Id == "getEvent" && status is "200" or "304") concrete.Headers["ETag"] = ResponseHeader("Entity tag for conditional reads.");
-            if (description.Id is "downloadTicket" or "downloadReport" && status == "200")
+            if (description.Id is "downloadTicket" or "downloadSeatTicket" or "downloadReport" && status == "200")
             {
                 concrete.Headers["Content-Disposition"] = ResponseHeader("Attachment filename.");
                 concrete.Content = new Dictionary<string, OpenApiMediaType>
                 {
-                    [description.Id == "downloadTicket" ? "application/pdf" : "text/csv"] = new()
+                    [description.Id != "downloadReport" ? "application/pdf" : "text/csv"] = new()
                     { Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" } },
                 };
             }

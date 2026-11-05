@@ -7,6 +7,7 @@ export interface GateTicket {
   admittedBy: string | null;
   event: EventDetails;
   orderId: string;
+  seatId?: string | null;
   seats: Array<string>;
   status: string;
 }

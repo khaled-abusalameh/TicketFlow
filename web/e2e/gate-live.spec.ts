@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { approveFixture } from './venue-fixture';
 
-test('two assigned inspectors race a real group QR and SQL records one entry', async ({
+test('independent seat QRs allow separate arrivals and reject concurrent reuse', async ({
   browser,
   request,
   baseURL,
@@ -112,12 +112,51 @@ test('two assigned inspectors race a real group QR and SQL records one entry', a
           const tickets = await (
             await request.get('/api/v1/tickets', { headers: buyerHeaders })
           ).json();
-          code = tickets[0]?.qrPayload || '';
+          code = tickets[0]?.seatTickets?.[0]?.qrPayload || '';
           return Boolean(code);
         },
         { timeout: 40000 },
       )
       .toBeTruthy();
+    const issued = (
+      await (await request.get('/api/v1/tickets', { headers: buyerHeaders })).json()
+    )[0];
+    expect(issued.qrPayload).toBeNull();
+    expect(issued.seatTickets).toHaveLength(2);
+    expect(new Set(issued.seatTickets.map((t: { qrPayload: string }) => t.qrPayload)).size).toBe(2);
+    for (const ticket of issued.seatTickets) {
+      const path = `/api/v1/tickets/${order.orderId}/seats/${ticket.seatId}/download`;
+      const pdf = await request.get(path, { headers: buyerHeaders });
+      expect(pdf.status()).toBe(200);
+      await writeFile(info.outputPath('seat-' + ticket.label + '.pdf'), await pdf.body());
+      await writeFile(
+        info.outputPath('seat-' + ticket.label + '.json'),
+        JSON.stringify({ qr: ticket.qrPayload, seat: ticket.label, amount: '35.000 JOD' }),
+      );
+      expect((await request.get(path, { headers })).status()).toBe(404);
+    }
+    expect(
+      (
+        await request.get(`/api/v1/tickets/${order.orderId}/seats/${randomUUID()}/download`, {
+          headers: buyerHeaders,
+        })
+      ).status(),
+    ).toBe(404);
+    const bundle = await request.get(`/api/v1/tickets/${order.orderId}/download`, {
+      headers: buyerHeaders,
+    });
+    expect(bundle.status()).toBe(200);
+    await writeFile(info.outputPath('all-seats.pdf'), await bundle.body());
+    await writeFile(
+      info.outputPath('all-seats.json'),
+      JSON.stringify({
+        pages: issued.seatTickets.map((t: { qrPayload: string; label: string }) => ({
+          qr: t.qrPayload,
+          seat: t.label,
+          amount: '35.000 JOD',
+        })),
+      }),
+    );
     const pages = await Promise.all(contexts.slice(0, 2).map((c) => c.newPage()));
     for (const page of pages) {
       await page.goto('/gate');
@@ -125,13 +164,13 @@ test('two assigned inspectors race a real group QR and SQL records one entry', a
       await page.getByRole('textbox').fill(code);
       await page.getByRole('button', { name: 'Inspect ticket', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Ready to confirm' })).toBeVisible();
-      await expect(page.locator('.seat-list')).toContainText('A01, A02');
+      await expect(page.locator('.seat-list')).toContainText('A01');
     }
     const responses = pages.map((p) =>
       p.waitForResponse((r) => r.url().endsWith('/gate/admit') && r.request().method() === 'POST'),
     );
     await Promise.all(
-      pages.map((p) => p.getByRole('button', { name: 'Confirm group entry' }).click()),
+      pages.map((p) => p.getByRole('button', { name: 'Confirm seat entry' }).click()),
     );
     const admissions = await Promise.all(responses);
     expect(admissions.every((r) => r.status() === 200)).toBeTruthy();
@@ -173,13 +212,60 @@ test('two assigned inspectors race a real group QR and SQL records one entry', a
       await request.get(`/api/v1/gate/events/${event.id}/admissions`, { headers: staffHeaders })
     ).json();
     expect(history).toHaveLength(1);
-    expect(history[0].seats).toHaveLength(2);
+    expect(history[0].seats).toHaveLength(1);
     expect(
       (await request.get('/api/v1/management/users', { headers: staffHeaders })).status(),
     ).toBe(403);
     expect(
       (await request.get('/api/v1/organizer/dashboard', { headers: staffHeaders })).status(),
     ).toBe(403);
+    const partial = (
+      await (await request.get('/api/v1/tickets', { headers: buyerHeaders })).json()
+    )[0];
+    expect(
+      partial.seatTickets.filter((t: { admittedAt: string | null }) => t.admittedAt),
+    ).toHaveLength(1);
+    expect(
+      (
+        await request.post(`/api/v1/bookings/${order.orderId}/cancel`, {
+          headers: { ...buyerHeaders, 'Idempotency-Key': randomUUID() },
+          data: { reason: 'One person already entered' },
+        })
+      ).status(),
+    ).toBe(409);
+    const secondCode = issued.seatTickets[1].qrPayload;
+    const conflict = await request.post('/api/v1/gate/admit', {
+      headers: {
+        ...staffHeaders,
+        'Idempotency-Key': admissions[winnerIndex].request().headers()['idempotency-key'],
+      },
+      data: { eventId: event.id, code: secondCode },
+    });
+    expect(conflict.status()).toBe(409);
+    const secondPage = pages[1 - winnerIndex];
+    await secondPage.getByRole('button', { name: 'Next ticket' }).click();
+    await secondPage.getByRole('textbox').fill(secondCode);
+    await secondPage.getByRole('button', { name: 'Inspect ticket', exact: true }).click();
+    await expect(secondPage.getByRole('heading', { name: 'Ready to confirm' })).toBeVisible();
+    await expect(secondPage.locator('.seat-list')).toContainText('A02');
+    await secondPage.getByRole('button', { name: 'Confirm seat entry' }).click();
+    await expect(
+      secondPage.getByRole('heading', { name: 'ENTRY RECORDED', exact: true }),
+    ).toBeVisible();
+    const finalHistory = await (
+      await request.get(`/api/v1/gate/events/${event.id}/admissions`, { headers: staffHeaders })
+    ).json();
+    expect(finalHistory).toHaveLength(2);
+    expect(new Set(finalHistory.map((h: { seatId: string }) => h.seatId)).size).toBe(2);
+    expect(Date.parse(finalHistory[0].admittedAt)).toBeGreaterThan(
+      Date.parse(finalHistory[1].admittedAt),
+    );
+    const finalTickets = (
+      await (await request.get('/api/v1/tickets', { headers: buyerHeaders })).json()
+    )[0];
+    expect(
+      finalTickets.seatTickets.every((t: { admittedAt: string | null }) => t.admittedAt),
+    ).toBeTruthy();
     await pages[winnerIndex]
       .locator('.result-panel')
       .screenshot({ path: info.outputPath('admitted-group.png') });
@@ -205,7 +291,12 @@ test('two assigned inspectors race a real group QR and SQL records one entry', a
         {
           eventId: event.id,
           orderId: order.orderId,
-          admissionRows: history.length,
+          admissionRows: finalHistory.length,
+          independentSeats: finalHistory.map((h: { seats: string[] }) => h.seats[0]),
+          separateArrivalTimes: true,
+          partialEntryBlocksWholeCancellation: true,
+          crossSeatRequestKeyRejected: true,
+          ownerOnlySeatPdf: true,
           seats: history[0].seats,
           concurrentWinner: 1,
           reused: 'AlreadyUsed',
@@ -219,7 +310,7 @@ test('two assigned inspectors race a real group QR and SQL records one entry', a
     );
     await writeFile(
       info.outputPath('assert-admission.sql'),
-      `IF (SELECT COUNT(*) FROM dbo.Admissions WHERE OrderId='${order.orderId}') <> 1 THROW 51000, 'Expected one admission', 1;`,
+      `IF (SELECT COUNT(*) FROM dbo.SeatAdmissions WHERE OrderId='${order.orderId}') <> 2 THROW 51000, 'Expected one admission per seat', 1;`,
     );
   } finally {
     await Promise.all(contexts.map((c) => c.close()));

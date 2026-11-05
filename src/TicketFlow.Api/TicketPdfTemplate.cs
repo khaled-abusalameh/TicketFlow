@@ -85,6 +85,20 @@ public static class TicketPdfTemplate
             """;
     }
 
+    public static string Bundle(IReadOnlyList<TicketView> tickets)
+    {
+        var html = Html(tickets[0]);
+        if (tickets.Count == 1) return html;
+        static string Main(string document)
+        {
+            var start = document.IndexOf("<main>", StringComparison.Ordinal);
+            var end = document.IndexOf("</main>", start, StringComparison.Ordinal) + 7;
+            return document[start..end];
+        }
+        return html.Replace(Main(html), string.Join("", tickets.Select(t => Main(Html(t)))), StringComparison.Ordinal)
+            .Replace("</style>", "main { break-after: page; } main:last-child { break-after: auto; }</style>", StringComparison.Ordinal);
+    }
+
     private static string H(string value) => WebUtility.HtmlEncode(value);
     private static string Font(string family, string resource, int weight)
     {

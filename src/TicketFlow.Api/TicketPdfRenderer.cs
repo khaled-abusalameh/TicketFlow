@@ -13,7 +13,8 @@ public sealed class TicketPdfRenderer : IAsyncDisposable
 
     public async Task<byte[]> RenderAsync(TicketView ticket, CancellationToken ct)
     {
-        if (!ticket.Ready || string.IsNullOrWhiteSpace(ticket.QrPayload))
+        var individual = ticket.SeatTickets.Count == 0 ? new[] { ticket } : ticket.SeatTickets.Select(seat => ForSeat(ticket, seat)).ToArray();
+        if (individual.Any(t => !t.Ready || string.IsNullOrWhiteSpace(t.QrPayload)))
             throw new ArgumentException("Only a ready signed ticket can be rendered.", nameof(ticket));
         if (!await slots.WaitAsync(TimeSpan.FromSeconds(2), ct)) throw new TimeoutException("PDF renderer is busy.");
         try
@@ -36,10 +37,10 @@ public sealed class TicketPdfRenderer : IAsyncDisposable
             var page = await context.NewPageAsync();
             page.SetDefaultTimeout(10000);
             await page.EmulateMediaAsync(new() { Media = Media.Print });
-            await page.SetContentAsync(TicketPdfTemplate.Html(ticket), new() { WaitUntil = WaitUntilState.Load }).WaitAsync(ct);
+            await page.SetContentAsync(TicketPdfTemplate.Bundle(individual), new() { WaitUntil = WaitUntilState.Load }).WaitAsync(ct);
             await page.EvaluateAsync("() => document.fonts.ready").WaitAsync(ct);
             // Valid but pathological long labels get a larger sheet, never clipping.
-            var largerSheet = await page.EvaluateAsync<bool>("() => document.querySelector('main').getBoundingClientRect().height > 785");
+            var largerSheet = await page.EvaluateAsync<bool>("() => [...document.querySelectorAll('main')].some(m => m.getBoundingClientRect().height > 785)");
             if (largerSheet)
             {
                 await page.SetViewportSizeAsync(794, 1123);
@@ -57,6 +58,9 @@ public sealed class TicketPdfRenderer : IAsyncDisposable
         }
         finally { slots.Release(); }
     }
+
+    public static TicketView ForSeat(TicketView booking, SeatTicket seat) => new(booking.OrderId, booking.Event, seat.Label, seat.Tier, seat.Amount, seat.Currency, seat.Ready, seat.QrPayload)
+    { Seats = [new(seat.SeatId, seat.Label, seat.Tier, seat.Amount, seat.Currency)] };
 
     public async ValueTask DisposeAsync()
     {

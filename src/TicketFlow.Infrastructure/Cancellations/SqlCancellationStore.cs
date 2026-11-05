@@ -35,7 +35,7 @@ public sealed class SqlCancellationStore(IDbContextFactory<TicketFlowDbContext> 
     private async Task<BookingManagement> ViewAsync(TicketFlowDbContext db, Order order, Event show, Guid actor, bool operational, CancellationToken ct)
     {
         var cancellation = await db.Set<CancellationRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.OrderId == order.Id, ct);
-        var admitted = await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct);
+        var admitted = (await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct) || await db.Set<SeatAdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct));
         var reason = admitted ? "admitted" : order.Status is not (OrderStatus.Pending or OrderStatus.Paid) ? "closed" : !operational && show.StartsAt <= clock.GetUtcNow() ? "event_started" : null;
         return new(order.Id.Value, new EventDetails(show.Id.Value, show.Slug, show.Title, show.Venue, show.StartsAt),
             order.Seats.OrderBy(x => x.Label).Select(x => new BookedSeat(x.SeatId.Value, x.Label, x.Tier, x.Price.Amount, x.Price.Currency)).ToArray(),
@@ -89,7 +89,7 @@ public sealed class SqlCancellationStore(IDbContextFactory<TicketFlowDbContext> 
                 return Result<BookingManagement>.Failure("cancellation.conflict", "This request key belongs to a different cancellation intent.");
             var existing = await db.Set<CancellationRecord>().SingleOrDefaultAsync(x => x.OrderId == order.Id, ct);
             if (existing is not null) return Result<BookingManagement>.Success(await ViewAsync(db, order, show, actor, operational, ct));
-            if (await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct))
+            if ((await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct) || await db.Set<SeatAdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct)))
                 return Result<BookingManagement>.Failure("cancellation.admitted", "An admitted ticket cannot be cancelled or refunded.");
             if (!operational && show.StartsAt <= clock.GetUtcNow())
                 return Result<BookingManagement>.Failure("cancellation.forbidden", "Customer cancellation closes when the event starts. Contact an authorized operator.");

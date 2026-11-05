@@ -1,3 +1,4 @@
+import { downloadSeatTicket } from '../generated/fn/account/download-seat-ticket';
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { catchError, firstValueFrom, map, Observable, switchMap, throwError } from 'rxjs';
@@ -116,8 +117,13 @@ export class Api {
   time() {
     return this.invoke(getServerTime, {});
   }
-  async downloadTicket(id: string, name: string): Promise<void> {
-    this.save(await this.invoke(downloadTicket, { id }), name);
+  async downloadTicket(id: string, name: string, seatId?: string): Promise<void> {
+    this.save(
+      seatId
+        ? await this.invoke(downloadSeatTicket, { id, seatId })
+        : await this.invoke(downloadTicket, { id }),
+      name,
+    );
   }
   async downloadReport(id: string, name: string): Promise<void> {
     this.save(await this.invoke(downloadReport, { id }), name);
@@ -149,6 +155,10 @@ export function problem(error: unknown, ui: Appearance, context = 'Request'): st
         'محاولات كثيرة. استنّى دقيقة وجرّب كمان مرة.',
       );
     const cancellationMessages: Record<string, [string, string]> = {
+      'ticket.upgrade_required': [
+        'This old group QR was replaced. Ask for the individual seat ticket from My Tickets.',
+        'رمز المجموعة القديم تم استبداله. اطلب تذكرة المقعد المستقلة من صفحة تذاكري.',
+      ],
       'cancellation.admitted': [
         'Entry was recorded. This booking cannot be cancelled or refunded.',
         'تم تسجيل الدخول. هذا الحجز ما بنلغى ولا بسترد مبلغه.',

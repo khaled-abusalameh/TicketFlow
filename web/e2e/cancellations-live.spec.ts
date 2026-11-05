@@ -83,8 +83,8 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
               await request.get('/api/v1/tickets', { headers: buyerHeaders })
             ).json();
             code =
-              tickets.find((t: { orderId: string }) => t.orderId === order.orderId)?.qrPayload ||
-              '';
+              tickets.find((t: { orderId: string }) => t.orderId === order.orderId)
+                ?.seatTickets?.[0]?.qrPayload || '';
             return Boolean(code);
           },
           { timeout: 40000 },
@@ -216,11 +216,11 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
       `
 IF (SELECT COUNT(*) FROM dbo.Cancellations WHERE OrderId='${first.orderId}' AND RefundAmount=70 AND CompletedAt IS NOT NULL AND RefundReference IS NOT NULL)<>1 THROW 51210, 'One completed full refund required', 1;
 IF (SELECT Status FROM dbo.Orders WHERE Id='${first.orderId}')<>2 THROW 51211, 'Refunded order not cancelled', 1;
-IF EXISTS(SELECT 1 FROM dbo.Admissions WHERE OrderId='${first.orderId}') THROW 51212, 'Refunded order admitted', 1;
+IF EXISTS(SELECT 1 FROM dbo.SeatAdmissions WHERE OrderId='${first.orderId}') THROW 51212, 'Refunded order admitted', 1;
 IF (SELECT COUNT(*) FROM dbo.Seats WHERE SoldOrderId='${second.orderId}')<>2 THROW 51213, 'Released seats were not rebooked', 1;
-IF (SELECT COUNT(*) FROM dbo.Admissions WHERE OrderId='${second.orderId}')<>1 THROW 51214, 'Admission missing', 1;
+IF (SELECT COUNT(*) FROM dbo.SeatAdmissions WHERE OrderId='${second.orderId}')<>1 THROW 51214, 'Admission missing', 1;
 IF EXISTS(SELECT 1 FROM dbo.Cancellations WHERE OrderId='${second.orderId}') THROW 51215, 'Admitted order cancelled', 1;
-IF EXISTS(SELECT 1 FROM dbo.Cancellations c JOIN dbo.Admissions a ON a.OrderId=c.OrderId WHERE c.OrderId='${third.orderId}') THROW 51216, 'Race permitted both actions', 1;
+IF EXISTS(SELECT 1 FROM dbo.Cancellations c JOIN dbo.SeatAdmissions a ON a.OrderId=c.OrderId WHERE c.OrderId='${third.orderId}') THROW 51216, 'Race permitted both actions', 1;
 PRINT 'cancellation ledger, seat reuse and admission exclusion verified';
 `,
     );

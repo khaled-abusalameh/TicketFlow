@@ -74,7 +74,7 @@ public sealed class CancellationTests(SqlServerFixture fixture)
         {
             Assert.Equal(0, await db.Seats.CountAsync(s => s.SoldOrderId == data.Order));
             Assert.Equal(1, await db.Set<CancellationRecord>().CountAsync(c => c.OrderId == data.Order));
-            Assert.False(await db.Set<AdmissionRecord>().AnyAsync(a => a.OrderId == data.Order));
+            Assert.False(await db.Set<SeatAdmissionRecord>().AnyAsync(a => a.OrderId == data.Order));
         }
         var again = await Store.RequestAsync(data.Admin.Id, data.Order.Value, Guid.NewGuid(), "Operator retry", Ct);
         Assert.Equal("Refunded", again.Value.Cancellation!.Status); await Processor(gateway).ProcessAsync(data.Order, Ct); Assert.Equal(2, gateway.Calls);
@@ -102,7 +102,7 @@ public sealed class CancellationTests(SqlServerFixture fixture)
             else
             {
                 await Processor(new Gateway()).ProcessAsync(data.Order, Ct);
-                Assert.False(await db.Set<AdmissionRecord>().AnyAsync(a => a.OrderId == data.Order));
+                Assert.False(await db.Set<SeatAdmissionRecord>().AnyAsync(a => a.OrderId == data.Order));
                 Assert.Equal(0, await db.Seats.CountAsync(s => s.SoldOrderId == data.Order));
             }
         }
@@ -192,7 +192,7 @@ public sealed class CancellationTests(SqlServerFixture fixture)
             var message = await db.Set<OutboxMessage>().SingleAsync(x => x.Kind == EventKinds.OrderPaid && x.Payload.Contains(id.Value.ToString()));
             await new ProjectionConsumer(Contexts, clock).HandleAsync("tickets", message.Id, message.Kind, System.Text.Encoding.UTF8.GetBytes(message.Payload), null, Ct);
         }
-        return new(show, seats, id, users[0], users[1], users[2], users[3], users[4], new(show.Id.Value, TicketCode.Create(Settings, id.Value, users[0].Id)));
+        return new(show, seats, id, users[0], users[1], users[2], users[3], users[4], new(show.Id.Value, TicketCode.CreateSeat(Settings, id.Value, users[0].Id, seats[0].Id.Value)));
     }
     private sealed record Data(Event Show, Seat[] Seats, OrderId Order, UserRecord Customer, UserRecord Inspector, UserRecord Organizer, UserRecord Manager, UserRecord Admin, GateRequest Qr);
     private sealed class TestClock(DateTimeOffset now) : TimeProvider { public DateTimeOffset Now { get; set; } = now; public override DateTimeOffset GetUtcNow() => Now; }

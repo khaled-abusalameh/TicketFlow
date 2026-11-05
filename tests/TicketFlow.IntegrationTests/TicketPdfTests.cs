@@ -22,7 +22,7 @@ public sealed class TicketPdfTests
         Assert.Contains("data:image/png;base64,", html);
     }
 
-    [Fact(Timeout = 60000)]
+    [Fact(Timeout = 120000)]
     public async Task Renderer_creates_bilingual_short_and_maximum_length_ticket_documents()
     {
         await using var renderer = new TicketPdfRenderer();
@@ -35,6 +35,13 @@ public sealed class TicketPdfTests
             Fixture(new string('W', 160), new string('W', 160)) with { SeatLabel = "WWWWWWWWWWWW", Tier = new string('W', 40) },
             Fixture(new string('W', 160), new string('W', 160)) with { SeatLabel = string.Join(", ", group.Select(x => x.Label)), Tier = string.Join(", ", group.Select(x => x.Tier)), Seats = group },
         };
+        var independent = Fixture("تذاكر المجموعة / Independent arrivals", "المسرح الرئيسي / Main hall") with
+        {
+            QrPayload = null,
+            SeatTickets = Enumerable.Range(1, 10).Select(i => new SeatTicket(Guid.NewGuid(), "A" + i.ToString("00"), "Stalls / المقاعد الأرضية", 3.5m, "JOD", true,
+                "TF2.aaaaaaaa111122223333bbbbbbbbbbbb." + i.ToString("x32") + "." + new string('A', 64), null)).ToArray(),
+        };
+        samples = [.. samples, independent, independent with { Event = independent.Event with { Title = new string('W', 160), Venue = new string('W', 160) }, SeatTickets = independent.SeatTickets.Take(2).Select(t => t with { Label = new string('W', 20), Tier = new string('W', 60) }).ToArray() }];
         for (var i = 0; i < samples.Length; i++)
         {
             var bytes = await renderer.RenderAsync(samples[i], CancellationToken.None);
@@ -44,7 +51,10 @@ public sealed class TicketPdfTests
             {
                 Directory.CreateDirectory(output);
                 await File.WriteAllBytesAsync(Path.Combine(output, "sample-" + i + ".pdf"), bytes, CancellationToken.None);
-                await File.WriteAllTextAsync(Path.Combine(output, "sample-" + i + ".json"), JsonSerializer.Serialize(new { qr = samples[i].QrPayload, seat = samples[i].SeatLabel, amount = "35.000 JOD" }), CancellationToken.None);
+                object expected = samples[i].SeatTickets.Count == 0
+                    ? new { qr = samples[i].QrPayload, seat = samples[i].SeatLabel, amount = "35.000 JOD" }
+                    : new { pages = samples[i].SeatTickets.Select(t => new { qr = t.QrPayload, seat = t.Label, amount = "3.500 JOD" }).ToArray() };
+                await File.WriteAllTextAsync(Path.Combine(output, "sample-" + i + ".json"), JsonSerializer.Serialize(expected), CancellationToken.None);
             }
         }
         await Assert.ThrowsAsync<ArgumentException>(() => renderer.RenderAsync(samples[0] with { Ready = false }, CancellationToken.None));

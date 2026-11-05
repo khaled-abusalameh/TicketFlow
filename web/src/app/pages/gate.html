@@ -5,8 +5,8 @@
     <p>
       {{
         ui.t(
-          'Inspect the ticket, then confirm entry once for the whole group.',
-          'افحص التذكرة، ثم أكّد الدخول مرة واحدة للمجموعة كاملة.'
+          'Inspect one seat ticket, then confirm entry for its holder.',
+          'افحص تذكرة المقعد، ثم أكّد الدخول لصاحبها مرة واحدة.'
         )
       }}
     </p>
@@ -127,8 +127,8 @@
                 <p>
                   {{
                     ui.t(
-                      'No entry recorded yet. Confirm only when the whole group is present.',
-                      'لم يُسجّل دخول بعد. أكّد فقط عند حضور المجموعة كاملة.'
+                      'No entry recorded yet. Confirm only when this ticket holder is present.',
+                      'لم يُسجّل دخول بعد. أكّد فقط عند حضور صاحب التذكرة.'
                     )
                   }}
                 </p>
@@ -138,8 +138,8 @@
                 <p>
                   {{
                     ui.t(
-                      'This group may enter. This ticket cannot be used again.',
-                      'يُسمح لهذه المجموعة بالدخول. لا يمكن استخدام التذكرة مجددًا.'
+                      'This ticket holder may enter. This seat cannot be admitted again.',
+                      'يُسمح لصاحب التذكرة بالدخول. لا يمكن تسجيل دخول المقعد مجددًا.'
                     )
                   }}
                 </p>
@@ -190,7 +190,7 @@
             }
             @if (item.status === 'Ready') {
               <button class="button primary" [disabled]="busy()" (click)="admit()">
-                {{ ui.t('Confirm group entry', 'تأكيد دخول المجموعة') }}
+                {{ ui.t('Confirm seat entry', 'تأكيد دخول المقعد') }}
               </button>
             }
             <button class="button" [disabled]="busy()" (click)="next()">
@@ -201,8 +201,8 @@
             <p>
               {{
                 ui.t(
-                  'The event and all seats appear here before you confirm entry.',
-                  'تظهر الفعالية وكل المقاعد هون قبل تأكيد الدخول.'
+                  'The event and seat appear here before you confirm entry.',
+                  'تظهر الفعالية والمقعد المحدد هون قبل تأكيد الدخول.'
                 )
               }}
             </p>
@@ -224,7 +224,7 @@
             )
           }}
         </p>
-        @for (entry of history(); track entry.orderId) {
+        @for (entry of history(); track entry.orderId + ':' + (entry.seatId || 'legacy')) {
           <div class="history-entry">
             <bdi>{{ entry.seats.join(', ') }}</bdi
             ><span>{{ entry.admittedBy }}</span

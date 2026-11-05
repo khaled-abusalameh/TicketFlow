@@ -11,7 +11,7 @@ internal static class AdmissionEndpoints
         gate.MapGet("/events", async (IAdmissionStore store, HttpContext ctx, CancellationToken ct) =>
         { var r = await store.EventsAsync(Actor(ctx), ct); return r.IsSuccess ? Results.Ok(r.Value) : ApiEndpoints.Failure(r.Error!); }).Produces<IReadOnlyList<TicketFlow.Application.Catalog.EventDetails>>().ProducesProblem(403);
         gate.MapPost("/inspect", async (GateRequest request, IAdmissionStore store, HttpContext ctx, CancellationToken ct) =>
-        { var r = await store.InspectAsync(Actor(ctx), request, ct); return r.IsSuccess ? Results.Ok(r.Value) : ApiEndpoints.Failure(r.Error!); }).Produces<GateTicket>().ProducesProblem(403).ProducesProblem(404).ProducesProblem(503);
+        { var r = await store.InspectAsync(Actor(ctx), request, ct); return r.IsSuccess ? Results.Ok(r.Value) : ApiEndpoints.Failure(r.Error!); }).Produces<GateTicket>().ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
         gate.MapPost("/admit", async (GateRequest request, IAdmissionStore store, HttpContext ctx, CancellationToken ct) =>
         { Guid.TryParse(ctx.Request.Headers["Idempotency-Key"], out var key); var r = await store.AdmitAsync(Actor(ctx), request, key, ct); return r.IsSuccess ? Results.Ok(r.Value) : ApiEndpoints.Failure(r.Error!); }).Produces<GateTicket>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
         gate.MapGet("/events/{eventId:guid}/admissions", async (Guid eventId, IAdmissionStore store, HttpContext ctx, CancellationToken ct) =>

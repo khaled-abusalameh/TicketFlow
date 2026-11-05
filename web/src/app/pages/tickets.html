@@ -5,8 +5,8 @@
     <p class="muted">
       {{
         ui.t(
-          'Your next good memory has a seat number. Latest 100 tickets.',
-          'ذكرياتك الجاية إلها رقم مقعد. آخر ١٠٠ تذكرة.'
+          'One ticket and QR per seat. Share each PDF with its holder; everyone can arrive separately. Latest 100 bookings.',
+          'تذكرة وQR لكل مقعد. ابعث ملف كل تذكرة لصاحبها، وكل شخص بقدر يوصل بوقت مختلف. آخر ١٠٠ حجز.'
         )
       }}
     </p>
@@ -46,8 +46,34 @@
         @if (actionError()) {
           <p class="notice error" role="alert">{{ actionError() }}</p>
         }
-        @for (ticket of tickets(); track ticket.orderId) {
-          <article class="ticket-item stack" [class.print-target]="printing() === ticket.orderId">
+        @for (booking of tickets(); track booking.orderId) {
+          @if ((booking.seatTickets?.length || 0) > 1) {
+            <div class="booking-file stack">
+              <strong
+                >{{ booking.event.title }} ·
+                {{ ui.money(booking.amount, booking.currency) }}</strong
+              >
+              <span class="small"
+                >{{ ui.t('Shared booking', 'الحجز المشترك') }}
+                <bdi>{{ booking.orderId.slice(0, 8).toUpperCase() }}</bdi> ·
+                {{ booking.seatTickets!.length }}
+                {{ ui.t('individual tickets', 'تذاكر مستقلة') }}</span
+              >
+              <button
+                class="button small"
+                [disabled]="!booking.ready || downloading() === booking.orderId"
+                (click)="download(booking)"
+              >
+                {{ ui.t('Download booking PDF (all seats)', 'تنزيل ملف الحجز (كل المقاعد)') }}
+              </button>
+            </div>
+          }
+        }
+        @for (ticket of cards(); track ticketKey(ticket)) {
+          <article
+            class="ticket-item stack"
+            [class.print-target]="printing() === ticketKey(ticket)"
+          >
             <div class="ticket" [class.group]="(ticket.seats?.length || 1) > 1">
               <div class="ticket-main">
                 <div class="row between">
@@ -59,10 +85,39 @@
                         : ui.t('ADMIT ONE', 'دخول لشخص واحد')
                     }}</span
                   ><span class="badge" [class.success]="ticket.ready">{{
-                    ticket.ready ? ui.t('✓ Ready', '✓ جاهزة') : ui.t('Preparing', 'قيد التجهيز')
+                    ticket.admittedAt
+                      ? ui.t('Entry recorded', 'تم تسجيل الدخول')
+                      : ticket.ready
+                        ? ui.t('✓ Ready', '✓ جاهزة')
+                        : ui.t('Preparing', 'قيد التجهيز')
                   }}</span>
                 </div>
                 <h2>{{ ticket.event.title }}</h2>
+                @if ((ticket.groupSize || 1) > 1) {
+                  <p class="small muted">
+                    {{ ui.t('One seat from a shared booking of ', 'مقعد واحد من حجز مشترك لـ ')
+                    }}{{ ticket.groupSize
+                    }}{{ ui.t(' seats. Independent entry.', ' مقاعد. الدخول مستقل.') }}
+                  </p>
+                }
+                @if (ticket.admittedAt) {
+                  <p class="notice" role="status">
+                    {{
+                      ui.t(
+                        'This seat has entered. This QR cannot be used again.',
+                        'دخل صاحب هذا المقعد. رمز الدخول ما بنستخدم مرة ثانية.'
+                      )
+                    }}
+                    {{
+                      ui.date(ticket.admittedAt, {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    }}
+                  </p>
+                }
                 <p class="small">
                   {{ ticket.event.venue }}<br />{{
                     ui.date(ticket.event.startsAt, {
@@ -102,11 +157,11 @@
                 {{ ui.t('Print ticket / Save PDF', 'طباعة التذكرة / حفظ PDF') }}</button
               ><button
                 class="button quiet small"
-                [disabled]="!ticket.ready || downloading() === ticket.orderId"
+                [disabled]="!ticket.ready || downloading() === ticketKey(ticket)"
                 (click)="download(ticket)"
               >
                 <app-icon name="download" />{{
-                  downloading() === ticket.orderId
+                  downloading() === ticketKey(ticket)
                     ? ui.t('Downloading…', 'تحميل…')
                     : ui.t('Download ticket PDF', 'تنزيل التذكرة PDF')
                 }}

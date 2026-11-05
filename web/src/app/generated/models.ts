@@ -38,6 +38,7 @@ export type { RevenueTotal } from './models/revenue-total';
 export type { SalesDay } from './models/sales-day';
 export type { SeatDraft } from './models/seat-draft';
 export type { SeatMap } from './models/seat-map';
+export type { SeatTicket } from './models/seat-ticket';
 export type { SeatView } from './models/seat-view';
 export type { ServerTime } from './models/server-time';
 export type { TicketCode } from './models/ticket-code';

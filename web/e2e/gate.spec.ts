@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import QRCode from 'qrcode';
 import { mountApi, events, EVENT_ID, ORDER_ID } from './fixtures';
-const code = 'TF1.' + ORDER_ID.replaceAll('-', '') + '.' + 'A'.repeat(64);
+const code = 'TF2.' + ORDER_ID.replaceAll('-', '') + '.11111111111141118111111111111111.' + 'A'.repeat(64);
 for (const language of ['en', 'ar']) {
   test(`QR image preview, first admission and reuse rejection in ${language}`, async ({
     page,
@@ -17,7 +17,7 @@ for (const language of ['en', 'ar']) {
       const item = {
         orderId: ORDER_ID,
         event: events[0],
-        seats: ['A01', 'A02'],
+        seats: ['A01'],
         status: used ? 'AlreadyUsed' : 'Ready',
         admittedAt: used ? new Date().toISOString() : null,
         admittedBy: used ? 'Gate operator' : null,
@@ -56,7 +56,7 @@ for (const language of ['en', 'ar']) {
     ).toBeTruthy();
     await page
       .getByRole('button', {
-        name: language === 'ar' ? 'تأكيد دخول المجموعة' : 'Confirm group entry',
+        name: language === 'ar' ? 'تأكيد دخول المقعد' : 'Confirm seat entry',
       })
       .click();
     await expect(
@@ -87,7 +87,7 @@ for (const language of ['en', 'ar']) {
     expect(admissions).toBe(1);
     await expect(
       page.getByRole('button', {
-        name: language === 'ar' ? 'تأكيد دخول المجموعة' : 'Confirm group entry',
+        name: language === 'ar' ? 'تأكيد دخول المقعد' : 'Confirm seat entry',
       }),
     ).toHaveCount(0);
   });
@@ -137,9 +137,9 @@ test('camera denial offers alternatives and an uncertain admission retries the s
   await expect(page.getByRole('alert')).toContainText('Camera unavailable');
   await page.getByRole('textbox').fill(code);
   await page.getByRole('button', { name: 'Inspect ticket', exact: true }).click();
-  await page.getByRole('button', { name: 'Confirm group entry' }).click();
+  await page.getByRole('button', { name: 'Confirm seat entry' }).click();
   await expect(page.getByRole('alert')).toContainText('Do not let the group in');
-  await page.getByRole('button', { name: 'Confirm group entry' }).click();
+  await page.getByRole('button', { name: 'Confirm seat entry' }).click();
   await expect(
     page.getByRole('heading', { name: 'ALREADY RECORDED — DO NOT ADMIT AGAIN' }),
   ).toBeVisible();

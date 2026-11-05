@@ -70,7 +70,7 @@ public sealed class RefundProcessor(IDbContextFactory<TicketFlowDbContext> conte
         var order = await db.Orders.Include(x => x.Seats).SingleAsync(x => x.Id == id, ct);
         var record = await db.Set<CancellationRecord>().SingleAsync(x => x.OrderId == id, ct);
         if (record.CompletedAt is not null) return;
-        if (order.Status != OrderStatus.RefundPending || await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == id, ct))
+        if (order.Status != OrderStatus.RefundPending || (await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == id, ct) || await db.Set<SeatAdmissionRecord>().AnyAsync(x => x.OrderId == id, ct)))
             throw new InvalidOperationException("Cancellation requires reconciliation.");
         var reference = "sim-refund-" + id; var now = clock.GetUtcNow();
         foreach (var line in order.Seats)

@@ -73,6 +73,8 @@ export type { ListTickets$Params as ListTickets$Params } from './fn/account/list
 export { listTickets as listTickets } from './fn/account/list-tickets';
 export type { DownloadTicket$Params as DownloadTicket$Params } from './fn/account/download-ticket';
 export { downloadTicket as downloadTicket } from './fn/account/download-ticket';
+export type { DownloadSeatTicket$Params as DownloadSeatTicket$Params } from './fn/account/download-seat-ticket';
+export { downloadSeatTicket as downloadSeatTicket } from './fn/account/download-seat-ticket';
 export type { GetOrder$Params as GetOrder$Params } from './fn/orders/get-order';
 export { getOrder as getOrder } from './fn/orders/get-order';
 export type { PayOrder$Params as PayOrder$Params } from './fn/orders/pay-order';

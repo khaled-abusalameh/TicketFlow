@@ -177,3 +177,8 @@
   padding-inline-start: 1.2rem;
   overflow-wrap: anywhere;
 }
+
+.booking-file {
+  border: 1px solid var(--line);
+  padding: 1rem;
+}

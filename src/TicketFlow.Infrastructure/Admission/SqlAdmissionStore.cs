@@ -45,7 +45,7 @@ public sealed class SqlAdmissionStore(IDbContextFactory<TicketFlowDbContext> con
         => key == Guid.Empty ? Task.FromResult(Result<GateTicket>.Failure("gate.validation", "A non-zero UUID Idempotency-Key is required.")) : CheckAsync(actor, request, key, ct);
     private async Task<Result<GateTicket>> CheckAsync(Guid actor, GateRequest request, Guid? key, CancellationToken ct)
     {
-        if (request.EventId == Guid.Empty || !TicketCode.TryOrder(request.Code, out var orderId)) return Missing<GateTicket>();
+        if (request.EventId == Guid.Empty || !TicketCode.TrySeat(request.Code, out var orderId, out var requestedSeat)) return Missing<GateTicket>();
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
@@ -59,26 +59,35 @@ public sealed class SqlAdmissionStore(IDbContextFactory<TicketFlowDbContext> con
             {
                 var resource = "ticketflow:admit:" + actor + ":" + key;
                 await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=5000; IF @r<0 THROW 51003, 'Gate busy', 1;", ct);
-                if (await db.Set<AdmissionRecord>().AnyAsync(x => x.ActorId == actor && x.RequestKey == key && x.OrderId != new OrderId(orderId), ct))
-                    return Result<GateTicket>.Failure("gate.conflict", "This request key belongs to another admission.");
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM dbo.Orders WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE Id={orderId}", ct);
             }
             var order = await db.Orders.AsNoTracking().Include(x => x.Seats).SingleOrDefaultAsync(x => x.Id == new OrderId(orderId) && x.EventId == show.Id && x.Status == OrderStatus.Paid, ct);
-            if (order is null || !TicketCode.Valid(settings, request.Code, orderId, order.CustomerId.Value)
-                || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == orderId && x.CustomerId == order.CustomerId.Value, ct)) return Missing<GateTicket>();
-            var admission = await db.Set<AdmissionRecord>().SingleOrDefaultAsync(x => x.OrderId == new OrderId(orderId), ct);
-            var status = admission is null ? "Ready" : "AlreadyUsed";
-            if (key is not null && admission is null)
+            if (order is null || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == orderId && x.CustomerId == order.CustomerId.Value, ct)) return Missing<GateTicket>();
+            if (requestedSeat is null && !TicketCode.Valid(settings, request.Code, orderId, order.CustomerId.Value)) return Missing<GateTicket>();
+            // Old group QR must never consume an arbitrary seat or bypass per-person admission.
+            if (requestedSeat is null && order.SeatCount != 1)
+                return Result<GateTicket>.Failure("ticket.upgrade_required", "This old group QR has been replaced. Download the individual seat tickets from My Tickets.");
+            var line = order.Seats.SingleOrDefault(s => requestedSeat is null || s.SeatId == new SeatId(requestedSeat.Value));
+            if (line is null || (requestedSeat is not null && !TicketCode.ValidSeat(settings, request.Code, orderId, order.CustomerId.Value, requestedSeat.Value))) return Missing<GateTicket>();
+            if (key is not null && (
+                await db.Set<SeatAdmissionRecord>().AnyAsync(a => a.ActorId == actor && a.RequestKey == key && (a.OrderId != order.Id || a.SeatId != line.SeatId), ct)
+                || await db.Set<AdmissionRecord>().AnyAsync(a => a.ActorId == actor && a.RequestKey == key && (a.OrderId != order.Id || order.SeatCount != 1), ct)))
+                return Result<GateTicket>.Failure("gate.conflict", "This request key belongs to another seat admission.");
+            // Legacy group admissions remain authoritative for EVERY constituent seat.
+            var legacy = await db.Set<AdmissionRecord>().SingleOrDefaultAsync(a => a.OrderId == order.Id, ct);
+            var admission = await db.Set<SeatAdmissionRecord>().SingleOrDefaultAsync(a => a.OrderId == order.Id && a.SeatId == line.SeatId, ct);
+            var status = admission is null && legacy is null ? "Ready" : "AlreadyUsed";
+            if (key is not null && admission is null && legacy is null)
             {
-                admission = new() { OrderId = new OrderId(orderId), ActorId = actor, RequestKey = key.Value, AdmittedAt = clock.GetUtcNow() };
-                db.Add(admission);
-                await db.SaveChangesAsync(ct);
-                status = "Admitted";
+                admission = new() { OrderId = order.Id, SeatId = line.SeatId, ActorId = actor, RequestKey = key.Value, AdmittedAt = clock.GetUtcNow() };
+                db.Add(admission); await db.SaveChangesAsync(ct); status = "Admitted";
             }
-            else if (key is not null && admission?.ActorId == actor && admission.RequestKey == key) status = "Replay";
-            var name = admission is null ? null : await db.Set<UserRecord>().Where(x => x.Id == admission.ActorId).Select(x => x.DisplayName).SingleAsync(ct);
+            else if (key is not null && ((admission?.ActorId == actor && admission.RequestKey == key)
+                || (requestedSeat is null && order.SeatCount == 1 && legacy?.ActorId == actor && legacy.RequestKey == key))) status = "Replay";
+            var admittedBy = legacy?.ActorId ?? admission?.ActorId;
+            var name = admittedBy is null ? null : await db.Set<UserRecord>().Where(u => u.Id == admittedBy).Select(u => u.DisplayName).SingleAsync(ct);
             await tx.CommitAsync(ct);
-            return Result<GateTicket>.Success(new(orderId, View(show), order.Seats.OrderBy(x => x.Label).Select(x => x.Label).ToArray(), status, admission?.AdmittedAt, name));
+            return Result<GateTicket>.Success(new(orderId, View(show), [line.Label], status, legacy?.AdmittedAt ?? admission?.AdmittedAt, name) { SeatId = line.SeatId.Value });
         }
         catch (SqlException e) when (e.Number is 1205 or 1222 or 51003)
         { return Result<GateTicket>.Failure("gate.busy", "Admission could not be confirmed. Retry with the same request key."); }
@@ -93,6 +102,15 @@ public sealed class SqlAdmissionStore(IDbContextFactory<TicketFlowDbContext> con
                           where order.EventId == new EventId(eventId)
                           orderby admission.AdmittedAt descending, admission.OrderId
                           select new { admission, order, user.DisplayName }).Take(100).ToListAsync(ct);
-        return Result<IReadOnlyList<AdmissionEntry>>.Success(rows.Select(x => new AdmissionEntry(x.admission.OrderId.Value, x.order.Seats.OrderBy(s => s.Label).Select(s => s.Label).ToArray(), x.admission.AdmittedAt, x.DisplayName)).ToArray());
+        var individual = await (from admission in db.Set<SeatAdmissionRecord>()
+                                join order in db.Orders on admission.OrderId equals order.Id
+                                join line in db.Set<OrderSeat>() on new { admission.OrderId, admission.SeatId } equals new { line.OrderId, line.SeatId }
+                                join user in db.Set<UserRecord>() on admission.ActorId equals user.Id
+                                where order.EventId == new EventId(eventId)
+                                orderby admission.AdmittedAt descending, admission.OrderId, admission.SeatId
+                                select new { admission, line.Label, user.DisplayName }).Take(100).ToListAsync(ct);
+        var entries = rows.Select(x => new AdmissionEntry(x.admission.OrderId.Value, x.order.Seats.OrderBy(s => s.Label).Select(s => s.Label).ToArray(), x.admission.AdmittedAt, x.DisplayName))
+            .Concat(individual.Select(x => new AdmissionEntry(x.admission.OrderId.Value, [x.Label], x.admission.AdmittedAt, x.DisplayName) { SeatId = x.admission.SeatId.Value }));
+        return Result<IReadOnlyList<AdmissionEntry>>.Success(entries.OrderByDescending(x => x.AdmittedAt).ThenBy(x => x.OrderId).ThenBy(x => x.SeatId).Take(100).ToArray());
     }
 }

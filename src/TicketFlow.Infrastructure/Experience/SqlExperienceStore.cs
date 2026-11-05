@@ -1,11 +1,10 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using TicketFlow.Application.Booking;
 using TicketFlow.Application.Catalog;
 using TicketFlow.Application.Experience;
 using TicketFlow.Domain.Common;
 using TicketFlow.Domain.Orders;
+using TicketFlow.Infrastructure.Admission;
 using TicketFlow.Infrastructure.Cancellations;
 using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
@@ -40,21 +39,31 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
                           select new { Order = order, Event = show, Seat = seat }).Take(100).ToListAsync(ct);
         var ids = rows.Select(x => x.Order.Id.Value).ToArray();
         var ready = (await db.Set<TicketDocument>().Where(x => x.CustomerId == customerId && ids.Contains(x.OrderId)).Select(x => x.OrderId).ToListAsync(ct)).ToHashSet();
-        return rows.Select(x => new TicketView(x.Order.Id.Value, new EventDetails(x.Event.Id.Value, x.Event.Slug, x.Event.Title, x.Event.Venue, x.Event.StartsAt),
-            Labels(x.Order), Tiers(x.Order), x.Order.Total.Amount, x.Order.Total.Currency, ready.Contains(x.Order.Id.Value),
-            ready.Contains(x.Order.Id.Value) ? Code(x.Order.Id.Value, customerId) : null)
-        { Seats = Lines(x.Order) }).ToArray();
+        var typedIds = ids.Select(id => new OrderId(id)).ToArray();
+        var admitted = await db.Set<SeatAdmissionRecord>().AsNoTracking().Where(a => typedIds.Contains(a.OrderId)).ToListAsync(ct);
+        var legacy = await db.Set<AdmissionRecord>().AsNoTracking().Where(a => typedIds.Contains(a.OrderId)).ToListAsync(ct);
+        return rows.Select(x => BuildTicket(x.Order, new EventDetails(x.Event.Id.Value, x.Event.Slug, x.Event.Title, x.Event.Venue, x.Event.StartsAt),
+            ready.Contains(x.Order.Id.Value), admitted, legacy)).ToArray();
     }
 
     public async Task<TicketView?> ReadyTicketAsync(Guid orderId, Guid customerId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
-        if (!await db.Orders.AnyAsync(x => x.Id == new OrderId(orderId) && x.CustomerId == new CustomerId(customerId) && x.Status == OrderStatus.Paid, ct)
-            || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == orderId && x.CustomerId == customerId, ct)) return null;
-        var detail = await OrderAsync(orderId, customerId, ct);
-        return detail is null ? null : new TicketView(orderId, detail.Event, detail.SeatLabel, detail.Tier,
-            detail.Order.Amount, detail.Order.Currency, true, Code(orderId, customerId))
-        { Seats = detail.Order.Seats };
+        var order = await db.Orders.AsNoTracking().Include(o => o.Seats).SingleOrDefaultAsync(o => o.Id == new OrderId(orderId) && o.CustomerId == new CustomerId(customerId) && o.Status == OrderStatus.Paid, ct);
+        if (order is null || !await db.Set<TicketDocument>().AnyAsync(t => t.OrderId == orderId && t.CustomerId == customerId, ct)) return null;
+        var show = await db.Events.SingleAsync(e => e.Id == order.EventId, ct);
+        return BuildTicket(order, new(show.Id.Value, show.Slug, show.Title, show.Venue, show.StartsAt), true,
+            await db.Set<SeatAdmissionRecord>().AsNoTracking().Where(a => a.OrderId == order.Id).ToListAsync(ct),
+            await db.Set<AdmissionRecord>().AsNoTracking().Where(a => a.OrderId == order.Id).ToListAsync(ct));
+    }
+    private TicketView BuildTicket(Order order, EventDetails show, bool ready, IReadOnlyList<SeatAdmissionRecord> admissions, IReadOnlyList<AdmissionRecord> legacy)
+    {
+        var old = legacy.SingleOrDefault(a => a.OrderId == order.Id);
+        var tickets = order.Seats.OrderBy(s => s.Label).Select(s => new SeatTicket(s.SeatId.Value, s.Label, s.Tier, s.Price.Amount, s.Price.Currency, ready,
+            ready ? TicketCode.CreateSeat(settings, order.Id.Value, order.CustomerId.Value, s.SeatId.Value) : null,
+            old?.AdmittedAt ?? admissions.SingleOrDefault(a => a.OrderId == order.Id && a.SeatId == s.SeatId)?.AdmittedAt)).ToArray();
+        return new(order.Id.Value, show, Labels(order), Tiers(order), order.Total.Amount, order.Total.Currency, ready, tickets.Length == 1 ? tickets[0].QrPayload : null)
+        { Seats = Lines(order), SeatTickets = tickets };
     }
 
     public async Task<IReadOnlyList<NotificationView>> NotificationsAsync(Guid customerId, CancellationToken ct)
@@ -100,20 +109,18 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
 
     public async Task<TicketView?> ValidateTicketAsync(string code, Guid organizerId, CancellationToken ct)
     {
-        if (code.Length > 200) return null;
-        var pieces = code.Split('.');
-        if (pieces.Length != 3 || pieces[0] != "TF1" || !Guid.TryParseExact(pieces[1], "N", out var id)) return null;
+        if (!TicketCode.TrySeat(code, out var id, out var requestedSeat)) return null;
         await using var db = await contexts.CreateDbContextAsync(ct);
-        var customer = await (from order in db.Orders
-                              join show in db.Events on order.EventId equals show.Id
-                              where order.Id == new OrderId(id) && order.Status == OrderStatus.Paid && show.OrganizerId == new CustomerId(organizerId)
-                              select new { order.CustomerId }).SingleOrDefaultAsync(ct);
-        if (customer is null) return null;
-        var expected = Encoding.UTF8.GetBytes(Code(id, customer.CustomerId.Value));
-        if (!CryptographicOperations.FixedTimeEquals(expected, Encoding.UTF8.GetBytes(code))) return null;
-        var detail = await OrderAsync(id, customer.CustomerId.Value, ct);
-        if (detail is null || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == id, ct)) return null;
-        return new TicketView(id, detail.Event, detail.SeatLabel, detail.Tier, detail.Order.Amount, detail.Order.Currency, true, null) { Seats = detail.Order.Seats };
+        var row = await (from order in db.Orders.AsNoTracking().Include(o => o.Seats)
+                         join show in db.Events on order.EventId equals show.Id
+                         where order.Id == new OrderId(id) && order.Status == OrderStatus.Paid && show.OrganizerId == new CustomerId(organizerId)
+                         select new { order, show }).SingleOrDefaultAsync(ct);
+        if (row is null || !await db.Set<TicketDocument>().AnyAsync(t => t.OrderId == id, ct)) return null;
+        if (requestedSeat is null && (row.order.SeatCount != 1 || !TicketCode.Valid(settings, code, id, row.order.CustomerId.Value))) return null;
+        var line = row.order.Seats.SingleOrDefault(s => requestedSeat is null || s.SeatId == new SeatId(requestedSeat.Value));
+        if (line is null || (requestedSeat is not null && !TicketCode.ValidSeat(settings, code, id, row.order.CustomerId.Value, line.SeatId.Value))) return null;
+        return new(id, new(row.show.Id.Value, row.show.Slug, row.show.Title, row.show.Venue, row.show.StartsAt), line.Label, line.Tier, line.Price.Amount, line.Price.Currency, true, null)
+        { Seats = [new(line.SeatId.Value, line.Label, line.Tier, line.Price.Amount, line.Price.Currency)] };
     }
 
     private static IReadOnlyList<BookedSeat> Lines(Order order) => order.Seats.OrderBy(x => x.Label)
@@ -121,5 +128,4 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
     private static string Labels(Order order) => string.Join(", ", order.Seats.OrderBy(x => x.Label).Select(x => x.Label));
     private static string Tiers(Order order) => string.Join(", ", order.Seats.Select(x => x.Tier).Distinct().Order());
 
-    private string Code(Guid orderId, Guid customerId) => TicketCode.Create(settings, orderId, customerId);
 }

@@ -21,6 +21,15 @@ internal static class ExperienceEndpoints
             catch (Exception error) when (error is Microsoft.Playwright.PlaywrightException or TimeoutException or System.ComponentModel.Win32Exception)
             { return Results.Problem(statusCode: 503, title: "Ticket PDF is temporarily unavailable. Please try again."); }
         }).RequireRateLimiting("booking").Produces(200, contentType: "application/pdf").ProducesProblem(404).ProducesProblem(503);
+        account.MapGet("/tickets/{id:guid}/seats/{seatId:guid}/download", async (Guid id, Guid seatId, IExperienceStore store, TicketPdfRenderer renderer, ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            var booking = await store.ReadyTicketAsync(id, Id(user), ct);
+            var seat = booking?.SeatTickets.SingleOrDefault(s => s.SeatId == seatId);
+            if (booking is null || seat is null) return Results.Problem(statusCode: 404, title: "Seat ticket is not ready or not found.");
+            try { return Results.File(await renderer.RenderAsync(TicketPdfRenderer.ForSeat(booking, seat), ct), "application/pdf", $"ticket-{id}-{seatId}.pdf"); }
+            catch (Exception error) when (error is Microsoft.Playwright.PlaywrightException or TimeoutException or System.ComponentModel.Win32Exception)
+            { return Results.Problem(statusCode: 503, title: "Ticket PDF is temporarily unavailable. Please try again."); }
+        }).RequireRateLimiting("booking").Produces(200, contentType: "application/pdf").ProducesProblem(404).ProducesProblem(503);
         account.MapGet("/notifications", async (IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) => Results.Ok(await store.NotificationsAsync(Id(user), ct))).Produces<IReadOnlyList<NotificationView>>();
         account.MapGet("/organizer/dashboard", async (IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) => Results.Ok(await store.DashboardAsync(Id(user), ct))).RequireAuthorization("Organizer").Produces<Dashboard>();
         account.MapPost("/organizer/tickets/validate", async (TicketCode request, IExperienceStore store, ClaimsPrincipal user, CancellationToken ct) =>

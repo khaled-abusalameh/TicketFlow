@@ -4,9 +4,11 @@ using TicketFlow.Application.Catalog;
 namespace TicketFlow.Application.Experience;
 
 public sealed record OrderDetails(BookingReceipt Order, EventDetails Event, string SeatLabel, string Tier);
+public sealed record SeatTicket(Guid SeatId, string Label, string Tier, decimal Amount, string Currency, bool Ready, string? QrPayload, DateTimeOffset? AdmittedAt);
 public sealed record TicketView(Guid OrderId, EventDetails Event, string SeatLabel, string Tier, decimal Amount, string Currency, bool Ready, string? QrPayload)
 {
     public IReadOnlyList<BookedSeat> Seats { get; init; } = [];
+    public IReadOnlyList<SeatTicket> SeatTickets { get; init; } = [];
 }
 public sealed record NotificationView(Guid OrderId, string Message, DateTimeOffset CreatedAt);
 public sealed record TierSales(Guid EventId, string Tier, string Currency, int Capacity, int Sold);
