@@ -7,7 +7,7 @@ for (const language of ['en', 'ar']) {
   test(`QR image preview, first admission and reuse rejection in ${language}`, async ({
     page,
     context,
-  }) => {
+  }, info) => {
     await mountApi(context);
     let used = false;
     let admissions = 0;
@@ -66,6 +66,9 @@ for (const language of ['en', 'ar']) {
       }),
     ).toBeVisible();
     await expect(page.locator('.history-entry')).toHaveCount(1);
+    await page
+      .locator('.result-panel')
+      .screenshot({ path: info.outputPath('admitted-' + language + '.png') });
     await page
       .getByRole('button', { name: language === 'ar' ? 'التذكرة التالية' : 'Next ticket' })
       .click();
@@ -142,4 +145,57 @@ test('camera denial offers alternatives and an uncertain admission retries the s
   ).toBeVisible();
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBe(keys[1]);
+});
+
+test('camera frames decode QR locally and camera tracks stop after preview', async ({
+  page,
+  context,
+}) => {
+  await mountApi(context);
+  const picture = await QRCode.toDataURL(code, { width: 500, margin: 4 });
+  await page.addInitScript((source) => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 500;
+      canvas.height = 500;
+      const ctx = canvas.getContext('2d')!;
+      const stream = canvas.captureStream(10);
+      const track = stream.getVideoTracks()[0];
+      (globalThis as unknown as { gateTestTrack: MediaStreamTrack }).gateTestTrack = track;
+      const timer = setInterval(() => {
+        if (track.readyState === 'ended') clearInterval(timer);
+        else ctx.drawImage(image, 0, 0);
+      }, 100);
+      return stream;
+    };
+  }, picture);
+  await context.route('**/api/v1/gate/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/events')) return route.fulfill({ json: [events[0]] });
+    if (path.endsWith('/admissions')) return route.fulfill({ json: [] });
+    expect(route.request().postDataJSON().code).toBe(code);
+    return route.fulfill({
+      json: {
+        orderId: ORDER_ID,
+        event: events[0],
+        seats: ['A01'],
+        status: 'Ready',
+        admittedAt: null,
+        admittedBy: null,
+      },
+    });
+  });
+  await page.goto('/gate');
+  await page.getByRole('combobox').selectOption(EVENT_ID);
+  await page.getByRole('button', { name: 'Start camera' }).click();
+  await expect(page.getByRole('heading', { name: 'Ready to confirm' })).toBeVisible();
+  await expect(page.locator('video')).toBeHidden();
+  expect(
+    await page.evaluate(
+      () => (globalThis as unknown as { gateTestTrack: MediaStreamTrack }).gateTestTrack.readyState,
+    ),
+  ).toBe('ended');
 });

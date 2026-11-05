@@ -10,6 +10,7 @@ export default defineConfig({
           '**/race.spec.ts',
           '**/venues-live.spec.ts',
           '**/groups-live.spec.ts',
+          '**/gate-live.spec.ts',
         ]),
   ],
   fullyParallel: false,

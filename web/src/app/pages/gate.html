@@ -97,6 +97,7 @@
               }}<textarea
                 name="code"
                 [(ngModel)]="code"
+                (ngModelChange)="invalidate()"
                 maxlength="256"
                 dir="ltr"
                 [disabled]="busy()"

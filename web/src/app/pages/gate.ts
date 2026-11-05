@@ -78,6 +78,13 @@ export class Gate implements OnDestroy {
       if (event === this.eventId) this.error.set(problem(e, this.ui, 'Admission history'));
     }
   }
+  invalidate(): void {
+    this.stopCamera();
+    this.ticket.set(null);
+    this.inspectedCode = '';
+    this.key = '';
+    this.error.set('');
+  }
   async inspect(): Promise<void> {
     if (this.busy() || !this.eventId || !this.code.trim()) return;
     this.stopCamera();
