@@ -77,6 +77,8 @@ public sealed class Order
         return Result<Unit>.Success(Unit.Value);
     }
 
+    public Result<Unit> RequestRefund() => Transition(OrderState.For(Status).RequestRefund());
+
     public Result<Unit> Cancel() => Transition(OrderState.For(Status).Cancel());
 
     public Result<Unit> Expire(DateTimeOffset now) => now < ExpiresAt

@@ -9,6 +9,12 @@ export type { Refresh$Params as Refresh$Params } from './fn/authentication/refre
 export { refresh as refresh } from './fn/authentication/refresh';
 export type { Register$Params as Register$Params } from './fn/authentication/register';
 export { register as register } from './fn/authentication/register';
+export type { MyBookings$Params as MyBookings$Params } from './fn/cancellations/my-bookings';
+export { myBookings as myBookings } from './fn/cancellations/my-bookings';
+export type { ManagedBooking$Params as ManagedBooking$Params } from './fn/cancellations/managed-booking';
+export { managedBooking as managedBooking } from './fn/cancellations/managed-booking';
+export type { CancelBooking$Params as CancelBooking$Params } from './fn/cancellations/cancel-booking';
+export { cancelBooking as cancelBooking } from './fn/cancellations/cancel-booking';
 export type { ListEvents$Params as ListEvents$Params } from './fn/events/list-events';
 export { listEvents as listEvents } from './fn/events/list-events';
 export type { GetEvent$Params as GetEvent$Params } from './fn/events/get-event';

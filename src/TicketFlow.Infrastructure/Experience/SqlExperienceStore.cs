@@ -6,6 +6,7 @@ using TicketFlow.Application.Catalog;
 using TicketFlow.Application.Experience;
 using TicketFlow.Domain.Common;
 using TicketFlow.Domain.Orders;
+using TicketFlow.Infrastructure.Cancellations;
 using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
 using TicketFlow.Infrastructure.Security;
@@ -59,8 +60,19 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
     public async Task<IReadOnlyList<NotificationView>> NotificationsAsync(Guid customerId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
-        return await db.Set<CustomerNotification>().Where(x => x.CustomerId == customerId).OrderByDescending(x => x.CreatedAt)
-            .Select(x => new NotificationView(x.OrderId, x.Message, x.CreatedAt)).Take(50).ToListAsync(ct);
+        var notes = await db.Set<CustomerNotification>().Where(x => x.CustomerId == customerId)
+            .OrderByDescending(x => x.CreatedAt).Select(x => new NotificationView(x.OrderId, x.Message, x.CreatedAt)).Take(50).ToListAsync(ct);
+        var cancellations = await (from cancellation in db.Set<CancellationRecord>()
+                                   join order in db.Orders on cancellation.OrderId equals order.Id
+                                   where order.CustomerId == new CustomerId(customerId)
+                                   orderby cancellation.RequestedAt descending
+                                   select cancellation).Take(50).ToListAsync(ct);
+        var noteIds = notes.Select(n => new OrderId(n.OrderId)).ToArray();
+        var cancelledNoteIds = (await db.Set<CancellationRecord>().Where(c => noteIds.Contains(c.OrderId)).Select(c => c.OrderId).ToListAsync(ct)).ToHashSet();
+        notes.RemoveAll(n => cancelledNoteIds.Contains(new OrderId(n.OrderId)));
+        notes.AddRange(cancellations.Select(c => new NotificationView(c.OrderId.Value,
+            c.CompletedAt is null ? "Cancellation accepted. Simulated refund pending; admission is disabled." : c.PaymentReference is null ? "Booking cancelled. No payment was taken." : "Booking cancelled. Simulated refund confirmed and seats released.", c.CompletedAt ?? c.RequestedAt)));
+        return notes.OrderByDescending(n => n.CreatedAt).Take(50).ToArray();
     }
 
     public async Task<Dashboard> DashboardAsync(Guid organizerId, CancellationToken ct)
@@ -75,7 +87,7 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
                            select new { tier.Key.EventId, tier.Key.Tier, tier.Key.Currency, Capacity = tier.Count(), Sold = tier.Count(x => x.SoldOrderId != null) }).ToListAsync(ct);
         var paid = from order in db.Orders
                    join show in db.Events on order.EventId equals show.Id
-                   where show.OrganizerId == owner && order.Status == OrderStatus.Paid
+                   where show.OrganizerId == owner && (order.Status == OrderStatus.Paid || order.Status == OrderStatus.RefundPending)
                    select order;
         var revenue = await paid.GroupBy(x => x.Total.Currency).Select(x => new RevenueTotal(x.Key, x.Sum(o => o.Total.Amount), x.Sum(o => o.SeatCount))).ToListAsync(ct);
         var since = new DateTimeOffset(clock.GetUtcNow().UtcDateTime.Date.AddDays(-29), TimeSpan.Zero);

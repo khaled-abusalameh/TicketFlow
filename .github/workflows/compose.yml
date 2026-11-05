@@ -51,6 +51,8 @@ jobs:
           npx playwright test e2e/groups-live.spec.ts --output=test-results/groups --reporter=list
           sleep 60
           npx playwright test e2e/gate-live.spec.ts --output=test-results/gate --reporter=list
+          sleep 60
+          npx playwright test e2e/cancellations-live.spec.ts --output=test-results/cancellations --reporter=list
       - name: Assert the race winner directly in SQL
         run: |
           proof=$(find web/test-results -name 'assert-*.sql' -print -quit)

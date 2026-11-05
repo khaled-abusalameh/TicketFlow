@@ -62,9 +62,43 @@ public sealed class OrderTests
         Assert.False(scenario.Order.Cancel().IsSuccess);
         Assert.False(scenario.Order.Expire(scenario.Order.ExpiresAt).IsSuccess);
         Assert.False(scenario.Order.ConfirmRefund("").IsSuccess);
+        Assert.False(scenario.Order.ConfirmRefund("sim-refund-42").IsSuccess);
+        Assert.True(scenario.Order.RequestRefund().IsSuccess);
+        Assert.Equal(OrderStatus.RefundPending, scenario.Order.Status);
+        Assert.False(scenario.Order.Pay("late-payment", scenario.Now).IsSuccess);
+        Assert.False(scenario.Order.Cancel().IsSuccess);
+        Assert.False(scenario.Order.Expire(scenario.Order.ExpiresAt).IsSuccess);
+        Assert.False(scenario.Order.RequestRefund().IsSuccess);
         Assert.True(scenario.Order.ConfirmRefund("sim-refund-42").IsSuccess);
         Assert.Equal(OrderStatus.Cancelled, scenario.Order.Status);
         Assert.Equal("sim-refund-42", scenario.Order.RefundReference);
+    }
+
+    [Fact]
+    public void Unpaid_and_terminal_orders_cannot_request_a_refund()
+    {
+        var scenario = new BookingScenario();
+        Assert.False(scenario.Order.RequestRefund().IsSuccess);
+        scenario.Order.Cancel();
+        Assert.False(scenario.Order.RequestRefund().IsSuccess);
+        Assert.False(scenario.Order.ConfirmRefund("sim-refund-invalid").IsSuccess);
+    }
+
+    [Fact]
+    public void Refunding_old_sale_cannot_release_a_new_hold_or_sale()
+    {
+        var scenario = new BookingScenario();
+        Assert.True(scenario.Seat.Sell(scenario.Hold, scenario.Order.Id, scenario.Customer, scenario.Now).IsSuccess);
+        Assert.False(scenario.Seat.ReleaseSale(OrderId.New()).IsSuccess);
+        Assert.True(scenario.Seat.ReleaseSale(scenario.Order.Id).IsSuccess);
+        var successor = TicketFlow.Domain.Booking.Hold.Create(scenario.Seat.EventId, scenario.Seat.Id, CustomerId.New(), scenario.Now).Value;
+        Assert.True(scenario.Seat.Reserve(successor, scenario.Now).IsSuccess);
+        Assert.False(scenario.Seat.ReleaseSale(scenario.Order.Id).IsSuccess);
+        Assert.Equal(successor.Id, scenario.Seat.ActiveHoldId);
+        var newOrder = OrderId.New();
+        Assert.True(scenario.Seat.Sell(successor, newOrder, successor.CustomerId, scenario.Now).IsSuccess);
+        Assert.False(scenario.Seat.ReleaseSale(scenario.Order.Id).IsSuccess);
+        Assert.Equal(newOrder, scenario.Seat.SoldOrderId);
     }
 
     [Theory]

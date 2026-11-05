@@ -26,4 +26,5 @@ if (builder.Configuration["ConnectionStrings:Redis"] is { } redis)
     signalR.AddStackExchangeRedis(redis, options => options.Configuration.ChannelPrefix = RedisChannel.Literal("ticketflow:signalr"));
 builder.Services.AddSingleton<SeatRealtimePublisher>();
 builder.Services.AddHostedService<DeliveryWorker>();
+builder.Services.AddHostedService<RefundRecoveryWorker>();
 await builder.Build().RunAsync();

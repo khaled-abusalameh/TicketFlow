@@ -1,0 +1,85 @@
+.bookings-page {
+  padding-bottom: 5rem;
+}
+.lookup,
+.booking-detail,
+.booking-list article {
+  border: 1px solid var(--line);
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-block: 1.5rem;
+}
+.lookup .row {
+  flex-wrap: wrap;
+  margin-block: 0.75rem;
+}
+.lookup input {
+  flex: 1;
+  min-width: 0;
+}
+.lookup .small {
+  max-width: 75ch;
+}
+.booking-detail {
+  border-inline-start: 4px solid var(--accent);
+}
+.booking-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 1rem;
+}
+.booking-list article {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.75rem;
+}
+.reference {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.seat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.seat-list li {
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.75rem;
+}
+textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.danger {
+  border-color: var(--ink);
+}
+dialog {
+  max-width: min(600px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: clamp(1rem, 4vw, 2rem);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+dialog h2,
+dialog p,
+dialog ul {
+  margin-block-end: 1rem;
+}
+dialog .row,
+.booking-detail .row {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

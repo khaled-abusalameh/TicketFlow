@@ -24,6 +24,7 @@ internal static class ApiEndpoints
         app.MapExperience();
         app.MapManagement();
         app.MapAdmission();
+        app.MapCancellations();
         var auth = app.MapGroup(AuthPath).RequireRateLimiting("login").WithTags("Authentication");
         auth.MapPost("/register", async (RegisterRequest request, IIdentityStore store, HttpContext context, CancellationToken ct) =>
         {
@@ -165,7 +166,7 @@ internal static class ApiEndpoints
         var status = error.Code.EndsWith("not_found", StringComparison.Ordinal) ? 404
             : error.Code.EndsWith("forbidden", StringComparison.Ordinal) ? 403
             : error.Code is "auth.credentials" or "auth.refresh_invalid" or "auth.refresh_reused" ? 401
-            : error.Code is "gate.busy" or "booking.busy" or "booking.unavailable" or "payment.unavailable" ? 503
+            : error.Code is "cancellation.busy" or "gate.busy" or "booking.busy" or "booking.unavailable" or "payment.unavailable" ? 503
             : error.Code.EndsWith("validation", StringComparison.Ordinal) || error.Code.StartsWith("money.", StringComparison.Ordinal)
                 || error.Code is "event.details" or "event.slug" or "event.past" or "seat.details" ? 400 : 409;
         return Results.Problem(statusCode: status, title: error.Message, type: "urn:ticketflow:problem:" + error.Code,

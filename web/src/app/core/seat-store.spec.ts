@@ -18,10 +18,11 @@ describe('Seat snapshot reconciliation', () => {
       mergeSeat({ ...seat, status: 'Held' }, { ...seat, revision: '0000000000000001' }).status,
     ).toBe('Held');
   });
-  it('does not resurrect sold inventory', () => {
+  it('accepts a newer authoritative refund snapshot', () => {
     expect(
       mergeSeat({ ...seat, status: 'Sold' }, { ...seat, revision: '0000000000000003' }).status,
-    ).toBe('Sold');
+    ).toBe('Available');
+    expect(mergeSeat({ ...seat, status: 'Sold' }, seat).status).toBe('Sold');
   });
   it('accepts equal-version expiry refreshes without changing seat identity', () => {
     expect(mergeSeat({ ...seat, status: 'Held' }, seat).status).toBe('Available');

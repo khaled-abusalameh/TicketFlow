@@ -11,6 +11,9 @@ internal static class ApiDocumentation
     private sealed record Operation(string Id, string Summary, string Description, int[] Errors);
     private static readonly Dictionary<string, Operation> Operations = new()
     {
+        ["GET api/v1/bookings"] = new("myBookings", "List own bookings including cancellations", "Latest 100 bookings with authoritative cancellation eligibility and full-group refund state. Refunds are simulated; no real funds move.", []),
+        ["GET api/v1/bookings/{orderId}"] = new("managedBooking", "Read an owned or assigned booking", "Owner, administrator, current venue manager or assigned event organizer. Inspectors cannot manage other customers. Unassigned identifiers return 404.", [404]),
+        ["POST api/v1/bookings/{orderId}/cancel"] = new("cancelBooking", "Cancel a whole booking and simulate its full refund", "Non-zero UUID Idempotency-Key and reason (5–300 characters) required. Owners before event start; authorized operators may cancel later. Any admission permanently forbids cancellation, including administrators. Pending bookings cancel without a refund. Paid bookings enter RefundPending, disabling admission; seats release atomically only after simulated refund acknowledgement. A durable worker retries failures. Repeat requests never issue a second logical refund. No partial-group cancellations or real funds.", [400, 403, 404, 409, 503]),
         ["GET api/v1/gate/events"] = new("gateEvents", "List assigned admission events", "Administrator or Inspector with current venue assignment. At most 200 published events. No financial or management access is granted to inspectors.", [403]),
         ["POST api/v1/gate/inspect"] = new("inspectAdmission", "Inspect a QR without admitting", "Select the intended event. A valid paid, worker-ready signed ticket returns Ready or AlreadyUsed. Preview does not reserve admission; confirm separately. No raw QR is returned or stored.", [403, 404, 503]),
         ["POST api/v1/gate/admit"] = new("admitTicket", "Record one-time group admission", "Requires a non-zero UUID Idempotency-Key. SQL serializes the ticket across devices. Admitted records one entry for all group seats; AlreadyUsed refuses a second entry and includes the first time/operator. Replay confirms the same operator/request was already recorded, and must not admit again. Current permissions are checked transactionally. No offline admission.", [400, 403, 404, 409, 503]),
@@ -75,7 +78,7 @@ internal static class ApiDocumentation
                     role.Enum = [JsonValue.Create("Customer"), JsonValue.Create("Organizer")];
                 // Web JSON accepts quoted numbers in requests, but responses always write numbers.
                 // Keep input SeatDraft flexible and document the actual numeric response contract.
-                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView" or "BookedSeat")
+                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView" or "BookedSeat" or "BookingManagement" or "CancellationView")
                     foreach (var property in context.JsonTypeInfo.Properties)
                         if (property.PropertyType == typeof(decimal) || property.PropertyType == typeof(int))
                             schema.Properties[property.Name] = new OpenApiSchema
@@ -134,7 +137,7 @@ internal static class ApiDocumentation
                     Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = problem } },
                 };
         }
-        if (description.Id is "holdSeat" or "holdSeats" or "payOrder" or "admitTicket")
+        if (description.Id is "holdSeat" or "holdSeats" or "payOrder" or "admitTicket" or "cancelBooking")
             Header(operation, "Idempotency-Key", true, "Non-zero UUID. Stable across retries of one logical operation.", "uuid", "11111111-2222-4333-8444-555555555555");
         if (description.Id is "refresh" or "logout") Header(operation, "X-TicketFlow-Request", true, "Same-origin CSRF header; value must be 1.", null, "1");
         if (description.Id == "getEvent") Header(operation, "If-None-Match", false, "Previously returned ETag, or *.", null, "\"previous-etag\"");

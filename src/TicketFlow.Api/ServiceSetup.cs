@@ -101,6 +101,8 @@ internal static class ServiceSetup
         var failureProbability = builder.Configuration.GetValue("Payments:FailureProbability", 0.15);
         builder.Services.AddSingleton<IPaymentGateway>(_ => new ResilientPaymentGateway(new UnstablePaymentSimulator(failureProbability)));
         builder.Services.AddScoped<BookingService>();
+        builder.Services.AddScoped<TicketFlow.Application.Cancellations.ICancellationStore, TicketFlow.Infrastructure.Cancellations.SqlCancellationStore>();
+        builder.Services.AddScoped<TicketFlow.Infrastructure.Cancellations.RefundProcessor>();
         builder.Services.AddSingleton<SeatRealtimePublisher>();
         return true;
     }

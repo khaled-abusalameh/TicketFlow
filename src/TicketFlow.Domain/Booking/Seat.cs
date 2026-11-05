@@ -60,6 +60,13 @@ public sealed class Seat
         return Result<Unit>.Success(Unit.Value);
     }
 
+    public Result<Unit> ReleaseSale(OrderId orderId)
+    {
+        if (SoldOrderId != orderId) return Result<Unit>.Failure("seat.sale_owner", "Only the current sold order can release this seat.");
+        SoldOrderId = null;
+        return Result<Unit>.Success(Unit.Value);
+    }
+
     public Result<Unit> Release(HoldId holdId)
     {
         if (ActiveHoldId != holdId)

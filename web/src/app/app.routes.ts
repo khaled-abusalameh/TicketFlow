@@ -36,6 +36,18 @@ export const routes: Routes = [
     title: 'My tickets — TicketFlow',
   },
   {
+    path: 'bookings',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/bookings').then((m) => m.Bookings),
+    title: 'Manage bookings — TicketFlow',
+  },
+  {
+    path: 'bookings/:id',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/bookings').then((m) => m.Bookings),
+    title: 'Manage booking — TicketFlow',
+  },
+  {
     path: 'organizer',
     canActivate: [organizerOnly],
     loadComponent: () => import('./pages/organizer').then((m) => m.Organizer),

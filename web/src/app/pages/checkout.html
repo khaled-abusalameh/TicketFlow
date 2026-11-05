@@ -42,6 +42,9 @@
             : ui.t('One last look. Then it’s yours.', 'نظرة أخيرة، والمقعد بصير إلك.')
         }}
       </p>
+      <a [routerLink]="['/bookings', id]">{{
+        ui.t('Manage or cancel this booking', 'إدارة أو إلغاء هذا الحجز')
+      }}</a>
     </header>
     <div class="split section checkout-layout">
       <section class="stack">
@@ -115,6 +118,15 @@
           <a routerLink="/tickets" class="button primary"
             >{{ ui.t('Go to my tickets', 'روح على تذاكري') }}<app-icon
           /></a>
+        } @else if (item.order.status !== 'Pending') {
+          <p class="notice" role="status">
+            {{
+              ui.t(
+                'This booking is closed for payment. Open booking management for its cancellation or refund status.',
+                'هذا الحجز غير متاح للدفع. افتح إدارة الحجز لمعرفة حالة الإلغاء أو الاسترجاع.'
+              )
+            }}
+          </p>
         } @else {
           <div class="payment-method">
             <div class="row between">

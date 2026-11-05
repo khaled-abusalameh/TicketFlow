@@ -11,6 +11,7 @@ export default defineConfig({
           '**/venues-live.spec.ts',
           '**/groups-live.spec.ts',
           '**/gate-live.spec.ts',
+          '**/cancellations-live.spec.ts',
         ]),
   ],
   fullyParallel: false,

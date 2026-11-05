@@ -7,7 +7,9 @@ export function mergeSeat(current: Seat, incoming: Seat): Seat {
   if (
     current.id !== incoming.id ||
     incoming.revision < current.revision ||
-    (current.status === 'Sold' && incoming.status !== 'Sold')
+    (current.status === 'Sold' &&
+      incoming.status !== 'Sold' &&
+      incoming.revision <= current.revision)
   )
     return current;
   return incoming;

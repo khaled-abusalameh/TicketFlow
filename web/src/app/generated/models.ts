@@ -4,7 +4,10 @@
 export type { AdmissionEntry } from './models/admission-entry';
 export type { AuthResponse } from './models/auth-response';
 export type { BookedSeat } from './models/booked-seat';
+export type { BookingManagement } from './models/booking-management';
 export type { BookingReceipt } from './models/booking-receipt';
+export type { CancellationRequest } from './models/cancellation-request';
+export type { CancellationView } from './models/cancellation-view';
 export type { Dashboard } from './models/dashboard';
 export type { EventDetails } from './models/event-details';
 export type { EventDraft } from './models/event-draft';
