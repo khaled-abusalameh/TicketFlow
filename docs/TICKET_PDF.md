@@ -1,6 +1,6 @@
 # Bilingual ticket PDF
 
-The **Download ticket PDF / تنزيل التذكرة PDF** action downloads an admission ticket containing both English and Arabic. It uses the approved paper/green/ink identity, Barlow Condensed and IBM Plex Sans Arabic, the actual event/venue, date, seat, tier, amount and booking reference. Arabic shaping and RTL are handled by Chromium; fonts are embedded so recipients do not need to install them. Text remains selectable. Tagged output is enabled, but PDF/UA compliance is not claimed.
+The **Download ticket PDF / طھظ†ط²ظٹظ„ ط§ظ„طھط°ظƒط±ط© PDF** action downloads an admission ticket containing both English and Arabic. It uses the approved paper/green/ink identity, Barlow Condensed and IBM Plex Sans Arabic, the actual event/venue, date, seat, tier, amount and booking reference. Arabic shaping and RTL are handled by Chromium; fonts are embedded so recipients do not need to install them. Text remains selectable. Tagged output is enabled, but PDF/UA compliance is not claimed.
 
 The usual format is one A5 page. Long titles use a compact layout; pathological maximum-length labels fall back to one A4 page rather than clipping or shrinking everything. Times are explicitly UTC because the current event model has no venue timezone. Event titles and venue names remain the organizer's original text; labels and explanatory text are bilingual. Demo payments are clearly marked.
 
@@ -36,10 +36,12 @@ python -m pip install -r scripts/requirements-pdf.txt
 python scripts/verify-ticket-pdfs.py path/to/pdf-output
 ```
 
-The checker rasterizes each PDF with `pdftoppm`, requires one page, embedded fonts, selectable Arabic/English text, the expected seat/amount, and decodes the QR from the rendered image. The complete decoded payload must match the tickets API payload. `--pdftoppm` accepts an explicit executable path. CI runs this for both template fixtures and the actual Compose download. Local dependencies and rendered review files are under `E:\TicketFlow\tooling` and `E:\TicketFlow\work\pdf-review`.
+The checker rasterizes each PDF with `pdftoppm`, requires one page per seat, embedded fonts, selectable Arabic/English text, the expected seat/amount, and decodes the QR from the rendered image. The complete decoded payload must match the tickets API payload. `--pdftoppm` accepts an explicit executable path. CI runs this for both template fixtures and the actual Compose download. Local dependencies and rendered review files are under `E:\TicketFlow\tooling` and `E:\TicketFlow\work\pdf-review`.
 
 The checked-in [preview](../output/pdf/ticketflow-bilingual-demo.pdf) contains synthetic fixture data and an intentionally invalid admission signature. It demonstrates the layout and scannable QR, and cannot admit anyone. Real downloaded tickets and their QR values are private artifacts and must not be committed.
 
 ## Group tickets
 
-Multi-seat orders produce one signed QR and one PDF with all seat labels, distinct tiers, aggregate amount and `ADMIT n`. The QR represents the entire group; individual check-in is outside this milestone. The fourth PDF fixture exercises ten maximum-length seat/tier names and verifies all labels remain on one page. [Group booking guide](GROUP_BOOKINGS.md).
+Each seat has an independent signed QR and bilingual PDF, including its own price and the shared booking reference. `GET /api/v1/tickets/{orderId}/seats/{seatId}/download` downloads that seat only. The existing order download returns a bundle with one page per seat. Both routes enforce ownership, Paid state and worker readiness; an unknown seat returns 404.
+
+The verifier checks every page, embedded fonts, Arabic/English text, seat/amount, and unique decoded QR payloads. Fixtures include a ten-page group and a two-page maximum-length group. See [independent ticket compatibility and deployment](INDEPENDENT_TICKETS.md).

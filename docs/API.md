@@ -95,7 +95,7 @@ Authentication routes allow 10 attempts/minute per IP. Booking, payment, ticket 
 
 ## SignalR contract (outside OpenAPI)
 
-Connect to `/hubs/seats` with the SignalR client's `accessTokenFactory`. JWT query-string transport is accepted only on that hub path when the browser transport requires it; never place tokens in REST URLs. `JoinEvent(eventId)` returns the current `SeatMap` and replaces the connection's previous event group. Receive `SeatChanged` messages with `{ eventId, seat, serverTime }`, where `seat` uses the same shape as the REST snapshot. Merge by revision to reject stale notifications. Reconnect and rejoin to obtain a fresh snapshot; connections close when authentication expires. OpenAPI covers the 44 HTTP operations, not the SignalR transport protocol.
+Connect to `/hubs/seats` with the SignalR client's `accessTokenFactory`. JWT query-string transport is accepted only on that hub path when the browser transport requires it; never place tokens in REST URLs. `JoinEvent(eventId)` returns the current `SeatMap` and replaces the connection's previous event group. Receive `SeatChanged` messages with `{ eventId, seat, serverTime }`, where `seat` uses the same shape as the REST snapshot. Merge by revision to reject stale notifications. Reconnect and rejoin to obtain a fresh snapshot; connections close when authentication expires. OpenAPI covers the 45 HTTP operations, not the SignalR transport protocol.
 
 ## Generate and review contracts
 
@@ -148,4 +148,8 @@ Four authenticated `/gate` operations support assigned event discovery, QR previ
 
 ## Cancellation contract
 
-The current snapshot documents 44 operations. [Cancellation policy and recovery](CANCELLATIONS.md) defines the owner/operator scopes, mandatory reason and idempotency header. A 200 response with RefundPending is accepted work, not refund confirmation. Every admitted order is ineligible, including administrator requests. All payment/refund behavior remains simulated.
+The current snapshot documents 45 operations. [Cancellation policy and recovery](CANCELLATIONS.md) defines the owner/operator scopes, mandatory reason and idempotency header. A 200 response with RefundPending is accepted work, not refund confirmation. Every admitted order is ineligible, including administrator requests. All payment/refund behavior remains simulated.
+
+## Independent seat tickets
+
+`TicketView.seatTickets` provides each seat ID, immutable label/tier/price, readiness, QR and nullable `admittedAt`. The parent `qrPayload` is null for groups; a single-seat parent exposes its seat QR for compatibility. Download one seat with `GET /api/v1/tickets/{orderId}/seats/{seatId}/download`, or all pages through the existing order download. Gate responses/history include optional `seatId`. Legacy group codes return 409 `ticket.upgrade_required`. [Compatibility and rollout](INDEPENDENT_TICKETS.md).

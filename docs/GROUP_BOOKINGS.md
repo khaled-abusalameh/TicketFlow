@@ -1,6 +1,6 @@
 # Group bookings
 
-A customer can toggle **1–10 available seats from the same event and currency**, review individual prices and the aggregate, then reserve the entire selection. A group has one customer, order, ten-minute expiry, simulated payment and signed ticket/QR. The QR represents the entire group; separate arrival/check-in, partial cancellation, refunds and splitting a group are not implemented.
+A customer can toggle **1–10 available seats from the same event and currency**, review individual prices and the aggregate, then reserve the entire selection. A group has one customer, order, ten-minute expiry and simulated payment. Each seat has its own signed ticket/QR and independent admission. Whole-order cancellation and simulated full refunds are supported before any seat enters; partial cancellation remains outside scope. See [independent tickets](INDEPENDENT_TICKETS.md).
 
 ## API and compatibility
 
@@ -28,7 +28,7 @@ One `OrderPaidV1` drives one ticket, notification and revenue projection. Its le
 
 The map supports mouse, keyboard and list selection, toggle removal and a visible maximum. The selected list shows each price and the total. Selection alone does not reserve inventory. If a selected seat becomes unavailable, submission is blocked until the customer removes it; the app never silently books a smaller group. Sign-in return URLs preserve all selected IDs.
 
-Checkout explains the shared payment and QR, with a price line per seat. Tickets and the bilingual PDF show the entire seat list and admission count. Normal tickets use A5; exceptionally long labels use one A4 sheet. Automated PDF verification includes ten 20-character seat labels, ten distinct 60-character tiers and maximum event/venue names.
+Checkout explains the shared payment and independent seat QRs. My Tickets shows one card per seat with its own price and entry status. Download one bilingual PDF per seat, or the booking bundle with one page per seat. Normal pages use A5; exceptionally long labels use A4. Tests cover ten distinct seat QR pages and maximum-length labels.
 
 ## Deployment and verification
 
@@ -39,4 +39,4 @@ Apply migrations before deploying the updated API and worker; back up the databa
 - `web/e2e/groups-live.spec.ts`: real overlapping groups, one 201 and one 409, retry, ownership, payment, worker, notification, QR validation and downloaded PDF. Opt in with `TICKETFLOW_FULL_STACK=1`; Compose runs it with real services and directly checks SQL inventory/order/hold counts.
 - `TicketPdfTests` plus `scripts/verify-ticket-pdfs.py`: one-page layout, embedded fonts, Arabic/English text, all seat labels, aggregate amount and decoded QR.
 
-No admission-consumption or cancellation endpoint is added in this milestone.
+Admission and cancellation are described in [gate operations](TICKET_ADMISSION.md) and [cancellation policy](CANCELLATIONS.md). Earlier milestone evidence below remains historical.

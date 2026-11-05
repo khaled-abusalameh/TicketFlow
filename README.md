@@ -12,7 +12,7 @@ Event ticketing built around one hard constraint: competing customers must never
 
 Prerequisites: .NET SDK from global.json and Node 24.22.2.
 
-Ready tickets download as a single Arabic/English admission PDF with embedded fonts and the same signed QR as the tickets screen. See [PDF setup and verification](docs/TICKET_PDF.md) and the [synthetic preview](output/pdf/ticketflow-bilingual-demo.pdf).
+Each ready seat downloads as an Arabic/English admission PDF with embedded fonts and its own signed QR. The booking download combines one page per seat. See [PDF setup and verification](docs/TICKET_PDF.md) and the [synthetic preview](output/pdf/ticketflow-bilingual-demo.pdf).
 
 ```sh
 dotnet run --project src/TicketFlow.Api
@@ -30,11 +30,11 @@ Open `/management` after signing in. Administrators approve accounts; venue mana
 
 ## Group bookings
 
-Choose up to ten seats in one event for one atomic reservation, payment and group QR. Checkout shows every seat and price; the bilingual PDF includes the complete seat list. [Behavior, compatibility and deployment](docs/GROUP_BOOKINGS.md) · [Native and Compose verification](docs/evidence/013-group-bookings.md).
+Choose up to ten seats in one event for one atomic reservation and payment, with a separate ticket/QR per seat. Members can arrive independently; download individual bilingual PDFs or all pages together. [Behavior, compatibility and deployment](docs/GROUP_BOOKINGS.md) · [Native and Compose verification](docs/evidence/013-group-bookings.md).
 
 ## Ticket gate
 
-Approve a Ticket inspector account, assign its venue, then open `/gate` to scan, inspect and confirm one-time group entry. Duplicate scans show the original operator/time and cannot create another admission. [Account setup and operating guide](docs/TICKET_ADMISSION.md).
+Approve a Ticket inspector account, assign its venue, then open `/gate` to scan, inspect and confirm one-time seat entry. Duplicate scans show the original operator/time and cannot create another admission. [Account setup and operating guide](docs/TICKET_ADMISSION.md).
 
 ## API reference
 

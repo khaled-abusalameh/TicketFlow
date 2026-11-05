@@ -144,14 +144,14 @@ sequenceDiagram
     Inspector->>API: Preview selected event + signed QR
     API->>SQL: Current venue permission, paid/ready order, admission status
     API-->>Inspector: Seats and Ready / AlreadyUsed
-    Inspector->>API: Confirm group entry + stable request key
+    Inspector->>API: Confirm seat entry + stable request key
     API->>SQL: Transaction: shared permission lock, request lock, order update lock
-    API->>SQL: Recheck scope/signature/paid state and unique order ledger
+    API->>SQL: Recheck scope/signature/paid state and unique order/seat ledger
     SQL-->>API: Commit one admission or return prior entry
     API-->>Inspector: Admitted / AlreadyUsed / Replay
 ```
 
-The ledger has one row per order, with the inspector, UTC timestamp and request key. A preview is not a reservation: simultaneous gates recheck under the same SQL order lock. Shared permission locks allow different tickets to proceed while serializing against management revocations. The PK is a second uniqueness fence; actor/request uniqueness preserves retry intent. A group QR consumes the complete order once. [Setup, response semantics and recovery](TICKET_ADMISSION.md).
+The new SeatAdmissions ledger has one row per order/seat, with the inspector, UTC timestamp and request key. Legacy Admissions rows remain authoritative for every seat in their order. A preview is not a reservation: simultaneous gates recheck under the same SQL order lock. Shared permission locks allow different tickets to proceed while serializing against management revocations. The PK is a second uniqueness fence; actor/request uniqueness preserves retry intent. Each seat QR consumes only its seat; any admission prevents whole-order cancellation. [Setup, response semantics and recovery](TICKET_ADMISSION.md).
 
 ## Cancellation and refund recovery
 

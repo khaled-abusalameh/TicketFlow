@@ -70,3 +70,5 @@ ORDER BY RetryAt, OrderId;
 ```
 
 Tests cover all three reservation strategies, lost refund acknowledgements/process recovery, duplicate keys, owner/scoped-role revocation, admission/payment races, old projections, bilingual confirmation/accessibility, and a real SQL/browser cancellation → seat reuse → admission scenario. See the milestone evidence for actual run results.
+
+Independent seat admission checks both ledgers. Entry by even one group member blocks cancellation of the entire order, including administrator requests. Partial-seat cancellation/refund remains outside scope.
