@@ -32,9 +32,13 @@ Open `/management` after signing in. Administrators approve accounts; venue mana
 
 Choose up to ten seats in one event for one atomic reservation, payment and group QR. Checkout shows every seat and price; the bilingual PDF includes the complete seat list. [Behavior, compatibility and deployment](docs/GROUP_BOOKINGS.md) · [Native and Compose verification](docs/evidence/013-group-bookings.md).
 
+## Ticket gate
+
+Approve a Ticket inspector account, assign its venue, then open `/gate` to scan, inspect and confirm one-time group entry. Duplicate scans show the original operator/time and cannot create another admission. [Account setup and operating guide](docs/TICKET_ADMISSION.md).
+
 ## API reference
 
-Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 37 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
+Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 41 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
 
 ## Architecture
 

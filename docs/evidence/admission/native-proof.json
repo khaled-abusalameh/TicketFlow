@@ -1,0 +1,14 @@
+{
+  "eventId": "4d4d7d86-e812-40e5-adee-2365eb131337",
+  "orderId": "9a583bc5-78b9-40ef-be58-add1dced375c",
+  "admissionRows": 1,
+  "seats": [
+    "A01",
+    "A02"
+  ],
+  "concurrentWinner": 1,
+  "reused": "AlreadyUsed",
+  "retry": "Replay",
+  "revokedTokenDenied": true,
+  "adminAndFinanceDenied": true
+}

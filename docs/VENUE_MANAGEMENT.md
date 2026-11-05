@@ -7,8 +7,9 @@ Open `/management` from **Venues / المسارح**. The page supports English/A
 | Permission | Account approval | Venues / halls | Event creation | Other boundaries |
 | --- | --- | --- | --- | --- |
 | Customer | None | No operational access | None | Own bookings and tickets |
+| Ticket inspector | Administrator approves | Assigned active venues, published hall-backed events only | None | QR preview, one-time whole-group admission and recent history; no finance or management |
 | Organizer | Administrator approves | Read layouts of explicitly assigned venues | Assigned active hall, current revision, free interval | Own event publication/reports/ticket validation |
-| Venue manager | Administrator approves | Create venues; edit only venues assigned as Manager, their halls and organizer assignments | None as manager; an assigned organizer or administrator creates events | Cannot approve global roles, appoint another manager or view administrator audit/users |
+| Venue manager | Administrator approves | Create venues; edit only venues assigned as Manager, their halls and organizer/inspector assignments | None as manager; an assigned organizer or administrator creates events | Cannot approve global roles, appoint another manager or view administrator audit/users |
 | Administrator | Initial local operator bootstrap, then administrator approval | All venues, halls and assignments | Any active hall; owns events created personally | Account approval, scoped manager assignment and audit; existing event-owner checks still protect another organizer's reports/ticket views |
 
 Global manager approval permits creating a new venue; it does **not** grant access to every existing venue. For an existing venue, the administrator must also assign the manager to it. A venue manager can assign an already-approved organizer to that venue, but cannot promote a customer into an organizer. Organizer permission is checked against SQL on every organizer request, so a stale access token cannot retain a revoked operational role.
@@ -84,3 +85,7 @@ Remove-Item Env:TICKETFLOW_FULL_STACK
 The live harness needs a running native stack or the complete Compose environment. Its fixture provisioning script requires local SQL/container operator privileges and only elevates generated `@example.test` accounts. This is test setup outside HTTP, not a public role-grant mechanism. Respect the authentication rate-limit window between real journeys. Test output stays on E: locally; no fixture tokens or passwords belong in committed evidence.
 
 Group booking, paid cancellation/refunds, dedicated gate staff and one-time admission/check-in remain subsequent milestones. Flexible aisle/section drawing, automatic draft interval expiry, recurrence and an invitation/email service are not implemented here. Existing container vulnerability findings remain documented in [SECURITY_INVENTORY.md](SECURITY_INVENTORY.md).
+
+## Gate staff
+
+Administrators can approve **Ticket inspector**; administrators and scoped managers can assign an already-approved inspector to a venue. Staff sign in again and open `/gate`. Removing the assignment or global Inspector role blocks subsequent gate operations even with an old JWT. [Arabic setup, gate workflow and duplicate-use rules](TICKET_ADMISSION.md).

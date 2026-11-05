@@ -133,3 +133,22 @@ flowchart LR
 `IVenueManagement` is the application boundary; its SQL adapter checks current permissions and serializes management mutations with a SQL application lock. The same transaction checks the hall revision and overlapping intervals before copying seats into the event. Later template edits cannot reshape sold or held event inventory. The shared lock deliberately favors correctness at this scale over parallel management throughput; it does not lock the booking hot path. Membership and hall foreign keys are enforced, while the event reference in the hall booking is a logical identifier. See [ADR 013](adr/013-venues-and-scoped-permissions.md) and the [responsibility matrix](VENUE_MANAGEMENT.md).
 
 Group orders retain one payment, expiry and projection identity while inventory ownership stays per seat. `OrderSeats` links all holds to their order; sorted inventory locks and one SQL commit prevent partial allocation/payment/expiry. Legacy primary seat/hold fields remain for client compatibility. [Group behavior and migration](GROUP_BOOKINGS.md).
+
+## One-time admission
+
+```mermaid
+sequenceDiagram
+    participant Inspector
+    participant API
+    participant SQL
+    Inspector->>API: Preview selected event + signed QR
+    API->>SQL: Current venue permission, paid/ready order, admission status
+    API-->>Inspector: Seats and Ready / AlreadyUsed
+    Inspector->>API: Confirm group entry + stable request key
+    API->>SQL: Transaction: shared permission lock, request lock, order update lock
+    API->>SQL: Recheck scope/signature/paid state and unique order ledger
+    SQL-->>API: Commit one admission or return prior entry
+    API-->>Inspector: Admitted / AlreadyUsed / Replay
+```
+
+The ledger has one row per order, with the inspector, UTC timestamp and request key. A preview is not a reservation: simultaneous gates recheck under the same SQL order lock. Shared permission locks allow different tickets to proceed while serializing against management revocations. The PK is a second uniqueness fence; actor/request uniqueness preserves retry intent. A group QR consumes the complete order once. [Setup, response semantics and recovery](TICKET_ADMISSION.md).

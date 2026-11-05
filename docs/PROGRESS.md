@@ -64,3 +64,9 @@ Group reservations, ticket-inspector/check-in accounts, cancellation/refunds and
 Delivered 1–10 seats in one atomic reservation/payment, shared expiry, complete checkout/ticket lines, one group QR and bilingual PDF, deterministic retry, per-seat realtime updates, seat-count dashboard totals and a backfilled OrderSeats migration. Verify, API contract and complete Compose passed on **0017049**; native upgrade/backfill and real overlapping-group payment/worker/PDF verification also passed. [Evidence 013](evidence/013-group-bookings.md) · [Usage and deployment](GROUP_BOOKINGS.md).
 
 SQL2022 connectivity was restored following the explicitly approved restart. Local updated API/worker are running on E:. This milestone is complete; stop here. Inspector/check-in, cancellations/refunds and group splitting remain separate work.
+
+## User-requested inspector / one-time admission milestone — 2026-11-05
+
+Delivered administrator-approved Ticket inspector accounts and scoped venue assignments, `/gate` camera/image/paste QR inspection, explicit whole-group entry confirmation, one immutable SQL admission per order, duplicate/retry outcomes, operator/time history and transactional revocation checks. Final application/test code **3346e07** passed Verify, API contract and complete Compose. Native concurrent inspector confirmation and direct SQL ledger assertions passed. [Evidence 014](evidence/014-ticket-admission.md) · [Arabic account setup and operating guide](TICKET_ADMISSION.md).
+
+The local additive migration was applied after an E: backup; updated API/worker and Angular application are available. This milestone is complete; stop here. Cancellation/refunds, partial arrivals, ticket splitting and re-entry remain separate tasks.

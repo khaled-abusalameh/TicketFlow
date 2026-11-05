@@ -30,3 +30,7 @@ The included SQL deliberately has **no DELETE statements**. On 2026-11-03 it ran
 Keep original broker MessageId, consumer identity and domain OrderId when replaying a dead letter. Check the underlying exception, fix it, and replay a small inspected batch; confirm its projection and inbox transaction committed before continuing. Never generate new IDs to evade deduplication. Outbox republish after a crash is expected; SQL projection uniqueness and inbox receipts protect the duplicate delivery path.
 
 A restored SQL backup can move inbox and idempotency state backward while RabbitMQ or an external provider retains later effects. Quiesce traffic/consumers, identify the common recovery point and reconcile before resuming. The simulated provider does not implement durable real-money reconciliation; that remains a production prerequisite. See [operations and backups](OPERATIONS.md).
+
+## Admission ledger
+
+Keep `Admissions` and its actor/request keys with the orders. Never prune or reset used-ticket state while tickets may still be presented. Restoring a backup or rolling back the admission migration can reopen consumed tickets: close entry, reconcile every post-backup admission and verify the ledger before resuming. Admission order/operator foreign keys are restrictive. No admission cleanup or undo endpoint is implemented.
