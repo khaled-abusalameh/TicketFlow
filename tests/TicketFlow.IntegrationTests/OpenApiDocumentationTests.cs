@@ -26,7 +26,7 @@ public sealed class OpenApiDocumentationTests
         var json = await client.GetStringAsync("/openapi/v1.json");
         var spec = JsonNode.Parse(json)!;
         var paths = spec["paths"]!.AsObject();
-        Assert.Equal(37, paths.Sum(path => path.Value!.AsObject().Count));
+        Assert.Equal(41, paths.Sum(path => path.Value!.AsObject().Count));
         var ids = new HashSet<string>();
         foreach (var path in paths)
         {

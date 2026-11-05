@@ -3,7 +3,7 @@ using TicketFlow.Domain.Common;
 
 namespace TicketFlow.Application.Venues;
 
-public sealed record ManagementAccess(bool Administrator, bool VenueManager, bool Organizer);
+public sealed record ManagementAccess(bool Administrator, bool VenueManager, bool Organizer) { public bool Inspector { get; init; } }
 public sealed record ManagedUser(Guid Id, string Email, string DisplayName, string Permission);
 public sealed record PermissionChange(string Email, string Permission);
 public sealed record VenueDraft(string Name, string Address);

@@ -1,0 +1,246 @@
+<div class="wrap gate-page">
+  <header class="page-head">
+    <span class="eyebrow">TICKETFLOW / {{ ui.t('ADMISSION', 'الدخول') }}</span>
+    <h1>{{ ui.t('TICKET GATE.', 'فحص الدخول.') }}</h1>
+    <p>
+      {{
+        ui.t(
+          'Inspect the ticket, then confirm entry once for the whole group.',
+          'افحص التذكرة، ثم أكّد الدخول مرة واحدة للمجموعة كاملة.'
+        )
+      }}
+    </p>
+  </header>
+  @if (loading()) {
+    <p role="status">{{ ui.t('Loading your assigned events…', 'تحميل فعالياتك المعيّنة…') }}</p>
+  }
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (!loading() && !events().length) {
+    <section class="panel stack">
+      <h2>{{ ui.t('No admission events available', 'لا توجد فعاليات متاحة للفحص') }}</h2>
+      <p>
+        {{
+          ui.t(
+            'An administrator must approve your Ticket inspector account, then a venue manager assigns you to a theatre. Sign in again after approval.',
+            'مدير النظام يعتمد حسابك كموظف فحص، ثم مدير المسرح يعيّنك للمسرح. سجّل دخولك مجددًا بعد الاعتماد.'
+          )
+        }}
+      </p>
+      <button class="button" (click)="load()">{{ ui.t('Refresh access', 'تحديث الصلاحية') }}</button
+      ><a routerLink="/management">{{ ui.t('Venues & permissions', 'المسارح والصلاحيات') }}</a>
+    </section>
+  }
+  @if (events().length) {
+    <label class="field event-choice"
+      >{{ ui.t('Admission event', 'فعالية الدخول')
+      }}<select [(ngModel)]="eventId" (ngModelChange)="changeEvent()" [disabled]="busy()">
+        <option value="">
+          {{ ui.t('Choose the event at this gate', 'اختر فعالية هذه البوابة') }}
+        </option>
+        @for (event of events(); track event.id) {
+          <option [value]="event.id">
+            {{ event.title }} · {{ event.venue }} ·
+            {{ ui.date(event.startsAt, { day: 'numeric', month: 'short', year: 'numeric' }) }}
+          </option>
+        }
+      </select></label
+    >
+    @if (eventId) {
+      <div class="gate-layout">
+        <section class="panel stack">
+          <h2>{{ ui.t('Scan & inspect', 'امسح وافحص') }}</h2>
+          <div class="scan-actions">
+            <button
+              class="button"
+              [disabled]="busy() || cameraPending() || camera()"
+              (click)="startCamera()"
+            >
+              {{ ui.t('Start camera', 'تشغيل الكاميرا') }}
+            </button>
+            @if (camera() || cameraPending()) {
+              <button class="button" (click)="stopCamera()">
+                {{ ui.t('Stop camera', 'إيقاف الكاميرا') }}
+              </button>
+            }
+          </div>
+          <video
+            #video
+            [hidden]="!camera()"
+            autoplay
+            muted
+            playsinline
+            [attr.aria-label]="ui.t('QR camera preview', 'معاينة كاميرا QR')"
+          ></video>
+          @if (camera()) {
+            <p role="status">
+              {{
+                ui.t(
+                  'Hold the QR in view. Scanning only opens a preview.',
+                  'وجّه QR للكاميرا. المسح يفتح المعاينة فقط.'
+                )
+              }}
+            </p>
+          }
+          <label class="field"
+            >{{ ui.t('Choose a QR image', 'اختر صورة QR')
+            }}<input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              [disabled]="busy()"
+              (change)="image($event)"
+          /></label>
+          <form (ngSubmit)="inspect()" class="stack">
+            <label class="field"
+              >{{ ui.t('QR code', 'رمز QR')
+              }}<textarea
+                name="code"
+                [(ngModel)]="code"
+                maxlength="256"
+                dir="ltr"
+                [disabled]="busy()"
+                autocomplete="off"
+                spellcheck="false"
+              ></textarea></label
+            ><button class="button primary" [disabled]="busy() || !code.trim()">
+              {{
+                busy() ? ui.t('Checking…', 'جاري التحقق…') : ui.t('Inspect ticket', 'فحص التذكرة')
+              }}
+            </button>
+          </form>
+          <p class="small muted">
+            {{
+              ui.t(
+                'Online connection required. Images stay on this device. USB scanners can type into the code field.',
+                'الاتصال مطلوب. الصور تبقى على جهازك. قارئ USB يقدر يكتب في حقل الرمز.'
+              )
+            }}
+          </p>
+        </section>
+        <section class="panel stack result-panel" aria-live="polite" aria-atomic="true">
+          @if (ticket(); as item) {
+            @switch (item.status) {
+              @case ('Ready') {
+                <h2>{{ ui.t('Ready to confirm', 'جاهزة للتأكيد') }}</h2>
+                <p>
+                  {{
+                    ui.t(
+                      'No entry recorded yet. Confirm only when the whole group is present.',
+                      'لم يُسجّل دخول بعد. أكّد فقط عند حضور المجموعة كاملة.'
+                    )
+                  }}
+                </p>
+              }
+              @case ('Admitted') {
+                <h2 class="admitted">{{ ui.t('ENTRY RECORDED', 'تم تسجيل الدخول') }}</h2>
+                <p>
+                  {{
+                    ui.t(
+                      'This group may enter. This ticket cannot be used again.',
+                      'يُسمح لهذه المجموعة بالدخول. لا يمكن استخدام التذكرة مجددًا.'
+                    )
+                  }}
+                </p>
+              }
+              @case ('Replay') {
+                <h2>
+                  {{
+                    ui.t(
+                      'ALREADY RECORDED — DO NOT ADMIT AGAIN',
+                      'الطلب مسجّل سابقًا — لا تسمح بالدخول مجددًا'
+                    )
+                  }}
+                </h2>
+                <p>
+                  {{
+                    ui.t(
+                      'Your earlier confirmation succeeded. This retry creates no new entry.',
+                      'تأكيدك السابق نجح. إعادة المحاولة لا تسجّل دخولًا جديدًا.'
+                    )
+                  }}
+                </p>
+              }
+              @default {
+                <h2 class="used">
+                  {{ ui.t('ALREADY USED — ENTRY REFUSED', 'مستخدمة سابقًا — الدخول مرفوض') }}
+                </h2>
+              }
+            }
+            <h3>{{ item.event.title }}</h3>
+            <p>{{ item.event.venue }}</p>
+            <p class="seat-list">
+              <strong>{{ item.seats.length }} {{ ui.t('seat(s)', 'مقعد') }}</strong
+              ><br /><bdi>{{ item.seats.join(', ') }}</bdi>
+            </p>
+            @if (item.admittedAt) {
+              <p>
+                {{ ui.t('First entry', 'الدخول الأول') }}:
+                {{
+                  ui.date(item.admittedAt, {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })
+                }}<br />{{ ui.t('Recorded by', 'سجّله') }}: {{ item.admittedBy }}
+              </p>
+            }
+            @if (item.status === 'Ready') {
+              <button class="button primary" [disabled]="busy()" (click)="admit()">
+                {{ ui.t('Confirm group entry', 'تأكيد دخول المجموعة') }}
+              </button>
+            }
+            <button class="button" [disabled]="busy()" (click)="next()">
+              {{ ui.t('Next ticket', 'التذكرة التالية') }}
+            </button>
+          } @else {
+            <h2>{{ ui.t('Waiting for a ticket', 'بانتظار تذكرة') }}</h2>
+            <p>
+              {{
+                ui.t(
+                  'The event and all seats appear here before you confirm entry.',
+                  'تظهر الفعالية وكل المقاعد هون قبل تأكيد الدخول.'
+                )
+              }}
+            </p>
+          }
+        </section>
+      </div>
+      <section class="section stack">
+        <div class="row between">
+          <h2>{{ ui.t('Recent admissions', 'آخر عمليات الدخول') }}</h2>
+          <button class="button small" [disabled]="busy()" (click)="refreshHistory()">
+            {{ ui.t('Refresh history', 'تحديث السجل') }}
+          </button>
+        </div>
+        <p class="small muted">
+          {{
+            ui.t(
+              'Latest 100 entries for the selected event.',
+              'آخر ١٠٠ عملية دخول للفعالية المختارة.'
+            )
+          }}
+        </p>
+        @for (entry of history(); track entry.orderId) {
+          <div class="history-entry">
+            <bdi>{{ entry.seats.join(', ') }}</bdi
+            ><span>{{ entry.admittedBy }}</span
+            ><span>{{
+              ui.date(entry.admittedAt, {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })
+            }}</span>
+          </div>
+        } @empty {
+          <p>{{ ui.t('No entries recorded yet.', 'لا توجد عمليات دخول بعد.') }}</p>
+        }
+      </section>
+    }
+  }
+</div>

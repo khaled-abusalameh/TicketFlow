@@ -11,6 +11,10 @@ internal static class ApiDocumentation
     private sealed record Operation(string Id, string Summary, string Description, int[] Errors);
     private static readonly Dictionary<string, Operation> Operations = new()
     {
+        ["GET api/v1/gate/events"] = new("gateEvents", "List assigned admission events", "Administrator or Inspector with current venue assignment. At most 200 published events. No financial or management access is granted to inspectors.", [403]),
+        ["POST api/v1/gate/inspect"] = new("inspectAdmission", "Inspect a QR without admitting", "Select the intended event. A valid paid, worker-ready signed ticket returns Ready or AlreadyUsed. Preview does not reserve admission; confirm separately. No raw QR is returned or stored.", [403, 404, 503]),
+        ["POST api/v1/gate/admit"] = new("admitTicket", "Record one-time group admission", "Requires a non-zero UUID Idempotency-Key. SQL serializes the ticket across devices. Admitted records one entry for all group seats; AlreadyUsed refuses a second entry and includes the first time/operator. Replay confirms the same operator/request was already recorded, and must not admit again. Current permissions are checked transactionally. No offline admission.", [400, 403, 404, 409, 503]),
+        ["GET api/v1/gate/events/{eventId}/admissions"] = new("admissionHistory", "Read recent admissions for an assigned event", "Latest 100 admissions, with group seats, operator and UTC time. Requires current admission permission for this event.", [403]),
         ["POST api/v1/auth/register"] = new("register", "Create a customer account", "Returns an access token and sets the HttpOnly tf_refresh cookie. The legacy organizer flag is ignored; operational permissions require administrator approval.", [400, 409]),
         ["POST api/v1/auth/login"] = new("login", "Sign in", "Returns a short-lived JWT and a rotating HttpOnly refresh cookie. Tokens and cookies must never be logged.", [400, 401]),
         ["POST api/v1/auth/refresh"] = new("refresh", "Rotate the refresh session", "Requires the tf_refresh cookie and X-TicketFlow-Request: 1. A reused refresh token revokes its family. Browser clients must use the same origin; the cookie is HttpOnly, SameSite=Strict and Secure outside Development.", [400, 401]),
@@ -35,7 +39,7 @@ internal static class ApiDocumentation
         ["POST api/v1/organizer/tickets/validate"] = new("validateTicket", "Validate a signed ticket for your event", "Organizer role and event ownership required. Invalid signatures, missing tickets and other-owner events return 404. Validation does not mark admission or prevent reuse at the gate.", [400, 404]),
         ["GET api/v1/management/access"] = new("managementAccess", "Read your current management permissions", "Database-authoritative administrator, venue-manager and organizer capabilities.", [400, 403, 404, 409]),
         ["GET api/v1/management/users"] = new("managementUsers", "Find registered accounts", "Administrator only. Email substring search; at most 50 accounts.", [400, 403, 404, 409]),
-        ["PUT api/v1/management/permissions"] = new("changePermission", "Approve or revoke an account permission", "Administrator only. Customer, Organizer, VenueManager or Administrator. Changing permission removes scoped grants and revokes refresh sessions; self-demotion is rejected.", [400, 403, 404, 409]),
+        ["PUT api/v1/management/permissions"] = new("changePermission", "Approve or revoke an account permission", "Administrator only. Customer, Organizer, Inspector, VenueManager or Administrator. Changing permission removes scoped grants and revokes refresh sessions; self-demotion is rejected.", [400, 403, 404, 409]),
         ["GET api/v1/management/audit"] = new("managementAudit", "Read permission and venue audit history", "Administrator only. Most recent 100 records, with actor and UTC timestamp.", [400, 403, 404, 409]),
         ["GET api/v1/management/venues"] = new("listVenues", "List your assigned venues", "At most 200 venues. Managers and organizers see only matching scoped grants; administrators see all.", [400, 403, 404, 409]),
         ["POST api/v1/management/venues"] = new("createVenue", "Create a theatre or venue", "Administrator or approved venue manager. The creator receives a venue manager grant.", [400, 403, 404, 409]),
@@ -63,6 +67,7 @@ internal static class ApiDocumentation
                 if (context.JsonTypeInfo.Type.Name is "BookingReceipt" or "TicketView") schema.Required.Remove("seats");
                 if (context.JsonTypeInfo.Type.Name == "GroupHoldRequest" && schema.Properties["seatIds"] is OpenApiSchema selection)
                 { selection.MinItems = 1; selection.MaxItems = 10; selection.UniqueItems = true; }
+                if (context.JsonTypeInfo.Type.Name == "ManagementAccess") schema.Required.Remove("inspector");
                 if (context.JsonTypeInfo.Type.Name == "RegisterRequest") schema.Required.Remove("organizer");
                 if (context.JsonTypeInfo.Type.Name == "SeatView" && schema.Properties["status"] is OpenApiSchema state)
                     state.Enum = [JsonValue.Create("Available"), JsonValue.Create("Held"), JsonValue.Create("Sold")];
@@ -129,7 +134,7 @@ internal static class ApiDocumentation
                     Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = problem } },
                 };
         }
-        if (description.Id is "holdSeat" or "holdSeats" or "payOrder")
+        if (description.Id is "holdSeat" or "holdSeats" or "payOrder" or "admitTicket")
             Header(operation, "Idempotency-Key", true, "Non-zero UUID. Stable across retries of one logical operation.", "uuid", "11111111-2222-4333-8444-555555555555");
         if (description.Id is "refresh" or "logout") Header(operation, "X-TicketFlow-Request", true, "Same-origin CSRF header; value must be 1.", null, "1");
         if (description.Id == "getEvent") Header(operation, "If-None-Match", false, "Previously returned ETag, or *.", null, "\"previous-etag\"");

@@ -244,6 +244,30 @@ namespace TicketFlow.Infrastructure.Migrations
                     b.ToTable("OrderSeats", (string)null);
                 });
 
+            modelBuilder.Entity("TicketFlow.Infrastructure.Admission.AdmissionRecord", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AdmittedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("OrderId");
+
+                    b.HasIndex("AdmittedAt");
+
+                    b.HasIndex("ActorId", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("Admissions", (string)null);
+                });
+
             modelBuilder.Entity("TicketFlow.Infrastructure.Messaging.CustomerNotification", b =>
                 {
                     b.Property<Guid>("OrderId")
@@ -824,6 +848,21 @@ namespace TicketFlow.Infrastructure.Migrations
                         });
 
                     b.Navigation("Price")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TicketFlow.Infrastructure.Admission.AdmissionRecord", b =>
+                {
+                    b.HasOne("TicketFlow.Infrastructure.Security.UserRecord", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TicketFlow.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

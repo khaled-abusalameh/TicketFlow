@@ -58,6 +58,7 @@ internal static class ServiceSetup
         builder.Services.AddScoped<SqlEventCatalog>();
         builder.Services.AddScoped<IEventDiscovery, SqlEventDiscovery>();
         builder.Services.AddScoped<IOrganizerStore, SqlOrganizerStore>();
+        builder.Services.AddScoped<TicketFlow.Application.Admission.IAdmissionStore, TicketFlow.Infrastructure.Admission.SqlAdmissionStore>();
         builder.Services.AddScoped<TicketFlow.Application.Venues.IVenueManagement, TicketFlow.Infrastructure.Venues.SqlVenueManagement>();
         builder.Services.AddScoped<IReportStore, SqlReportStore>();
         builder.Services.AddScoped<TicketFlow.Application.Experience.IExperienceStore, TicketFlow.Infrastructure.Experience.SqlExperienceStore>();

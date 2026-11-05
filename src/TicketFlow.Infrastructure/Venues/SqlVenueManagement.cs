@@ -46,7 +46,7 @@ public sealed class SqlVenueManagement(IDbContextFactory<TicketFlowDbContext> co
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         var u = await db.Set<UserRecord>().SingleOrDefaultAsync(x => x.Id == actor, ct);
-        return new(u?.IsAdministrator == true, u?.CanManageVenues == true, u?.Role == "Organizer" || u?.IsAdministrator == true);
+        return new(u?.IsAdministrator == true, u?.CanManageVenues == true, u?.Role == "Organizer" || u?.IsAdministrator == true) { Inspector = u?.Role == "Inspector" || u?.IsAdministrator == true };
     }
 
     public async Task<Result<IReadOnlyList<ManagedUser>>> UsersAsync(Guid actor, string? email, CancellationToken ct)
@@ -64,7 +64,7 @@ public sealed class SqlVenueManagement(IDbContextFactory<TicketFlowDbContext> co
         => WriteAsync<Unit>(actor, async (db, user) =>
         {
             if (!user.IsAdministrator) return Denied<Unit>();
-            if (!Text(change.Email, 254) || change.Permission is not ("Customer" or "Organizer" or "VenueManager" or "Administrator")) return Invalid<Unit>("Choose a registered account and a supported permission.");
+            if (!Text(change.Email, 254) || change.Permission is not ("Customer" or "Organizer" or "Inspector" or "VenueManager" or "Administrator")) return Invalid<Unit>("Choose a registered account and a supported permission.");
             var email = change.Email.Trim().ToUpperInvariant();
             var target = await db.Set<UserRecord>().SingleOrDefaultAsync(x => x.Email == email, ct);
             if (target is null) return Result<Unit>.Failure("user.not_found", "Ask this person to register first.");
@@ -72,7 +72,7 @@ public sealed class SqlVenueManagement(IDbContextFactory<TicketFlowDbContext> co
             if (actor == target.Id && change.Permission != "Administrator") return Invalid<Unit>("An administrator cannot remove their own administrator access.");
             target.IsAdministrator = change.Permission == "Administrator";
             target.CanManageVenues = change.Permission == "VenueManager";
-            target.Role = change.Permission == "Organizer" ? "Organizer" : "Customer";
+            target.Role = change.Permission is "Organizer" or "Inspector" ? change.Permission : "Customer";
             // Removing membership prevents a later re-promotion from silently restoring old scoped grants.
             db.RemoveRange(await db.Set<VenueMembership>().Where(x => x.UserId == target.Id).ToListAsync(ct));
             foreach (var family in await db.Set<RefreshFamily>().Where(x => x.UserId == target.Id && x.RevokedAt == null).ToListAsync(ct)) family.RevokedAt = clock.GetUtcNow();
@@ -139,13 +139,13 @@ public sealed class SqlVenueManagement(IDbContextFactory<TicketFlowDbContext> co
         => WriteAsync<Unit>(actor, async (db, u) =>
         {
             if (!await ManageAsync(db, u, venue, ct)) return Denied<Unit>();
-            if (!Text(change.Email, 254) || change.Permission is not ("Manager" or "Organizer")) return Invalid<Unit>("Choose a registered manager or organizer.");
+            if (!Text(change.Email, 254) || change.Permission is not ("Manager" or "Organizer" or "Inspector")) return Invalid<Unit>("Choose a registered manager or organizer.");
             if (change.Permission == "Manager" && !u.IsAdministrator) return Denied<Unit>();
             if (!await db.Set<VenueRecord>().AnyAsync(x => x.Id == venue, ct)) return Result<Unit>.Failure("venue.not_found", "Venue not found.");
             var email = change.Email.Trim().ToUpperInvariant();
             var person = await db.Set<UserRecord>().SingleOrDefaultAsync(x => x.Email == email, ct);
             if (person is null) return Result<Unit>.Failure("user.not_found", "Ask this person to register first.");
-            if ((change.Permission == "Manager" && !person.CanManageVenues) || (change.Permission == "Organizer" && person.Role != "Organizer")) return Invalid<Unit>("The administrator must approve the matching account permission first.");
+            if ((change.Permission == "Manager" && !person.CanManageVenues) || (change.Permission == "Organizer" && person.Role != "Organizer") || (change.Permission == "Inspector" && person.Role != "Inspector")) return Invalid<Unit>("The administrator must approve the matching account permission first.");
             var m = await db.Set<VenueMembership>().SingleOrDefaultAsync(x => x.VenueId == venue && x.UserId == person.Id, ct);
             if (m?.Permission == "Manager" && !u.IsAdministrator) return Denied<Unit>();
             if (m is null) db.Add(new VenueMembership { VenueId = venue, UserId = person.Id, Permission = change.Permission });

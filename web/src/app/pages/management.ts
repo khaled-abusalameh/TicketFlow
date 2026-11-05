@@ -90,6 +90,7 @@ export class Management {
   }
   permissionLabel(value: string): string {
     const labels: Record<string, [string, string]> = {
+      Inspector: ['Ticket inspector', 'موظف فحص التذاكر'],
       Administrator: ['Administrator', 'مدير النظام'],
       VenueManager: ['Venue manager', 'مدير مسرح'],
       Manager: ['Venue manager', 'مدير المسرح'],

@@ -19,6 +19,7 @@ internal static class ApiExamples
             "holdSeat" => new JsonObject { ["seatId"] = "cccccccc-1111-4222-8333-bbbbbbbbbbbb" },
             "createEvent" => JsonNode.Parse("""{"slug":"amman-night","title":"Amman After Hours / عمّان بعد العتمة","venue":"Amman Theatre","startsAt":"2030-12-12T17:30:00Z","seats":[{"label":"A01","tier":"Stalls","amount":35,"currency":"JOD"}]}"""),
             "createReport" => JsonNode.Parse("""{"fromUtc":"2030-12-01T00:00:00Z","untilUtc":"2031-01-01T00:00:00Z"}"""),
+            "inspectAdmission" or "admitTicket" => new JsonObject { ["eventId"] = Id, ["code"] = "TF1.example-only-not-a-valid-signature" },
             "validateTicket" => new JsonObject { ["code"] = "TF1.example-only-not-a-valid-signature" },
             _ => null,
         };
@@ -29,6 +30,9 @@ internal static class ApiExamples
         JsonNode? result = id switch
         {
             "register" or "login" or "refresh" => JsonNode.Parse("""{"accessToken":"EXAMPLE_NOT_A_VALID_TOKEN","expiresAt":"2030-12-01T12:15:00Z","user":{"id":"aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb","displayName":"Demo Customer","role":"Customer"}}"""),
+            "gateEvents" => new JsonArray(Event.DeepClone()),
+            "admissionHistory" => new JsonArray(),
+            "inspectAdmission" or "admitTicket" => new JsonObject { ["orderId"] = Id, ["event"] = Event.DeepClone(), ["seats"] = new JsonArray("A01"), ["status"] = id == "inspectAdmission" ? "Ready" : "Admitted", ["admittedAt"] = id == "inspectAdmission" ? null : "2030-12-12T17:00:00Z", ["admittedBy"] = id == "inspectAdmission" ? null : "Gate operator" },
             "listEvents" => new JsonObject { ["items"] = new JsonArray(Event.DeepClone()), ["nextCursor"] = null },
             "getEvent" or "createEvent" or "publishEvent" => Event.DeepClone(),
             "getSeats" => JsonNode.Parse("""{"eventId":"aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb","seats":[{"id":"cccccccc-1111-4222-8333-bbbbbbbbbbbb","label":"A01","tier":"Stalls","amount":35,"currency":"JOD","status":"Available","holdExpiresAt":null,"revision":"1"}]}"""),

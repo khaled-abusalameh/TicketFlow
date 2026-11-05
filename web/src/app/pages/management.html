@@ -67,7 +67,13 @@
                   >{{ ui.t('Account permission', 'صلاحية الحساب')
                   }}<select formControlName="permission">
                     @for (
-                      role of ['Customer', 'Organizer', 'VenueManager', 'Administrator'];
+                      role of [
+                        'Customer',
+                        'Organizer',
+                        'Inspector',
+                        'VenueManager',
+                        'Administrator',
+                      ];
                       track role
                     ) {
                       <option [value]="role">{{ permissionLabel(role) }}</option>
@@ -354,6 +360,7 @@
                       ><label class="field"
                         >{{ ui.t('Venue permission', 'صلاحية المسرح')
                         }}<select formControlName="permission">
+                          <option value="Inspector">{{ permissionLabel('Inspector') }}</option>
                           <option value="Organizer">{{ permissionLabel('Organizer') }}</option>
                           @if (access.administrator) {
                             <option value="Manager">{{ permissionLabel('Manager') }}</option>
@@ -372,7 +379,7 @@
                           ><span class="small muted email">{{ member.email }}</span>
                         </div>
                         <span class="badge">{{ permissionLabel(member.permission) }}</span>
-                        @if (access.administrator || member.permission === 'Organizer') {
+                        @if (access.administrator || member.permission !== 'Manager') {
                           <button
                             class="button quiet small"
                             [disabled]="busy()"

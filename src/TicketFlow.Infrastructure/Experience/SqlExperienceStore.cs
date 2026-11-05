@@ -109,11 +109,5 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
     private static string Labels(Order order) => string.Join(", ", order.Seats.OrderBy(x => x.Label).Select(x => x.Label));
     private static string Tiers(Order order) => string.Join(", ", order.Seats.Select(x => x.Tier).Distinct().Order());
 
-    private string Code(Guid orderId, Guid customerId)
-    {
-        // Domain separation keeps a ticket signature distinct from access-token signing.
-        var data = Encoding.UTF8.GetBytes("ticketflow:ticket:v1:" + orderId.ToString("D") + ":" + customerId.ToString("D"));
-        return "TF1." + orderId.ToString("N") + "." + Convert.ToHexString(HMACSHA256.HashData(settings.SigningKey, data));
-    }
+    private string Code(Guid orderId, Guid customerId) => TicketCode.Create(settings, orderId, customerId);
 }
-
