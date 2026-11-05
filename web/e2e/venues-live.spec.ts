@@ -64,7 +64,16 @@ test('real administrator, scoped manager and organizer create a hall-backed even
       (r) => r.url().endsWith('/management/venues') && r.request().method() === 'POST',
     );
     await adminPage.getByRole('button', { name: 'Save venue', exact: true }).click();
-    const venue = await (await venueResponse).json();
+    expect((await venueResponse).status()).toBe(200);
+    const persistedVenues = await (
+      await request.get('/api/v1/management/venues', {
+        headers: { Authorization: `Bearer ${admin.accessToken}` },
+      })
+    ).json();
+    const venue = persistedVenues.find(
+      (v: { name: string }) => v.name === 'Live venue ' + suffix.slice(0, 8),
+    );
+    expect(venue).toBeDefined();
     await adminPage.getByLabel('Member email', { exact: true }).fill(accounts['manager'].email);
     await adminPage
       .getByRole('combobox', { name: 'Venue permission', exact: true })
