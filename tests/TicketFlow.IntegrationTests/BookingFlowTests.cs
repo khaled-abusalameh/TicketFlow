@@ -52,7 +52,7 @@ public sealed class BookingFlowTests(SqlServerFixture fixture)
         var first = await Store.HoldAsync(command, CancellationToken.None);
         var replay = await Store.HoldAsync(command, CancellationToken.None);
         Assert.True(first.IsSuccess, first.Error?.Message);
-        Assert.Equal(first.Value, replay.Value);
+        Assert.Equivalent(first.Value, replay.Value, strict: true);
         var changed = await Store.HoldAsync(command with { SeatId = SeatId.New() }, CancellationToken.None);
         Assert.Equal("idempotency.conflict", changed.Error?.Code);
         await using var db = fixture.CreateContext();
@@ -71,7 +71,7 @@ public sealed class BookingFlowTests(SqlServerFixture fixture)
         var paid = await service.PayAsync(held.Value.OrderId, owner.Value, key, CancellationToken.None);
         Assert.True(paid.IsSuccess, paid.Error?.Message);
         var replay = await service.PayAsync(held.Value.OrderId, owner.Value, key, CancellationToken.None);
-        Assert.Equal(paid.Value, replay.Value);
+        Assert.Equivalent(paid.Value, replay.Value, strict: true);
         await using var db = fixture.CreateContext();
         Assert.Equal(OrderStatus.Paid, (await db.Orders.SingleAsync(x => x.Id == new OrderId(held.Value.OrderId), CancellationToken.None)).Status);
         Assert.Equal(HoldStatus.Consumed, (await db.Holds.SingleAsync(x => x.Id == new HoldId(held.Value.HoldId), CancellationToken.None)).Status);

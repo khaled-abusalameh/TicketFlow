@@ -47,11 +47,13 @@ jobs:
           npx playwright test e2e/worker.spec.ts --output=test-results/worker --reporter=list
           sleep 60
           npx playwright test e2e/venues-live.spec.ts --output=test-results/venues --reporter=list
+          sleep 60
+          npx playwright test e2e/groups-live.spec.ts --output=test-results/groups --reporter=list
       - name: Assert the race winner directly in SQL
         run: |
-          proof=$(find web/test-results -name assert-race.sql)
+          proof=$(find web/test-results -name 'assert-*.sql' -print -quit)
           test -n "$proof"
-          docker compose --env-file "$COMPOSE_ENV" exec -T sql bash -c 'SQLCMDPASSWORD="$(cat /run/secrets/sql-password)" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d TicketFlow_Compose -b' < "$proof"
+          docker compose --env-file "$COMPOSE_ENV" exec -T sql bash -c 'SQLCMDPASSWORD="$(cat /run/secrets/sql-password)" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d TicketFlow_Compose -b' < <(cat $(find web/test-results -name 'assert-*.sql'))
       - name: Verify the actual downloaded ticket PDF
         run: |
           sudo apt-get update && sudo apt-get install -y poppler-utils

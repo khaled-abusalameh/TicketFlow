@@ -143,39 +143,61 @@ export async function mountApi(
         nextCursor: null,
       });
     }
-    const eventMatch = /^\/events\/([^/]+)(?:\/(seats|holds))?$/.exec(path);
+    const eventMatch = /^\/events\/([^/]+)(?:\/(seats|holds|group-holds))?$/.exec(path);
     if (eventMatch) {
       const event = events.find((e) => e.id === eventMatch[1]);
       if (!event) return failure(route, 404, 'Event not found.');
       const seats = state.seats.get(event.id)!;
       if (eventMatch[2] === 'seats') return json(route, { eventId: event.id, seats });
-      if (eventMatch[2] === 'holds') {
+      if (eventMatch[2] === 'holds' || eventMatch[2] === 'group-holds') {
         if (!signed) return failure(route, 401, 'Sign in first.');
-        const seat = seats.find((s) => s.id === request.postDataJSON().seatId);
+        const body = request.postDataJSON();
+        const ids: string[] = body.seatIds || [body.seatId];
+        const selected = seats.filter((s) => ids.includes(s.id));
+        const seat = selected[0];
         const identity = userId + ':hold:' + key;
         if (state.keys.has(identity)) return json(route, state.keys.get(identity), 201);
-        if (!seat || seat.status !== 'Available')
+        if (
+          !seat ||
+          selected.length !== ids.length ||
+          selected.some((s) => s.status !== 'Available')
+        )
           return failure(
             route,
             409,
             'Another customer just reserved this seat. Choose another seat.',
             'seat.unavailable',
           );
-        seat.status = 'Held';
-        seat.revision = '0000000000000002';
-        seat.holdExpiresAt = new Date(Date.now() + 600000).toISOString();
+        const expiry = new Date(Date.now() + 600000).toISOString();
+        for (const item of selected) {
+          item.status = 'Held';
+          item.revision = '0000000000000002';
+          item.holdExpiresAt = expiry;
+        }
         const receipt: BookingReceipt = {
           orderId: randomUUID(),
           holdId: randomUUID(),
           seatId: seat.id,
-          expiresAt: seat.holdExpiresAt,
-          amount: seat.amount,
+          expiresAt: expiry,
+          seats: selected.map((s) => ({
+            seatId: s.id,
+            label: s.label,
+            tier: s.tier,
+            amount: s.amount,
+            currency: s.currency,
+          })),
+          amount: selected.reduce((sum, s) => sum + s.amount, 0),
           currency: seat.currency,
           status: 'Pending',
         };
         state.orders.set(receipt.orderId, {
           owner: userId,
-          detail: { order: receipt, event, seatLabel: seat.label, tier: seat.tier },
+          detail: {
+            order: receipt,
+            event,
+            seatLabel: selected.map((s) => s.label).join(', '),
+            tier: seat.tier,
+          },
         });
         state.keys.set(identity, receipt);
         state.holds++;
@@ -200,11 +222,16 @@ export async function mountApi(
       if (stored.detail.order.status !== 'Paid') {
         stored.detail.order.status = 'Paid';
         state.paid++;
-        const seat = state.seats
+        for (const seat of state.seats
           .get(stored.detail.event.id)!
-          .find((s) => s.id === stored.detail.order.seatId)!;
-        seat.status = 'Sold';
-        seat.revision = '0000000000000003';
+          .filter((s) =>
+            (
+              stored.detail.order.seats?.map((line) => line.seatId) || [stored.detail.order.seatId]
+            ).includes(s.id),
+          )) {
+          seat.status = 'Sold';
+          seat.revision = '0000000000000003';
+        }
       }
       return json(route, stored.detail.order);
     }
@@ -231,6 +258,7 @@ export async function mountApi(
             orderId: id,
             event: item.detail.event,
             seatLabel: item.detail.seatLabel,
+            seats: item.detail.order.seats,
             tier: item.detail.tier,
             amount: item.detail.order.amount,
             currency: item.detail.order.currency,

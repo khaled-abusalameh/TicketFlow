@@ -3,7 +3,14 @@ export default defineConfig({
   testDir: './e2e',
   testIgnore: [
     ...(process.env['TICKETFLOW_LIVE'] ? [] : ['**/live.spec.ts']),
-    ...(process.env['TICKETFLOW_FULL_STACK'] ? [] : ['**/worker.spec.ts', '**/race.spec.ts', '**/venues-live.spec.ts']),
+    ...(process.env['TICKETFLOW_FULL_STACK']
+      ? []
+      : [
+          '**/worker.spec.ts',
+          '**/race.spec.ts',
+          '**/venues-live.spec.ts',
+          '**/groups-live.spec.ts',
+        ]),
   ],
   fullyParallel: false,
   workers: 1,

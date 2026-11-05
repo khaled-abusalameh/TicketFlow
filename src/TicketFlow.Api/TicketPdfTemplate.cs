@@ -67,7 +67,11 @@ public static class TicketPdfTemplate
             .compact .stub { margin-top:12px; }
             .compact .seat { font-size:40px; }
             .compact .instructions { margin-top:13px; padding-top:10px; }
-            .group .seat { font-size:22px; line-height:1.4; }
+            .group main { padding:18px 24px 12px; }
+            .group .instructions { margin-top:10px; padding-top:8px; }
+            .group .seat { font-size:18px; line-height:1.3; }
+            .group .stub > div { min-width:0; }
+            .group .tier .value { font-size:11px; line-height:1.35; }
             </style></head><body class="{{compact}}"><main>
               <header class="row"><div class="brand">TICKETFLOW</div><div class="tag ar" lang="ar">تذكرة دخول<br><span lang="en" dir="ltr">{{admission}}</span></div></header>
               <div class="row eyebrow"><span>YOUR NIGHT. YOUR SEAT.</span><span class="ar" lang="ar">ليلتك إلها مقعد.</span></div>
