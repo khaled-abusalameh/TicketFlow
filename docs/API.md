@@ -26,6 +26,9 @@ All paths below are relative to `/api/v1`. Anonymous resource routes do not need
 | `GET /orders/{orderId}` | Order owner | 200 booking receipt |
 | `GET /orders/{id}/details` | Order owner | 200 checkout details |
 | `POST /orders/{orderId}/payment` | Order owner | 200 simulated payment receipt |
+| `GET /bookings` | Authenticated | 200 own latest 100 bookings, including cancellations |
+| `GET /bookings/{orderId}` | Owner or current scoped operator | 200 current cancellation eligibility and receipt |
+| `POST /bookings/{orderId}/cancel` | Owner before event start, or scoped operator; never admitted | 200 Cancelled or RefundPending; simulated full-group refund |
 | `GET /tickets` | Authenticated | 200 own tickets |
 | `GET /tickets/{id}/download` | Paid, ready ticket owner | 200 `application/pdf` attachment |
 | `GET /notifications` | Authenticated | 200 own in-app notifications |
@@ -142,3 +145,7 @@ Use `POST /api/v1/events/{eventId}/group-holds` with `seatIds` (1–10 distinct 
 ## Gate admission
 
 Four authenticated `/gate` operations support assigned event discovery, QR preview, atomic admission and recent history. Inspect `GateTicket.status`: `Admitted` is a new successful entry; `AlreadyUsed` and `Replay` must not admit again even though the typed response is HTTP 200. [Authorization, idempotency and response semantics](TICKET_ADMISSION.md).
+
+## Cancellation contract
+
+The current snapshot documents 44 operations. [Cancellation policy and recovery](CANCELLATIONS.md) defines the owner/operator scopes, mandatory reason and idempotency header. A 200 response with RefundPending is accepted work, not refund confirmation. Every admitted order is ineligible, including administrator requests. All payment/refund behavior remains simulated.

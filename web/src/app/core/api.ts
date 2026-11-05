@@ -148,6 +148,30 @@ export function problem(error: unknown, ui: Appearance, context = 'Request'): st
         'Too many attempts. Wait a minute, then try again.',
         'محاولات كثيرة. استنّى دقيقة وجرّب كمان مرة.',
       );
+    const cancellationMessages: Record<string, [string, string]> = {
+      'cancellation.admitted': [
+        'Entry was recorded. This booking cannot be cancelled or refunded.',
+        'تم تسجيل الدخول. هذا الحجز ما بنلغى ولا بسترد مبلغه.',
+      ],
+      'cancellation.forbidden': [
+        'Customer cancellation closes when the event starts. Contact an authorized operator.',
+        'بدأت الفعالية وانتهت مهلة إلغاء العميل. تواصل مع المنظّم أو مدير المسرح المخوّل.',
+      ],
+      'cancellation.closed': [
+        'This booking is no longer cancellable. Refresh its status.',
+        'هذا الحجز ما عاد متاح للإلغاء. حدّث حالته.',
+      ],
+      'cancellation.conflict': [
+        'This request key belongs to another cancellation. Refresh the booking before trying again.',
+        'هذا الطلب مرتبط بإلغاء سابق مختلف. حدّث حالة الحجز قبل المحاولة.',
+      ],
+      'cancellation.validation': [
+        'Enter a cancellation reason of 5–300 characters.',
+        'اكتب سبب الإلغاء من ٥ إلى ٣٠٠ حرف.',
+      ],
+    };
+    const cancellationMessage = cancellationMessages[String(error.error?.code || '')];
+    if (cancellationMessage) return ui.t(...cancellationMessage);
     if (error.status === 409)
       return ui.t(
         error.error?.title || 'This seat is no longer available. Choose another seat.',

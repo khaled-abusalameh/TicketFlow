@@ -115,7 +115,10 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
     await page.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
     const cancelled = await response;
     expect(cancelled.status()).toBe(200);
-    const result = await cancelled.json();
+    // Re-read durable state rather than retaining a browser response body across a dev-server reload.
+    const result = await (
+      await request.get(`/api/v1/bookings/${first.orderId}`, { headers: buyerHeaders })
+    ).json();
     expect(result.cancellation.status).toBe('Refunded');
     expect(result.cancellation.refundAmount).toBe(70);
     await expect(page.locator('.booking-detail')).toContainText('Simulated refund confirmed');

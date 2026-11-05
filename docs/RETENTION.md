@@ -34,3 +34,7 @@ A restored SQL backup can move inbox and idempotency state backward while Rabbit
 ## Admission ledger
 
 Keep `Admissions` and its actor/request keys with the orders. Never prune or reset used-ticket state while tickets may still be presented. Restoring a backup or rolling back the admission migration can reopen consumed tickets: close entry, reconcile every post-backup admission and verify the ledger before resuming. Admission order/operator foreign keys are restrictive. No admission cleanup or undo endpoint is implemented.
+
+## Cancellation ledger
+
+Retain `Cancellations` with orders and admissions, including actor/request keys, refund references and pending recovery fields. Foreign keys are restrictive. Never delete a pending row or reset its retry identity; this can lose recovery or duplicate a future real-provider effect. Reasons are user-supplied account data and must not appear in telemetry or public evidence. See [cancellation recovery](CANCELLATIONS.md).

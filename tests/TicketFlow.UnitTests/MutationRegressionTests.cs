@@ -91,6 +91,7 @@ public sealed class MutationRegressionTests
         var reference = new string('r', 120);
         Assert.True(s.Order.Pay(reference, s.Now).IsSuccess);
         Assert.Equal(reference, s.Order.PaymentReference);
+        Assert.True(s.Order.RequestRefund().IsSuccess);
         Assert.True(s.Order.ConfirmRefund(reference).IsSuccess);
         Assert.Equal(reference, s.Order.RefundReference);
     }

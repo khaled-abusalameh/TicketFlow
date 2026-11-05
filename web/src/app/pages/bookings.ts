@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Appearance } from '../core/appearance';
@@ -65,7 +66,18 @@ export class Bookings {
     try {
       this.rows.set(await this.api.mine());
       const id = this.selected()?.orderId;
-      if (id) this.selected.set(await this.api.get(id));
+      if (id) {
+        const pending = this.selected()?.status === 'RefundPending';
+        const updated = await this.api.get(id);
+        this.selected.set(updated);
+        if (pending && updated.cancellation?.status === 'Refunded')
+          this.notice.set(
+            this.ui.t(
+              'Simulated refund confirmed. All seats have been released.',
+              'تم تأكيد الاسترجاع التجريبي وتحرير كل المقاعد.',
+            ),
+          );
+      }
     } catch (e) {
       this.error.set(problem(e, this.ui, 'Booking status'));
     }
@@ -137,11 +149,13 @@ export class Bookings {
     } catch (e) {
       this.confirmError.set(
         problem(e, this.ui, 'Cancellation') +
-          ' ' +
-          this.ui.t(
-            'The request may have been recorded. Retry the same request, or close and refresh its status before taking another action.',
-            'ممكن يكون الطلب تسجّل. أعد نفس الطلب، أو أغلق وحدّث حالته قبل أي إجراء ثاني.',
-          ),
+          (e instanceof HttpErrorResponse && [400, 401, 403, 404, 409].includes(e.status)
+            ? ''
+            : ' ' +
+              this.ui.t(
+                'The request may have been recorded. Retry the same request, or close and refresh its status before taking another action.',
+                'ممكن يكون الطلب تسجّل. أعد نفس الطلب، أو أغلق وحدّث حالته قبل أي إجراء ثاني.',
+              )),
       );
     } finally {
       this.busy.set(false);

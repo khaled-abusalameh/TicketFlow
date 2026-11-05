@@ -152,3 +152,25 @@ sequenceDiagram
 ```
 
 The ledger has one row per order, with the inspector, UTC timestamp and request key. A preview is not a reservation: simultaneous gates recheck under the same SQL order lock. Shared permission locks allow different tickets to proceed while serializing against management revocations. The PK is a second uniqueness fence; actor/request uniqueness preserves retry intent. A group QR consumes the complete order once. [Setup, response semantics and recovery](TICKET_ADMISSION.md).
+
+## Cancellation and refund recovery
+
+[Whole-group cancellations](CANCELLATIONS.md) add an order-scoped durable ledger and RefundPending state. Cancellation locks inventory then the order; admission uses the same order lock, so entry and cancellation are mutually exclusive. A separate worker claims refunds, invokes the simulator outside the SQL transaction, and atomically finalizes all seats plus outbox events. Redis cleanup uses original hold ownership tokens and a durable completion flag.
+
+```mermaid
+sequenceDiagram
+    participant UI as Booking owner / scoped operator
+    participant API
+    participant SQL
+    participant Refund as Refund processor / worker
+    participant Gateway as Payment simulator
+    UI->>API: Cancel group + reason + stable key
+    API->>SQL: Check current scope; seat locks → order lock; reject admission
+    SQL-->>API: Durable RefundPending; QR disabled
+    API->>Refund: Attempt processing
+    Refund->>SQL: Claim due order
+    Refund->>Gateway: Refund using stable OrderId
+    Gateway-->>Refund: Acknowledge (retry if uncertain)
+    Refund->>SQL: Cancel + fenced seat release + ledger + outbox
+    Refund-->>UI: Confirmed simulated refund
+```

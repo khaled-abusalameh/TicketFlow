@@ -20,7 +20,7 @@
   max-width: 75ch;
 }
 .booking-detail {
-  border-inline-start: 4px solid var(--accent);
+  border-inline-start: 4px solid var(--success);
 }
 .booking-list {
   display: grid;
