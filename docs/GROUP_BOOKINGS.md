@@ -32,11 +32,11 @@ Checkout explains the shared payment and independent seat QRs. My Tickets shows 
 
 ## Deployment and verification
 
-Apply migrations before deploying the updated API and worker; back up the database first using the operations runbook. A migration rollback after creating group orders would discard order lines: prefer a forward fix or a verified coordinated restore. Do not run an old application against new group orders.
+Stop all gate/API instances, back up the database, then apply migrations and deploy the updated API/worker/frontend together; follow the coordinated procedure in INDEPENDENT_TICKETS.md. A migration rollback after creating group orders would discard order lines: prefer a forward fix or a verified coordinated restore. Do not run an old application against new group orders.
 
 - `GroupBookingTests`: overlapping group races in all three modes, no partial holds, reorder/idempotency, aggregate payment, duplicate delivery, expiry/re-held safety, cross-owner denial and invalid event/currency selections.
-- `web/e2e/groups.spec.ts`: English/Arabic desktop/mobile selection, keyboard toggles, checkout, one ticket/QR, axe, overflow and ten-seat limit.
+- `web/e2e/groups.spec.ts`: English/Arabic desktop/mobile selection, keyboard toggles, checkout, legacy-response rendering, axe, overflow and ten-seat limit.
 - `web/e2e/groups-live.spec.ts`: real overlapping groups, one 201 and one 409, retry, ownership, payment, worker, notification, QR validation and downloaded PDF. Opt in with `TICKETFLOW_FULL_STACK=1`; Compose runs it with real services and directly checks SQL inventory/order/hold counts.
-- `TicketPdfTests` plus `scripts/verify-ticket-pdfs.py`: one-page layout, embedded fonts, Arabic/English text, all seat labels, aggregate amount and decoded QR.
+- `TicketPdfTests` plus `scripts/verify-ticket-pdfs.py`: one page per seat, embedded fonts, Arabic/English text, each seat price and unique decoded QR; legacy template fixtures also remain covered.
 
-Admission and cancellation are described in [gate operations](TICKET_ADMISSION.md) and [cancellation policy](CANCELLATIONS.md). Earlier milestone evidence below remains historical.
+Admission and cancellation are described in [gate operations](TICKET_ADMISSION.md) and [cancellation policy](CANCELLATIONS.md). Earlier milestone evidence remains historical; current acceptance is recorded in [evidence 016](evidence/016-independent-seat-tickets.md).

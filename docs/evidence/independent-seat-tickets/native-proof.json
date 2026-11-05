@@ -1,0 +1,21 @@
+{
+  "eventId": "567035d2-3837-4100-90b1-5a6c78cf7278",
+  "orderId": "4ebd084e-5335-4bf4-8a0f-972192512750",
+  "admissionRows": 2,
+  "independentSeats": [
+    "A02",
+    "A01"
+  ],
+  "separateArrivalTimes": true,
+  "partialEntryBlocksWholeCancellation": true,
+  "crossSeatRequestKeyRejected": true,
+  "ownerOnlySeatPdf": true,
+  "seats": [
+    "A01"
+  ],
+  "concurrentWinner": 1,
+  "reused": "AlreadyUsed",
+  "retry": "Replay",
+  "revokedTokenDenied": true,
+  "adminAndFinanceDenied": true
+}

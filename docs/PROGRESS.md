@@ -83,3 +83,11 @@ Final tested code **790117c**, following implementation **921d755 / 7ebe9c1**: [
 Native backup/migration and updated API/worker are running. A real two-seat refund, seat rebooking, old QR/PDF rejection, customer/admin refusal after entry and cancellation/admission race passed; SQL verified the ledgers directly. [Evidence](evidence/015-cancellations.md) · [Permissions, policy and recovery](CANCELLATIONS.md).
 
 **This milestone is complete; stop here.** Payment and refund remain simulated. Real provider integration, partial-group cancellation/refund, partial arrivals and admission undo/re-entry are separate work and were not started.
+
+## Independent seat tickets — 2026-11-05
+
+Each seat now has its own signed QR, bilingual PDF and admission state within the same booking/payment. Group members enter independently, with duplicate prevention and per-seat history. The order download bundles one page per seat. Legacy admitted groups remain used; unused old group codes require downloading new seat tickets. Any admitted seat prevents whole-order cancellation.
+
+Native upgrade, concurrent gate/browser acceptance, SQL assertions and actual individual/bundle PDF verification passed. [Evidence 016](evidence/016-independent-seat-tickets.md) · [User flow, compatibility and coordinated deployment](INDEPENDENT_TICKETS.md). This supersedes the earlier whole-group QR and partial-arrival limitations; partial cancellation, re-entry and real payments remain separate work.
+
+Final application commit **9308e2e** passed Verify **42012989262**, API contract **42012989218** and full Compose **42012989144**. Counts: 61 unit, 2 architecture, 88 integration, 20 Angular and 86 mocked browser tests, plus separate SQL/browser and full-stack journeys. The contract documents 45 operations. Local API, worker and Angular are running; all source and private evidence remain on E:. **Requested milestone complete; stop here.**
