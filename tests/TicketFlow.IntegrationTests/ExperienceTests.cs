@@ -51,7 +51,7 @@ public sealed class ExperienceTests(SqlServerFixture fixture)
         await db.SaveChangesAsync(CancellationToken.None);
         tickets = (await client.GetFromJsonAsync<TicketView[]>("/api/v1/tickets", CancellationToken.None))!;
         Assert.True(tickets[0].Ready);
-        Assert.StartsWith("TF1.", tickets[0].QrPayload);
+        Assert.StartsWith("TF2.", tickets[0].QrPayload);
         Assert.Single((await client.GetFromJsonAsync<NotificationView[]>("/api/v1/notifications", CancellationToken.None))!);
         using var ownDownload = await client.GetAsync("/api/v1/tickets/" + receipt.OrderId + "/download", CancellationToken.None);
         Assert.Equal(HttpStatusCode.OK, ownDownload.StatusCode);

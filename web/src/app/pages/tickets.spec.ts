@@ -11,7 +11,7 @@ describe('Independent ticket and notification delivery', () => {
     vi.useRealTimers();
   });
 
-  it('keeps polling after a ready ticket until its notification arrives, then stops', async () => {
+  it('keeps polling ready tickets for admission updates and stops on destruction', async () => {
     vi.useFakeTimers();
     const ticket: TicketView = {
       orderId: 'order-1',
@@ -51,6 +51,9 @@ describe('Independent ticket and notification delivery', () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(page.notes()).toEqual([note]);
     await vi.advanceTimersByTimeAsync(9000);
-    expect(api.notifications).toHaveBeenCalledTimes(2);
+    expect(api.notifications).toHaveBeenCalledTimes(5);
+    TestBed.resetTestingModule();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(api.notifications).toHaveBeenCalledTimes(5);
   });
 });
