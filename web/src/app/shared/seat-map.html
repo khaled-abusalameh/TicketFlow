@@ -30,8 +30,8 @@
 <p class="small muted map-help" id="seat-map-help">
   {{
     ui.t(
-      'Arrow keys move between seats. Enter selects. You can also use the row picker below.',
-      'الأسهم للتنقل بين المقاعد، وEnter للاختيار. بتقدر كمان تستخدم قائمة الصفوف تحت.'
+      'Arrow keys move between seats. Enter toggles selection. Choose up to 10 seats; use the list below as an alternative.',
+      'الأسهم للتنقل وEnter لإضافة المقعد أو إزالته. اختار حتى ١٠ مقاعد، أو استخدم القائمة تحت.'
     )
   }}
 </p>
@@ -42,6 +42,7 @@
     </div>
     <div
       role="grid"
+      aria-multiselectable="true"
       [attr.aria-label]="ui.t('Choose a seat', 'اختار مقعد')"
       aria-describedby="seat-map-help"
       [attr.aria-rowcount]="rows().length"
@@ -57,19 +58,19 @@
               class="seat"
               [class.held]="seat.status === 'Held'"
               [class.sold]="seat.status === 'Sold'"
-              [class.selected]="selected() === seat.id"
+              [class.selected]="isSelected(seat.id)"
               [attr.data-seat-id]="seat.id"
               [attr.aria-colindex]="c + 1"
               [attr.tabindex]="tabIndex(seat)"
               [attr.aria-label]="label(seat)"
-              [attr.aria-selected]="selected() === seat.id"
-              [attr.aria-disabled]="seat.status !== 'Available'"
+              [attr.aria-selected]="isSelected(seat.id)"
+              [attr.aria-disabled]="disabled() || seat.status !== 'Available'"
               (focus)="focused.set(seat.id)"
               (click)="pick(seat.id)"
               (keydown)="move($event, r, c)"
             >
               {{
-                selected() === seat.id
+                isSelected(seat.id)
                   ? '✓'
                   : seat.status === 'Sold'
                     ? '×'
@@ -105,7 +106,7 @@
       </select></label
     ><label class="field" for="seat-picker"
       >{{ ui.t('Seat', 'المقعد')
-      }}<select id="seat-picker" [value]="selected()" (change)="picker($event)">
+      }}<select id="seat-picker" [value]="''" [disabled]="disabled()" (change)="picker($event)">
         <option value="">{{ ui.t('Choose an available seat', 'اختار مقعد متاح') }}</option>
         @for (seat of currentRow()?.seats || []; track seat.id) {
           <option [value]="seat.id" [disabled]="seat.status !== 'Available'">

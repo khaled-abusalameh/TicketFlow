@@ -186,6 +186,11 @@ namespace TicketFlow.Infrastructure.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<int>("SeatCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<Guid>("SeatId")
                         .HasColumnType("uniqueidentifier");
 
@@ -206,6 +211,37 @@ namespace TicketFlow.Infrastructure.Migrations
                     b.HasIndex("CustomerId", "CreatedAt", "Id");
 
                     b.ToTable("Orders", (string)null);
+                });
+
+            modelBuilder.Entity("TicketFlow.Domain.Orders.OrderSeat", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SeatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("HoldId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Tier")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("OrderId", "SeatId");
+
+                    b.HasIndex("HoldId")
+                        .IsUnique();
+
+                    b.HasIndex("SeatId");
+
+                    b.ToTable("OrderSeats", (string)null);
                 });
 
             modelBuilder.Entity("TicketFlow.Infrastructure.Messaging.CustomerNotification", b =>
@@ -739,6 +775,58 @@ namespace TicketFlow.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TicketFlow.Domain.Orders.OrderSeat", b =>
+                {
+                    b.HasOne("TicketFlow.Domain.Booking.Hold", null)
+                        .WithMany()
+                        .HasForeignKey("HoldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TicketFlow.Domain.Orders.Order", null)
+                        .WithMany("Seats")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TicketFlow.Domain.Booking.Seat", null)
+                        .WithMany()
+                        .HasForeignKey("SeatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("TicketFlow.Domain.Common.Money", "Price", b1 =>
+                        {
+                            b1.Property<Guid>("OrderSeatOrderId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("OrderSeatSeatId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(12, 3)
+                                .HasColumnType("decimal(12,3)")
+                                .HasColumnName("Amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .IsUnicode(false)
+                                .HasColumnType("varchar(3)")
+                                .HasColumnName("Currency");
+
+                            b1.HasKey("OrderSeatOrderId", "OrderSeatSeatId");
+
+                            b1.ToTable("OrderSeats");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OrderSeatOrderId", "OrderSeatSeatId");
+                        });
+
+                    b.Navigation("Price")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TicketFlow.Infrastructure.Security.RefreshCredential", b =>
                 {
                     b.HasOne("TicketFlow.Infrastructure.Security.RefreshFamily", null)
@@ -788,6 +876,11 @@ namespace TicketFlow.Infrastructure.Migrations
                         .HasForeignKey("VenueId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TicketFlow.Domain.Orders.Order", b =>
+                {
+                    b.Navigation("Seats");
                 });
 #pragma warning restore 612, 618
         }

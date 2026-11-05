@@ -19,6 +19,7 @@ internal static class ApiDocumentation
         ["GET api/v1/events/{eventId}"] = new("getEvent", "Get a published event", "Send a previously returned ETag in If-None-Match. A matching tag returns 304 without a body; otherwise 200. Public cache lifetime is 30 seconds.", [404]),
         ["GET api/v1/events/{eventId}/seats"] = new("getSeats", "Get the current seat snapshot", "Prices use decimal amounts and ISO currency codes. Revisions are opaque strings; do not convert them to JavaScript numbers. Seat states: Available, Held, Sold. This snapshot is not cached by clients.", [404]),
         ["POST api/v1/events/{eventId}/holds"] = new("holdSeat", "Reserve a seat temporarily", "Requires a non-zero UUID Idempotency-Key. Retry the same logical request with the same key; use a new key for a new intent. Keys are customer-scoped; changing the request under a used key conflicts. The returned expiresAt is authoritative UTC.", [400, 404, 409, 503]),
+        ["POST api/v1/events/{eventId}/group-holds"] = new("holdSeats", "Reserve a group of seats atomically", "Choose 1–10 distinct seats from one published event, all in one currency. All seats are reserved or none are. Total is calculated on the server; one order, payment and expiry cover the whole group. Reordered seat IDs are the same idempotent intent. Unavailable seats fail the whole request. Requires a non-zero UUID Idempotency-Key.", [400, 404, 409, 503]),
         ["GET api/v1/orders/{orderId}"] = new("getOrder", "Get your booking receipt", "Only the authenticated owner can read the order. Missing and other-owner resources both return 404.", [404]),
         ["POST api/v1/orders/{orderId}/payment"] = new("payOrder", "Confirm a simulated payment", "Requires a non-zero UUID Idempotency-Key. Reuse it when retrying this payment, independently of the hold key. No real money is charged. Worker delivery of QR/PDF/notification is asynchronous after payment.", [400, 404, 409, 503]),
         ["POST api/v1/organizer/events"] = new("createEvent", "Create your draft event", "Deprecated free-form creation. This route now returns 409 with event.hall_required. Use POST /api/v1/management/events with an assigned hall; old events remain readable and bookable.", [400, 409]),
@@ -59,6 +60,9 @@ internal static class ApiDocumentation
             if (context.JsonTypeInfo.Type.Namespace?.StartsWith("TicketFlow.", StringComparison.Ordinal) == true && schema.Properties is { Count: > 0 })
             {
                 schema.Required = schema.Properties.Keys.ToHashSet(StringComparer.Ordinal);
+                if (context.JsonTypeInfo.Type.Name is "BookingReceipt" or "TicketView") schema.Required.Remove("seats");
+                if (context.JsonTypeInfo.Type.Name == "GroupHoldRequest" && schema.Properties["seatIds"] is OpenApiSchema selection)
+                { selection.MinItems = 1; selection.MaxItems = 10; selection.UniqueItems = true; }
                 if (context.JsonTypeInfo.Type.Name == "RegisterRequest") schema.Required.Remove("organizer");
                 if (context.JsonTypeInfo.Type.Name == "SeatView" && schema.Properties["status"] is OpenApiSchema state)
                     state.Enum = [JsonValue.Create("Available"), JsonValue.Create("Held"), JsonValue.Create("Sold")];
@@ -66,7 +70,7 @@ internal static class ApiDocumentation
                     role.Enum = [JsonValue.Create("Customer"), JsonValue.Create("Organizer")];
                 // Web JSON accepts quoted numbers in requests, but responses always write numbers.
                 // Keep input SeatDraft flexible and document the actual numeric response contract.
-                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView")
+                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView" or "BookedSeat")
                     foreach (var property in context.JsonTypeInfo.Properties)
                         if (property.PropertyType == typeof(decimal) || property.PropertyType == typeof(int))
                             schema.Properties[property.Name] = new OpenApiSchema
@@ -125,7 +129,7 @@ internal static class ApiDocumentation
                     Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = problem } },
                 };
         }
-        if (description.Id is "holdSeat" or "payOrder")
+        if (description.Id is "holdSeat" or "holdSeats" or "payOrder")
             Header(operation, "Idempotency-Key", true, "Non-zero UUID. Stable across retries of one logical operation.", "uuid", "11111111-2222-4333-8444-555555555555");
         if (description.Id is "refresh" or "logout") Header(operation, "X-TicketFlow-Request", true, "Same-origin CSRF header; value must be 1.", null, "1");
         if (description.Id == "getEvent") Header(operation, "If-None-Match", false, "Previously returned ETag, or *.", null, "\"previous-etag\"");

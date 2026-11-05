@@ -12,6 +12,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
     {
         builder.ToTable("Orders");
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.SeatCount).HasDefaultValue(1);
+        builder.HasMany(x => x.Seats).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(x => x.Seats).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Property(x => x.Id).HasConversion(x => x.Value, x => new OrderId(x)).ValueGeneratedNever();
         builder.Property(x => x.HoldId).HasConversion(x => x.Value, x => new HoldId(x));
         builder.Property(x => x.EventId).HasConversion(x => x.Value, x => new EventId(x));

@@ -17,6 +17,7 @@ internal static class ApiEndpoints
     private const string RefreshCookie = "tf_refresh";
     private const string AuthPath = "/api/v1/auth";
     public sealed record HoldRequest(Guid SeatId);
+    public sealed record GroupHoldRequest(IReadOnlyList<Guid>? SeatIds);
 
     public static void MapTicketFlow(this WebApplication app)
     {
@@ -75,6 +76,13 @@ internal static class ApiEndpoints
         events.MapPost("/{eventId:guid}/holds", async (Guid eventId, HoldRequest request, BookingService booking, HttpContext context, CancellationToken ct) =>
         {
             var result = await booking.HoldAsync(eventId, request.SeatId, UserId(context.User), context.Request.Headers["Idempotency-Key"].ToString(), ct);
+            return result.IsSuccess ? Results.Created("/api/v1/orders/" + result.Value.OrderId, result.Value) : Failure(result.Error!);
+        }).RequireAuthorization().RequireRateLimiting("booking").Produces<BookingReceipt>(201).ProducesProblem(409).ProducesProblem(400);
+
+        events.MapPost("/{eventId:guid}/group-holds", async (Guid eventId, GroupHoldRequest request, BookingService booking, HttpContext context, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var result = await booking.HoldGroupAsync(eventId, request.SeatIds, UserId(context.User), context.Request.Headers["Idempotency-Key"].ToString(), ct);
             return result.IsSuccess ? Results.Created("/api/v1/orders/" + result.Value.OrderId, result.Value) : Failure(result.Error!);
         }).RequireAuthorization().RequireRateLimiting("booking").Produces<BookingReceipt>(201).ProducesProblem(409).ProducesProblem(400);
 

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TicketFlow.Application.Booking;
@@ -24,40 +26,57 @@ public sealed class SqlBookingStore(
 
     public async Task<Result<BookingReceipt>> HoldAsync(HoldCommand command, CancellationToken cancellationToken)
     {
+        var ids = (command.SeatIds ?? [command.SeatId]).OrderBy(x => x.Value).ToArray();
+        if (ids.Length is < 1 or > Order.MaximumSeats || ids.Any(x => x.Value == Guid.Empty) || ids.Distinct().Count() != ids.Length)
+            return Result<BookingReceipt>.Failure("booking.validation", "Choose 1–10 distinct seats.");
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        HoldId? leaseAttempt = null;
+        var leaseAttempts = new List<(SeatId Seat, HoldId Hold)>();
         var committed = false;
         try
         {
             await LockRequestAsync(db, command.CustomerId, command.IdempotencyKey, HoldOperation, cancellationToken);
-            var request = command.EventId + "/" + command.SeatId;
+            var canonical = command.EventId + "/" + string.Join(",", ids.Select(x => x.ToString()));
+            var request = ids.Length == 1 ? canonical : "group/" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
             var replay = await FindRequestAsync(db, command.CustomerId, command.IdempotencyKey, HoldOperation, cancellationToken);
             if (replay is not null)
             {
                 if (replay.Request != request) return Conflict();
                 return await ReadOrderAsync(db, new OrderId(replay.OrderId), command.CustomerId, cancellationToken);
             }
-            if (mode == ReservationMode.Pessimistic) await LockSeatAsync(db, command.SeatId, cancellationToken);
+            if (mode == ReservationMode.Pessimistic)
+                foreach (var id in ids) await LockSeatAsync(db, id, cancellationToken);
             var now = clock.GetUtcNow();
             var show = await db.Events.SingleOrDefaultAsync(x => x.Id == command.EventId, cancellationToken);
             if (show is null || show.Status != EventStatus.Published || show.StartsAt <= now)
                 return Result<BookingReceipt>.Failure("event.unavailable", "This event is not open for booking.");
-            var seat = await db.Seats.SingleOrDefaultAsync(x => x.Id == command.SeatId && x.EventId == command.EventId, cancellationToken);
-            if (seat is null) return Result<BookingReceipt>.Failure("seat.not_found", "The seat was not found in this event.");
-            var hold = Hold.Create(command.EventId, command.SeatId, command.CustomerId, now).Value;
-            var reserved = seat.Reserve(hold, now);
-            if (!reserved.IsSuccess) return Result<BookingReceipt>.Failure(reserved.Error!);
-            if (mode == ReservationMode.RedisTtl)
+            var selection = new List<(Hold Hold, Seat Seat)>();
+            foreach (var id in ids)
             {
-                if (leases is null) throw new InvalidOperationException("Redis TTL strategy requires RedisSeatLeases.");
-                leaseAttempt = hold.Id;
-                if (!await leases.AcquireAsync(seat.Id, hold.Id, Hold.Duration, cancellationToken))
-                    return Result<BookingReceipt>.Failure("seat.unavailable", "Another customer just reserved this seat.");
+                var seat = await db.Seats.SingleOrDefaultAsync(x => x.Id == id && x.EventId == command.EventId, cancellationToken);
+                if (seat is null) return Result<BookingReceipt>.Failure("seat.not_found", "Every seat must belong to this event.");
+                var hold = Hold.Create(command.EventId, id, command.CustomerId, now).Value;
+                var reserved = seat.Reserve(hold, now);
+                if (!reserved.IsSuccess) return Result<BookingReceipt>.Failure(reserved.Error!);
+                if (mode == ReservationMode.RedisTtl)
+                {
+                    if (leases is null) throw new InvalidOperationException("Redis TTL strategy requires RedisSeatLeases.");
+                    leaseAttempts.Add((id, hold.Id));
+                    if (!await leases.AcquireAsync(id, hold.Id, Hold.Duration, cancellationToken))
+                        return Result<BookingReceipt>.Failure("seat.unavailable", "A selected seat is no longer available. No seats were reserved.");
+                }
+                selection.Add((hold, seat));
             }
-            var order = Order.Start(hold, seat, command.CustomerId, now).Value;
-            db.AddRange(hold, order, NewRequest(command.CustomerId, command.IdempotencyKey, HoldOperation, request, order.Id, now));
-            db.Add(OutboxMessage.Create(EventKinds.SeatChanged, new SeatChangedV1(command.EventId.Value, command.SeatId.Value), now));
+            var started = Order.StartGroup(selection, command.CustomerId, now);
+            if (!started.IsSuccess) return Result<BookingReceipt>.Failure(started.Error!);
+            var order = started.Value;
+            db.Add(order);
+            db.Add(NewRequest(command.CustomerId, command.IdempotencyKey, HoldOperation, request, order.Id, now));
+            foreach (var (hold, seat) in selection)
+            {
+                db.Add(hold);
+                db.Add(OutboxMessage.Create(EventKinds.SeatChanged, new SeatChangedV1(command.EventId.Value, seat.Id.Value), now));
+            }
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             committed = true;
@@ -81,13 +100,16 @@ public sealed class SqlBookingStore(
         }
         finally
         {
-            if (!committed && leaseAttempt is { } holdId && leases is not null)
+            if (!committed && leases is not null)
             {
                 // An ambiguous/cancelled Redis SET is cleaned up with its ownership token. TTL is the final fallback.
                 using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(1));
-                try { await leases.ReleaseAsync(command.SeatId, holdId, cleanup.Token); }
-                catch (RedisException) { /* The ten-minute TTL bounds an abandoned lease. */ }
-                catch (OperationCanceledException) { /* Cleanup has a bounded budget independent of the caller. */ }
+                foreach (var attempt in leaseAttempts)
+                {
+                    try { await leases.ReleaseAsync(attempt.Seat, attempt.Hold, cleanup.Token); }
+                    catch (RedisException) { /* TTL bounds an abandoned lease. */ }
+                    catch (OperationCanceledException) { /* Bounded cleanup independent of caller. */ }
+                }
             }
         }
     }
@@ -99,7 +121,7 @@ public sealed class SqlBookingStore(
         await LockRequestAsync(db, customerId, idempotencyKey, PaymentOperation, cancellationToken);
         var replay = await FindRequestAsync(db, customerId, idempotencyKey, PaymentOperation, cancellationToken);
         if (replay is not null && replay.Request != orderId.ToString()) return Conflict();
-        var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
+        var order = await db.Orders.Include(x => x.Seats).SingleOrDefaultAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
         if (order is null) return MissingOrder();
         if (order.Status != OrderStatus.Paid && (order.Status != OrderStatus.Pending || clock.GetUtcNow() >= order.ExpiresAt))
             return Result<BookingReceipt>.Failure("order.expired", "The payment window has closed. Choose a seat again.");
@@ -115,27 +137,30 @@ public sealed class SqlBookingStore(
     public async Task<Result<BookingReceipt>> CompletePaymentAsync(OrderId orderId, CustomerId customerId, string reference, CancellationToken cancellationToken)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        // Read only the seat identity first. After acquiring its lock, reload the order to avoid stale tracking.
-        var identity = await db.Orders.Where(x => x.Id == orderId && x.CustomerId == customerId)
-            .Select(x => new { x.SeatId }).SingleOrDefaultAsync(cancellationToken);
+        // All inventory writers lock the complete group in the same deterministic order.
+        var identity = await db.Orders.AsNoTracking().Include(x => x.Seats)
+            .SingleOrDefaultAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
         if (identity is null) return MissingOrder();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await LockSeatAsync(db, identity.SeatId, cancellationToken);
-        var order = await db.Orders.SingleAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
+        foreach (var line in identity.Seats.OrderBy(x => x.SeatId.Value)) await LockSeatAsync(db, line.SeatId, cancellationToken);
+        var order = await db.Orders.Include(x => x.Seats).SingleAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
         if (order.Status == OrderStatus.Paid)
             return order.PaymentReference == reference ? Result<BookingReceipt>.Success(ToReceipt(order)) : Conflict();
-        var seat = await db.Seats.SingleAsync(x => x.Id == order.SeatId, cancellationToken);
-        var hold = await db.Holds.SingleAsync(x => x.Id == order.HoldId, cancellationToken);
         var now = clock.GetUtcNow();
-        var sold = seat.Sell(hold, order.Id, customerId, now);
-        if (!sold.IsSuccess) return Result<BookingReceipt>.Failure(sold.Error!);
         var paid = order.Pay(reference, now);
         if (!paid.IsSuccess) return Result<BookingReceipt>.Failure(paid.Error!);
-        var consumed = hold.Consume(customerId, now);
-        if (!consumed.IsSuccess) return Result<BookingReceipt>.Failure(consumed.Error!);
+        foreach (var line in order.Seats.OrderBy(x => x.SeatId.Value))
+        {
+            var seat = await db.Seats.SingleAsync(x => x.Id == line.SeatId, cancellationToken);
+            var hold = await db.Holds.SingleAsync(x => x.Id == line.HoldId, cancellationToken);
+            var sold = seat.Sell(hold, order.Id, customerId, now);
+            if (!sold.IsSuccess) return Result<BookingReceipt>.Failure(sold.Error!);
+            var consumed = hold.Consume(customerId, now);
+            if (!consumed.IsSuccess) return Result<BookingReceipt>.Failure(consumed.Error!);
+            db.Add(OutboxMessage.Create(EventKinds.SeatChanged, new SeatChangedV1(order.EventId.Value, seat.Id.Value), now));
+        }
         db.Add(OutboxMessage.Create(EventKinds.OrderPaid, new OrderPaidV1(order.Id.Value, order.EventId.Value,
             order.SeatId.Value, order.CustomerId.Value, order.Total.Amount, order.Total.Currency, now), now));
-        db.Add(OutboxMessage.Create(EventKinds.SeatChanged, new SeatChangedV1(order.EventId.Value, order.SeatId.Value), now));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<BookingReceipt>.Success(ToReceipt(order));
@@ -149,7 +174,7 @@ public sealed class SqlBookingStore(
 
     private static async Task<Result<BookingReceipt>> ReadOrderAsync(TicketFlowDbContext db, OrderId orderId, CustomerId customerId, CancellationToken ct)
     {
-        var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.CustomerId == customerId, ct);
+        var order = await db.Orders.Include(x => x.Seats).SingleOrDefaultAsync(x => x.Id == orderId && x.CustomerId == customerId, ct);
         return order is null ? MissingOrder() : Result<BookingReceipt>.Success(ToReceipt(order));
     }
 
@@ -169,7 +194,8 @@ public sealed class SqlBookingStore(
         => new() { CustomerId = customerId.Value, Key = key, Operation = operation, Request = request, OrderId = orderId.Value, CreatedAt = now };
 
     private static BookingReceipt ToReceipt(Order order)
-        => new(order.Id.Value, order.HoldId.Value, order.SeatId.Value, order.ExpiresAt, order.Total.Amount, order.Total.Currency, order.Status.ToString());
+        => new(order.Id.Value, order.HoldId.Value, order.SeatId.Value, order.ExpiresAt, order.Total.Amount, order.Total.Currency, order.Status.ToString())
+        { Seats = order.Seats.OrderBy(x => x.Label).Select(x => new BookedSeat(x.SeatId.Value, x.Label, x.Tier, x.Price.Amount, x.Price.Currency)).ToArray() };
 
     private static Result<BookingReceipt> Conflict() => Result<BookingReceipt>.Failure("idempotency.conflict", "This idempotency key was already used for a different request.");
     private static Result<BookingReceipt> MissingOrder() => Result<BookingReceipt>.Failure("order.not_found", "The order was not found.");

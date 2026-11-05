@@ -13,6 +13,8 @@ export type { ListEvents$Params as ListEvents$Params } from './fn/events/list-ev
 export { listEvents as listEvents } from './fn/events/list-events';
 export type { GetEvent$Params as GetEvent$Params } from './fn/events/get-event';
 export { getEvent as getEvent } from './fn/events/get-event';
+export type { HoldSeats$Params as HoldSeats$Params } from './fn/events/hold-seats';
+export { holdSeats as holdSeats } from './fn/events/hold-seats';
 export type { HoldSeat$Params as HoldSeat$Params } from './fn/events/hold-seat';
 export { holdSeat as holdSeat } from './fn/events/hold-seat';
 export type { GetSeats$Params as GetSeats$Params } from './fn/events/get-seats';

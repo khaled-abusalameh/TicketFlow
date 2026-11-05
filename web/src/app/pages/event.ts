@@ -56,7 +56,9 @@ export class EventPage {
       if (request !== this.request) return;
       this.event.set(event);
       const selected = this.route.snapshot.queryParamMap.get('seat');
-      if (selected) this.store.select(selected);
+      const selectedMany = this.route.snapshot.queryParamMap.get('seats');
+      for (const id of (selectedMany || selected || '').split(',').filter(Boolean).slice(0, 10))
+        this.store.select(id);
       if (this.browser) void this.store.connect();
     } catch (error) {
       if (request === this.request) this.error.set(problem(error, this.ui, 'This event'));
@@ -65,19 +67,20 @@ export class EventPage {
     }
   }
   async reserve(): Promise<void> {
-    const seat = this.store.selected(),
+    const seats = this.store.selection(),
       event = this.event();
-    if (!seat || !event || this.busy() || seat.status !== 'Available') return;
+    if (!event || this.busy() || !this.store.available()) return;
+    const seatIds = seats.map((seat) => seat.id).sort();
     this.busy.set(true);
     this.bookingError.set('');
     try {
       if (!(await this.session.ensure())) {
         await this.router.navigate(['/login'], {
-          queryParams: { returnUrl: '/events/' + event.id + '?seat=' + seat.id },
+          queryParams: { returnUrl: '/events/' + event.id + '?seats=' + seatIds.join(',') },
         });
         return;
       }
-      const storageKey = 'tf-hold:' + event.id + ':' + seat.id;
+      const storageKey = 'tf-hold:' + event.id + ':' + seatIds.join(',');
       let key: string = crypto.randomUUID();
       try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null') as {
@@ -89,7 +92,7 @@ export class EventPage {
       } catch {
         /* SQL/provider idempotency remains authoritative. */
       }
-      const held = await this.api.hold(event.id, seat.id, key);
+      const held = await this.api.holdMany(event.id, seatIds, key);
       await this.router.navigate(['/checkout', held.orderId]);
     } catch (error) {
       this.bookingError.set(problem(error, this.ui, 'Seat reservation'));

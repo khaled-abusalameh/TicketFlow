@@ -21,6 +21,34 @@
         ],
         "type": "object"
       },
+      "BookedSeat": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "seatId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seatId",
+          "label",
+          "tier",
+          "amount",
+          "currency"
+        ],
+        "type": "object"
+      },
       "BookingReceipt": {
         "properties": {
           "amount": {
@@ -44,6 +72,12 @@
           "seatId": {
             "format": "uuid",
             "type": "string"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/BookedSeat"
+            },
+            "type": "array"
           },
           "status": {
             "type": "string"
@@ -214,6 +248,25 @@
           "status",
           "createdAt",
           "failure"
+        ],
+        "type": "object"
+      },
+      "GroupHoldRequest": {
+        "properties": {
+          "seatIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "nullable": true,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "seatIds"
         ],
         "type": "object"
       },
@@ -919,6 +972,12 @@
           },
           "seatLabel": {
             "type": "string"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/BookedSeat"
+            },
+            "type": "array"
           },
           "tier": {
             "type": "string"
@@ -2029,6 +2088,403 @@
         ]
       }
     },
+    "/api/v1/events/{eventId}/group-holds": {
+      "post": {
+        "description": "Choose 1\u201310 distinct seats from one published event, all in one currency. All seats are reserved or none are. Total is calculated on the server; one order, payment and expiry cover the whole group. Reordered seat IDs are the same idempotent intent. Unavailable seats fail the whole request. Requires a non-zero UUID Idempotency-Key.",
+        "operationId": "holdSeats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Non-zero UUID. Stable across retries of one logical operation.",
+            "example": "11111111-2222-4333-8444-555555555555",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional 1\u201364 ASCII letters/digits/hyphens. Invalid values are replaced; the response echoes the effective ID.",
+            "example": "docs-example-1",
+            "in": "header",
+            "name": "X-Correlation-ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "seatIds": [
+                  "cccccccc-1111-4222-8333-bbbbbbbbbbbb"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/GroupHoldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "amount": 35,
+                  "currency": "JOD",
+                  "expiresAt": "2030-12-01T12:05:00Z",
+                  "holdId": "bbbbbbbb-1111-4222-8333-bbbbbbbbbbbb",
+                  "orderId": "aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb",
+                  "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                  "seats": [
+                    {
+                      "amount": 35,
+                      "currency": "JOD",
+                      "label": "A01",
+                      "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                      "tier": "Stalls"
+                    }
+                  ],
+                  "status": "Pending"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/BookingReceipt"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "Resource/status URL.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 400,
+                  "title": "Bad Request",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 401,
+                  "title": "Missing, invalid or expired access token/session.",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true
+                        }
+                      ],
+                      "format": "int32",
+                      "nullable": true,
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "title": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "type": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired access token/session.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 404,
+                  "title": "Missing, inaccessible or not-ready resource.",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true
+                        }
+                      ],
+                      "format": "int32",
+                      "nullable": true,
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "title": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "type": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Missing, inaccessible or not-ready resource.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 409,
+                  "title": "Conflict",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 429,
+                  "title": "Rate limit exceeded; retry after 60 seconds.",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true
+                        }
+                      ],
+                      "format": "int32",
+                      "nullable": true,
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "title": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "type": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Rate limit exceeded; retry after 60 seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait; currently 60.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 503,
+                  "title": "Temporarily unavailable; retry the same logical request safely.",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true
+                        }
+                      ],
+                      "format": "int32",
+                      "nullable": true,
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "title": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "type": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Temporarily unavailable; retry the same logical request safely.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Reserve a group of seats atomically",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
     "/api/v1/events/{eventId}/holds": {
       "post": {
         "description": "Requires a non-zero UUID Idempotency-Key. Retry the same logical request with the same key; use a new key for a new intent. Keys are customer-scoped; changing the request under a used key conflicts. The returned expiresAt is authoritative UTC.",
@@ -2088,6 +2544,15 @@
                   "holdId": "bbbbbbbb-1111-4222-8333-bbbbbbbbbbbb",
                   "orderId": "aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb",
                   "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                  "seats": [
+                    {
+                      "amount": 35,
+                      "currency": "JOD",
+                      "label": "A01",
+                      "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                      "tier": "Stalls"
+                    }
+                  ],
                   "status": "Pending"
                 },
                 "schema": {
@@ -8597,6 +9062,15 @@
                     "holdId": "bbbbbbbb-1111-4222-8333-bbbbbbbbbbbb",
                     "orderId": "aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb",
                     "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                    "seats": [
+                      {
+                        "amount": 35,
+                        "currency": "JOD",
+                        "label": "A01",
+                        "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                        "tier": "Stalls"
+                      }
+                    ],
                     "status": "Pending"
                   },
                   "seatLabel": "A01",
@@ -8747,6 +9221,15 @@
                   "holdId": "bbbbbbbb-1111-4222-8333-bbbbbbbbbbbb",
                   "orderId": "aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb",
                   "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                  "seats": [
+                    {
+                      "amount": 35,
+                      "currency": "JOD",
+                      "label": "A01",
+                      "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                      "tier": "Stalls"
+                    }
+                  ],
                   "status": "Pending"
                 },
                 "schema": {
@@ -8905,6 +9388,15 @@
                   "holdId": "bbbbbbbb-1111-4222-8333-bbbbbbbbbbbb",
                   "orderId": "aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb",
                   "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                  "seats": [
+                    {
+                      "amount": 35,
+                      "currency": "JOD",
+                      "label": "A01",
+                      "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                      "tier": "Stalls"
+                    }
+                  ],
                   "status": "Paid"
                 },
                 "schema": {
@@ -9982,6 +10474,15 @@
                   "qrPayload": "TF1.example-only-not-a-valid-signature",
                   "ready": true,
                   "seatLabel": "A01",
+                  "seats": [
+                    {
+                      "amount": 35,
+                      "currency": "JOD",
+                      "label": "A01",
+                      "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                      "tier": "Stalls"
+                    }
+                  ],
                   "tier": "Stalls"
                 },
                 "schema": {
@@ -11180,6 +11681,15 @@
                     "qrPayload": null,
                     "ready": false,
                     "seatLabel": "A01",
+                    "seats": [
+                      {
+                        "amount": 35,
+                        "currency": "JOD",
+                        "label": "A01",
+                        "seatId": "cccccccc-1111-4222-8333-bbbbbbbbbbbb",
+                        "tier": "Stalls"
+                      }
+                    ],
                     "tier": "Stalls"
                   }
                 ],

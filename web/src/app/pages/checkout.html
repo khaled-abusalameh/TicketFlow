@@ -45,10 +45,18 @@
     </header>
     <div class="split section checkout-layout">
       <section class="stack">
-        <div class="ticket" [class.celebrate]="celebrated()">
+        <div
+          class="ticket"
+          [class.group]="(item.order.seats?.length || 1) > 1"
+          [class.celebrate]="celebrated()"
+        >
           <div class="ticket-main">
             <span class="eyebrow">{{
-              ui.t('ADMIT ONE / TICKETFLOW', 'دخول لشخص واحد / TICKETFLOW')
+              (item.order.seats?.length || 1) > 1
+                ? ui.t('GROUP BOOKING / ', 'حجز مجموعة / ') +
+                  item.order.seats!.length +
+                  ui.t(' seats', ' مقاعد')
+                : ui.t('ADMIT ONE / TICKETFLOW', 'دخول لشخص واحد / TICKETFLOW')
             }}</span>
             <h2>{{ item.event.title }}</h2>
             <div class="stack small">
@@ -63,13 +71,34 @@
                 })
               }}</span>
             </div>
+            @if ((item.order.seats?.length || 1) > 1) {
+              <ul
+                class="booking-lines"
+                [attr.aria-label]="ui.t('Seats in this booking', 'مقاعد هذا الحجز')"
+              >
+                @for (seat of item.order.seats; track seat.seatId) {
+                  <li>
+                    <bdi>{{ seat.label }}</bdi> · {{ seat.tier }}
+                    <bdi>{{ ui.money(seat.amount, seat.currency) }}</bdi>
+                  </li>
+                }
+              </ul>
+              <p class="small">
+                {{
+                  ui.t(
+                    'One payment and one ticket cover every listed seat. The QR represents the whole group.',
+                    'دفعة واحدة وتذكرة واحدة لكل المقاعد المذكورة. رمز QR يمثّل المجموعة كاملة.'
+                  )
+                }}
+              </p>
+            }
             <div class="row between">
               <span>{{ item.tier }}</span
               ><span class="amount">{{ ui.money(item.order.amount, item.order.currency) }}</span>
             </div>
           </div>
           <div class="ticket-stub">
-            <span class="eyebrow">{{ ui.t('YOUR SEAT', 'مقعدك') }}</span
+            <span class="eyebrow">{{ ui.t('YOUR SEAT(S)', 'مقاعدك') }}</span
             ><strong class="display seat-label">{{ item.seatLabel }}</strong
             ><app-icon [name]="item.order.status === 'Paid' ? 'check' : 'ticket'" />
           </div>

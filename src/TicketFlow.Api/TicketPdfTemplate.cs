@@ -22,6 +22,8 @@ public static class TicketPdfTemplate
         var amount = ticket.Amount.ToString(ticket.Currency == "JOD" ? "0.000" : "0.00#", CultureInfo.InvariantCulture);
         var titleSize = ticket.Event.Title.Length > 90 ? "21px" : "27px";
         var compact = ticket.Event.Title.Length > 90 || ticket.Event.Venue.Length > 90 ? "compact" : "";
+        var admission = ticket.Seats.Count > 1 ? "ADMIT " + ticket.Seats.Count : "ADMIT ONE";
+        if (ticket.Seats.Count > 1) compact += " group";
         return $$"""
             <!doctype html><html lang="en"><head><meta charset="utf-8">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:">
@@ -65,13 +67,14 @@ public static class TicketPdfTemplate
             .compact .stub { margin-top:12px; }
             .compact .seat { font-size:40px; }
             .compact .instructions { margin-top:13px; padding-top:10px; }
+            .group .seat { font-size:22px; line-height:1.4; }
             </style></head><body class="{{compact}}"><main>
-              <header class="row"><div class="brand">TICKETFLOW</div><div class="tag ar" lang="ar">تذكرة دخول<br><span lang="en" dir="ltr">ADMIT ONE</span></div></header>
+              <header class="row"><div class="brand">TICKETFLOW</div><div class="tag ar" lang="ar">تذكرة دخول<br><span lang="en" dir="ltr">{{admission}}</span></div></header>
               <div class="row eyebrow"><span>YOUR NIGHT. YOUR SEAT.</span><span class="ar" lang="ar">ليلتك إلها مقعد.</span></div>
               <h1 dir="auto">{{H(ticket.Event.Title)}}</h1>
               <section class="venue"><div class="row label"><span>VENUE</span><span lang="ar" class="ar">المكان</span></div><div class="value" dir="auto">{{H(ticket.Event.Venue)}}</div></section>
               <section class="details"><div class="row label"><span>EVENT DATE &amp; TIME</span><span class="ar" lang="ar">موعد الفعالية</span></div><div class="row"><div class="value">{{englishDate}}</div><div class="value ar" lang="ar">{{arabicDate}}</div></div><div class="time"><bdi>{{time}}</bdi></div><div class="row label"><span>Time shown in UTC</span><span class="ar" lang="ar">الوقت بالتوقيت العالمي UTC</span></div></section>
-              <section class="stub"><div><div class="row label"><span>SEAT</span><span lang="ar" class="ar">المقعد</span></div><div class="seat"><bdi>{{H(ticket.SeatLabel)}}</bdi></div><div class="tier"><div class="row label"><span>TIER</span><span lang="ar" class="ar">الفئة</span></div><div class="value" dir="auto">{{H(ticket.Tier)}}</div></div><div class="paid"><div class="row label"><span>PAID / DEMO</span><span lang="ar" class="ar">مدفوع / تجريبي</span></div><div class="amount"><bdi>{{amount}} {{H(ticket.Currency)}}</bdi></div></div></div><div><img class="qr" src="data:image/png;base64,{{image}}" alt="Signed admission QR"><div class="qr-note">SCAN AT THE VENUE<br><span lang="ar" dir="rtl">للمسح عند الدخول</span></div></div></section>
+              <section class="stub"><div><div class="row label"><span>SEAT(S)</span><span lang="ar" class="ar">المقاعد</span></div><div class="seat"><bdi>{{H(ticket.SeatLabel)}}</bdi></div><div class="tier"><div class="row label"><span>TIER</span><span lang="ar" class="ar">الفئة</span></div><div class="value" dir="auto">{{H(ticket.Tier)}}</div></div><div class="paid"><div class="row label"><span>PAID / DEMO</span><span lang="ar" class="ar">مدفوع / تجريبي</span></div><div class="amount"><bdi>{{amount}} {{H(ticket.Currency)}}</bdi></div></div></div><div><img class="qr" src="data:image/png;base64,{{image}}" alt="Signed admission QR"><div class="qr-note">SCAN AT THE VENUE<br><span lang="ar" dir="rtl">للمسح عند الدخول</span></div></div></section>
               <section class="instructions"><p>Present this ticket at the venue. Keep your QR private.</p><p lang="ar" class="ar">أبرز هذه التذكرة عند الدخول، واحتفظ برمز QR لنفسك.</p><p>This is a demo booking. No real payment was taken.</p><p lang="ar" class="ar">هذا حجز تجريبي، ولم يتم خصم أي مبلغ فعلي.</p></section>
               <footer><div class="row"><span>BOOKING REFERENCE</span><span lang="ar" class="ar">رقم الحجز</span></div><div class="reference" dir="ltr">{{ticket.OrderId:D}}</div><div class="row"><span>English + العربية</span><span>TicketFlow / 01</span></div></footer>
             </main></body></html>

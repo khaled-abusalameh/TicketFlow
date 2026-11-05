@@ -17,21 +17,21 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
     public async Task<OrderDetails?> OrderAsync(Guid orderId, Guid customerId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
-        var row = await (from order in db.Orders.AsNoTracking()
+        var row = await (from order in db.Orders.AsNoTracking().Include(x => x.Seats)
                          join show in db.Events on order.EventId equals show.Id
                          join seat in db.Seats on order.SeatId equals seat.Id
                          where order.Id == new OrderId(orderId) && order.CustomerId == new CustomerId(customerId)
                          select new { Order = order, Event = show, Seat = seat }).SingleOrDefaultAsync(ct);
         if (row is null) return null;
         var item = row.Order;
-        return new OrderDetails(new BookingReceipt(item.Id.Value, item.HoldId.Value, item.SeatId.Value, item.ExpiresAt, item.Total.Amount, item.Total.Currency, item.Status.ToString()),
-            new EventDetails(row.Event.Id.Value, row.Event.Slug, row.Event.Title, row.Event.Venue, row.Event.StartsAt), row.Seat.Label, row.Seat.Tier);
+        return new OrderDetails(new BookingReceipt(item.Id.Value, item.HoldId.Value, item.SeatId.Value, item.ExpiresAt, item.Total.Amount, item.Total.Currency, item.Status.ToString()) { Seats = Lines(item) },
+            new EventDetails(row.Event.Id.Value, row.Event.Slug, row.Event.Title, row.Event.Venue, row.Event.StartsAt), Labels(item), Tiers(item));
     }
 
     public async Task<IReadOnlyList<TicketView>> TicketsAsync(Guid customerId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
-        var rows = await (from order in db.Orders.AsNoTracking()
+        var rows = await (from order in db.Orders.AsNoTracking().Include(x => x.Seats)
                           join show in db.Events on order.EventId equals show.Id
                           join seat in db.Seats on order.SeatId equals seat.Id
                           where order.CustomerId == new CustomerId(customerId) && order.Status == OrderStatus.Paid
@@ -40,8 +40,9 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
         var ids = rows.Select(x => x.Order.Id.Value).ToArray();
         var ready = (await db.Set<TicketDocument>().Where(x => x.CustomerId == customerId && ids.Contains(x.OrderId)).Select(x => x.OrderId).ToListAsync(ct)).ToHashSet();
         return rows.Select(x => new TicketView(x.Order.Id.Value, new EventDetails(x.Event.Id.Value, x.Event.Slug, x.Event.Title, x.Event.Venue, x.Event.StartsAt),
-            x.Seat.Label, x.Seat.Tier, x.Order.Total.Amount, x.Order.Total.Currency, ready.Contains(x.Order.Id.Value),
-            ready.Contains(x.Order.Id.Value) ? Code(x.Order.Id.Value, customerId) : null)).ToArray();
+            Labels(x.Order), Tiers(x.Order), x.Order.Total.Amount, x.Order.Total.Currency, ready.Contains(x.Order.Id.Value),
+            ready.Contains(x.Order.Id.Value) ? Code(x.Order.Id.Value, customerId) : null)
+        { Seats = Lines(x.Order) }).ToArray();
     }
 
     public async Task<TicketView?> ReadyTicketAsync(Guid orderId, Guid customerId, CancellationToken ct)
@@ -51,7 +52,8 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
             || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == orderId && x.CustomerId == customerId, ct)) return null;
         var detail = await OrderAsync(orderId, customerId, ct);
         return detail is null ? null : new TicketView(orderId, detail.Event, detail.SeatLabel, detail.Tier,
-            detail.Order.Amount, detail.Order.Currency, true, Code(orderId, customerId));
+            detail.Order.Amount, detail.Order.Currency, true, Code(orderId, customerId))
+        { Seats = detail.Order.Seats };
     }
 
     public async Task<IReadOnlyList<NotificationView>> NotificationsAsync(Guid customerId, CancellationToken ct)
@@ -75,11 +77,11 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
                    join show in db.Events on order.EventId equals show.Id
                    where show.OrganizerId == owner && order.Status == OrderStatus.Paid
                    select order;
-        var revenue = await paid.GroupBy(x => x.Total.Currency).Select(x => new RevenueTotal(x.Key, x.Sum(o => o.Total.Amount), x.Count())).ToListAsync(ct);
+        var revenue = await paid.GroupBy(x => x.Total.Currency).Select(x => new RevenueTotal(x.Key, x.Sum(o => o.Total.Amount), x.Sum(o => o.SeatCount))).ToListAsync(ct);
         var since = new DateTimeOffset(clock.GetUtcNow().UtcDateTime.Date.AddDays(-29), TimeSpan.Zero);
         var sales = await paid.Where(x => x.PaidAt >= since).GroupBy(x => new { Day = x.PaidAt!.Value.Date, x.Total.Currency })
             .OrderBy(x => x.Key.Day)
-            .Select(x => new SalesDay(x.Key.Day, x.Key.Currency, x.Sum(o => o.Total.Amount), x.Count())).ToListAsync(ct);
+            .Select(x => new SalesDay(x.Key.Day, x.Key.Currency, x.Sum(o => o.Total.Amount), x.Sum(o => o.SeatCount))).ToListAsync(ct);
         return new Dashboard(events.Select(x => new OrganizerEvent(new EventDetails(x.Id.Value, x.Slug, x.Title, x.Venue, x.StartsAt), x.Status.ToString())).ToArray(),
             tiers.Select(x => new TierSales(x.EventId.Value, x.Tier, x.Currency, x.Capacity, x.Sold)).ToArray(), revenue, sales);
     }
@@ -99,8 +101,13 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
         if (!CryptographicOperations.FixedTimeEquals(expected, Encoding.UTF8.GetBytes(code))) return null;
         var detail = await OrderAsync(id, customer.CustomerId.Value, ct);
         if (detail is null || !await db.Set<TicketDocument>().AnyAsync(x => x.OrderId == id, ct)) return null;
-        return new TicketView(id, detail.Event, detail.SeatLabel, detail.Tier, detail.Order.Amount, detail.Order.Currency, true, null);
+        return new TicketView(id, detail.Event, detail.SeatLabel, detail.Tier, detail.Order.Amount, detail.Order.Currency, true, null) { Seats = detail.Order.Seats };
     }
+
+    private static IReadOnlyList<BookedSeat> Lines(Order order) => order.Seats.OrderBy(x => x.Label)
+        .Select(x => new BookedSeat(x.SeatId.Value, x.Label, x.Tier, x.Price.Amount, x.Price.Currency)).ToArray();
+    private static string Labels(Order order) => string.Join(", ", order.Seats.OrderBy(x => x.Label).Select(x => x.Label));
+    private static string Tiers(Order order) => string.Join(", ", order.Seats.Select(x => x.Tier).Distinct().Order());
 
     private string Code(Guid orderId, Guid customerId)
     {

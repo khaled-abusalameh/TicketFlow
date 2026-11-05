@@ -2,8 +2,12 @@ using TicketFlow.Domain.Common;
 
 namespace TicketFlow.Application.Booking;
 
-public sealed record HoldCommand(EventId EventId, SeatId SeatId, CustomerId CustomerId, Guid IdempotencyKey);
-public sealed record BookingReceipt(Guid OrderId, Guid HoldId, Guid SeatId, DateTimeOffset ExpiresAt, decimal Amount, string Currency, string Status);
+public sealed record HoldCommand(EventId EventId, SeatId SeatId, CustomerId CustomerId, Guid IdempotencyKey, IReadOnlyList<SeatId>? SeatIds = null);
+public sealed record BookedSeat(Guid SeatId, string Label, string Tier, decimal Amount, string Currency);
+public sealed record BookingReceipt(Guid OrderId, Guid HoldId, Guid SeatId, DateTimeOffset ExpiresAt, decimal Amount, string Currency, string Status)
+{
+    public IReadOnlyList<BookedSeat> Seats { get; init; } = [];
+}
 public sealed record PaymentReceipt(string Reference);
 
 public interface IBookingStore

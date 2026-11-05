@@ -40,6 +40,10 @@ describe('Seat snapshot reconciliation', () => {
 describe('Authentication return destinations', () => {
   it('preserves an event seat selection', () =>
     expect(safeReturnUrl('/events/event-1?seat=seat-1')).toBe('/events/event-1?seat=seat-1'));
+  it('preserves a group selection', () =>
+    expect(safeReturnUrl('/events/event-1?seats=seat-1,seat-2')).toBe(
+      '/events/event-1?seats=seat-1,seat-2',
+    ));
   it.each([
     '//outside.test',
     'https://outside.test',

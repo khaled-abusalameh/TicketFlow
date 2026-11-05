@@ -26,7 +26,7 @@ export const organizerOnly: CanActivateFn = async (_route, state) => {
 };
 export function safeReturnUrl(value: string | null): string {
   return value &&
-    /^\/(?:events\/[\w-]+|checkout\/[\w-]+|tickets|organizer|management)(?:\?seat=[\w-]+)?$/.test(
+    /^\/(?:events\/[\w-]+|checkout\/[\w-]+|tickets|organizer|management)(?:\?seats?=[\w-]+(?:,[\w-]+){0,9})?$/.test(
       value,
     )
     ? value

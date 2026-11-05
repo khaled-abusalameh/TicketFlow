@@ -133,3 +133,28 @@
     font-size: 32px;
   }
 }
+
+.selected-seats {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.selected-seats li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.selected-seats li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.selected-seats span {
+  display: block;
+}
+.selected-seats button {
+  flex-shrink: 0;
+  min-height: 44px;
+}

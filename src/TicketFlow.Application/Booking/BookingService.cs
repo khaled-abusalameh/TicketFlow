@@ -7,14 +7,20 @@ public sealed class BookingService(IBookingStore store, IPaymentGateway payments
 {
     public async Task<Result<BookingReceipt>> HoldAsync(Guid eventId, Guid seatId, Guid customerId, string idempotencyKey, CancellationToken cancellationToken)
     {
-        if (eventId == Guid.Empty || seatId == Guid.Empty || customerId == Guid.Empty
+        return await HoldGroupAsync(eventId, [seatId], customerId, idempotencyKey, cancellationToken);
+    }
+
+    public async Task<Result<BookingReceipt>> HoldGroupAsync(Guid eventId, IReadOnlyList<Guid>? seatIds, Guid customerId, string idempotencyKey, CancellationToken cancellationToken)
+    {
+        if (eventId == Guid.Empty || customerId == Guid.Empty || seatIds is null || seatIds.Count is < 1 or > TicketFlow.Domain.Orders.Order.MaximumSeats
+            || seatIds.Any(id => id == Guid.Empty) || seatIds.Distinct().Count() != seatIds.Count
             || !Guid.TryParse(idempotencyKey, out var key) || key == Guid.Empty)
-            return Result<BookingReceipt>.Failure("booking.validation", "Event, seat, customer and a UUID Idempotency-Key are required.");
+            return Result<BookingReceipt>.Failure("booking.validation", "Choose 1–10 distinct seats in one event; customer and a UUID Idempotency-Key are required.");
         using var activity = BookingTelemetry.Activities.StartActivity("booking.hold");
         var started = Stopwatch.GetTimestamp();
         try
         {
-            var result = await store.HoldAsync(new HoldCommand(new EventId(eventId), new SeatId(seatId), new CustomerId(customerId), key), cancellationToken);
+            var result = await store.HoldAsync(new HoldCommand(new EventId(eventId), new SeatId(seatIds[0]), new CustomerId(customerId), key, seatIds.Select(id => new SeatId(id)).ToArray()), cancellationToken);
             var outcome = result.IsSuccess ? "success" : result.Error!.Code;
             BookingTelemetry.Holds.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
             activity?.SetTag("booking.outcome", outcome);

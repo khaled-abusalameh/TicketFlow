@@ -45,6 +45,18 @@ public sealed class BookingServiceTests
         Assert.Equal(1, payments.Refunds);
     }
 
+    [Fact]
+    public async Task Invalid_groups_are_rejected_before_storage()
+    {
+        var same = Guid.NewGuid();
+        Guid[]?[] invalid = [null, [], [Guid.Empty], [same, same], Enumerable.Range(0, 11).Select(_ => Guid.NewGuid()).ToArray()];
+        var store = new FakeStore();
+        var service = new BookingService(store, new FakePayments());
+        foreach (var ids in invalid)
+            Assert.Equal("booking.validation", (await service.HoldGroupAsync(Guid.NewGuid(), ids, Guid.NewGuid(), Guid.NewGuid().ToString(), CancellationToken.None)).Error?.Code);
+        Assert.Equal(0, store.Calls);
+    }
+
     private sealed class FakePayments : IPaymentGateway
     {
         public int Charges { get; private set; }

@@ -9,6 +9,7 @@ import { listEvents } from '../generated/fn/events/list-events';
 import { getEvent } from '../generated/fn/events/get-event';
 import { getSeats } from '../generated/fn/events/get-seats';
 import { holdSeat } from '../generated/fn/events/hold-seat';
+import { holdSeats } from '../generated/fn/events/hold-seats';
 import { payOrder } from '../generated/fn/orders/pay-order';
 import { getOrderDetails } from '../generated/fn/account/get-order-details';
 import { listTickets } from '../generated/fn/account/list-tickets';
@@ -76,6 +77,11 @@ export class Api {
   }
   hold(id: string, seatId: string, key: string) {
     return this.invoke(holdSeat, { eventId: id, body: { seatId }, 'Idempotency-Key': key });
+  }
+  holdMany(id: string, seatIds: string[], key: string) {
+    return seatIds.length === 1
+      ? this.hold(id, seatIds[0], key)
+      : this.invoke(holdSeats, { eventId: id, body: { seatIds }, 'Idempotency-Key': key });
   }
   order(id: string) {
     return this.invoke(getOrderDetails, { id });

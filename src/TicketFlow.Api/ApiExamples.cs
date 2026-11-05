@@ -15,6 +15,7 @@ internal static class ApiExamples
         {
             "register" => JsonNode.Parse("""{"email":"demo@example.test","password":"Example only passphrase 2030!","displayName":"Demo Customer","organizer":false}"""),
             "login" => JsonNode.Parse("""{"email":"demo@example.test","password":"Example only passphrase 2030!"}"""),
+            "holdSeats" => JsonNode.Parse("""{"seatIds":["cccccccc-1111-4222-8333-bbbbbbbbbbbb"]}"""),
             "holdSeat" => new JsonObject { ["seatId"] = "cccccccc-1111-4222-8333-bbbbbbbbbbbb" },
             "createEvent" => JsonNode.Parse("""{"slug":"amman-night","title":"Amman After Hours / عمّان بعد العتمة","venue":"Amman Theatre","startsAt":"2030-12-12T17:30:00Z","seats":[{"label":"A01","tier":"Stalls","amount":35,"currency":"JOD"}]}"""),
             "createReport" => JsonNode.Parse("""{"fromUtc":"2030-12-01T00:00:00Z","untilUtc":"2031-01-01T00:00:00Z"}"""),
@@ -31,7 +32,7 @@ internal static class ApiExamples
             "listEvents" => new JsonObject { ["items"] = new JsonArray(Event.DeepClone()), ["nextCursor"] = null },
             "getEvent" or "createEvent" or "publishEvent" => Event.DeepClone(),
             "getSeats" => JsonNode.Parse("""{"eventId":"aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb","seats":[{"id":"cccccccc-1111-4222-8333-bbbbbbbbbbbb","label":"A01","tier":"Stalls","amount":35,"currency":"JOD","status":"Available","holdExpiresAt":null,"revision":"1"}]}"""),
-            "holdSeat" or "getOrder" or "payOrder" => Booking.DeepClone(),
+            "holdSeat" or "holdSeats" or "getOrder" or "payOrder" => Booking.DeepClone(),
             "getOrderDetails" => new JsonObject { ["order"] = Booking.DeepClone(), ["event"] = Event.DeepClone(), ["seatLabel"] = "A01", ["tier"] = "Stalls" },
             "listTickets" => new JsonArray(ticket),
             "validateTicket" => ticket,
@@ -41,6 +42,11 @@ internal static class ApiExamples
             "getServerTime" => new JsonObject { ["utcNow"] = "2030-12-01T12:00:00Z" },
             _ => null,
         };
+        var lines = JsonNode.Parse("""[{"seatId":"cccccccc-1111-4222-8333-bbbbbbbbbbbb","label":"A01","tier":"Stalls","amount":35,"currency":"JOD"}]""")!;
+        if (id is "holdSeat" or "holdSeats" or "getOrder" or "payOrder") result!["seats"] = lines.DeepClone();
+        if (id == "getOrderDetails") result!["order"]!["seats"] = lines.DeepClone();
+        if (id == "listTickets") result![0]!["seats"] = lines.DeepClone();
+        if (id == "validateTicket") result!["seats"] = lines.DeepClone();
         if (id == "payOrder") result!["status"] = "Paid";
         if (id == "validateTicket") { result!["ready"] = true; result["qrPayload"] = "TF1.example-only-not-a-valid-signature"; }
         foreach (var (status, response) in operation.Responses!)

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using TicketFlow.Api;
+using TicketFlow.Application.Booking;
 using TicketFlow.Application.Catalog;
 using TicketFlow.Application.Experience;
 
@@ -25,12 +26,14 @@ public sealed class TicketPdfTests
     public async Task Renderer_creates_bilingual_short_and_maximum_length_ticket_documents()
     {
         await using var renderer = new TicketPdfRenderer();
+        var group = Enumerable.Range(1, 10).Select(i => new BookedSeat(Guid.NewGuid(), new string('W', 18) + i.ToString("00"), new string('W', 58) + i.ToString("00"), 3.5m, "JOD")).ToArray();
         var samples = new[]
         {
             Fixture("عمّان بعد العتمة / Amman After Hours", "الساحة، العبدلي - The Courtyard, Amman"),
             Fixture(string.Concat(Enumerable.Repeat("ليلة موسيقية في عمّان / A night in Amman - ", 5))[..160],
                 string.Concat(Enumerable.Repeat("المسرح الرئيسي في الساحة / The Courtyard - ", 5))[..160]) with { SeatLabel = "BALCONY-B014", Tier = "شرفة المسرح - Balcony premium seating" },
             Fixture(new string('W', 160), new string('W', 160)) with { SeatLabel = "WWWWWWWWWWWW", Tier = new string('W', 40) },
+            Fixture(new string('W', 160), new string('W', 160)) with { SeatLabel = string.Join(", ", group.Select(x => x.Label)), Tier = string.Join(", ", group.Select(x => x.Tier)), Seats = group },
         };
         for (var i = 0; i < samples.Length; i++)
         {

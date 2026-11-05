@@ -7,6 +7,10 @@ public sealed class Order
 {
     private Order() { }
 
+    public const int MaximumSeats = 10;
+    private readonly List<OrderSeat> seats = [];
+    public IReadOnlyList<OrderSeat> Seats => seats;
+    public int SeatCount { get; private set; } = 1;
     public OrderId Id { get; private set; }
     public HoldId HoldId { get; private set; }
     public EventId EventId { get; private set; }
@@ -21,23 +25,38 @@ public sealed class Order
     public string? RefundReference { get; private set; }
 
     public static Result<Order> Start(Hold hold, Seat seat, CustomerId customerId, DateTimeOffset now)
+        => StartGroup([(hold, seat)], customerId, now);
+
+    public static Result<Order> StartGroup(IReadOnlyList<(Hold Hold, Seat Seat)> selection, CustomerId customerId, DateTimeOffset now)
     {
-        if (hold.CustomerId != customerId || !hold.IsActiveAt(now) || hold.SeatId != seat.Id
-            || seat.ActiveHoldId != hold.Id || seat.SoldOrderId is not null)
+        if (selection.Count is < 1 or > MaximumSeats || selection.Select(x => x.Seat.Id).Distinct().Count() != selection.Count)
+            return Result<Order>.Failure("booking.validation", "Choose 1–10 distinct seats.");
+        var first = selection[0];
+        var total = Money.Create(0, first.Seat.Price.Currency).Value;
+        foreach (var (hold, seat) in selection)
         {
-            return Result<Order>.Failure("order.hold", "Checkout requires your current active seat hold.");
+            if (hold.CustomerId != customerId || !hold.IsActiveAt(now) || hold.SeatId != seat.Id
+                || seat.ActiveHoldId != hold.Id || seat.SoldOrderId is not null
+                || hold.EventId != first.Hold.EventId || seat.EventId != first.Hold.EventId || hold.ExpiresAt != first.Hold.ExpiresAt)
+                return Result<Order>.Failure("order.hold", "Checkout requires your current active holds for one event and one expiry.");
+            var sum = total.Add(seat.Price);
+            if (!sum.IsSuccess) return Result<Order>.Failure(sum.Error!);
+            total = sum.Value;
         }
-        return Result<Order>.Success(new Order
+        var order = new Order
         {
             Id = OrderId.New(),
-            HoldId = hold.Id,
-            EventId = hold.EventId,
-            SeatId = hold.SeatId,
+            HoldId = first.Hold.Id,
+            EventId = first.Hold.EventId,
+            SeatId = first.Seat.Id,
             CustomerId = customerId,
-            Total = seat.Price with { },
+            Total = total,
             CreatedAt = now.ToUniversalTime(),
-            ExpiresAt = hold.ExpiresAt,
-        });
+            ExpiresAt = first.Hold.ExpiresAt,
+            SeatCount = selection.Count,
+        };
+        foreach (var (hold, seat) in selection) order.seats.Add(OrderSeat.Create(order.Id, hold, seat));
+        return Result<Order>.Success(order);
     }
 
     public Result<Unit> Pay(string paymentReference, DateTimeOffset now)

@@ -18,7 +18,17 @@ export class SeatStore {
   private readonly session = inject(Session);
   private readonly destroy = inject(DestroyRef);
   readonly seats = signal<Seat[]>([]);
-  readonly selectedId = signal('');
+  readonly selectedIds = signal<string[]>([]);
+  readonly selectedId = computed(() => this.selectedIds()[0] || '');
+  readonly selection = computed(() =>
+    this.seats().filter((seat) => this.selectedIds().includes(seat.id)),
+  );
+  readonly selectionIssue = signal<'limit' | 'currency' | ''>('');
+  readonly total = computed(() => this.selection().reduce((sum, seat) => sum + seat.amount, 0));
+  readonly available = computed(
+    () =>
+      this.selection().length > 0 && this.selection().every((seat) => seat.status === 'Available'),
+  );
   readonly selected = computed(() => this.seats().find((s) => s.id === this.selectedId()) || null);
   readonly connection = signal<'live' | 'reconnecting' | 'polling'>('polling');
   private id = '';
@@ -45,7 +55,8 @@ export class SeatStore {
   async open(id: string): Promise<void> {
     const generation = ++this.generation;
     this.id = id;
-    this.selectedId.set('');
+    this.selectedIds.set([]);
+    this.selectionIssue.set('');
     this.seats.set([]);
     this.connection.set('polling');
     await this.hub?.stop();
@@ -92,7 +103,22 @@ export class SeatStore {
     }
   }
   select(id: string): void {
-    if (this.seats().some((s) => s.id === id && s.status === 'Available')) this.selectedId.set(id);
+    this.selectionIssue.set('');
+    if (this.selectedIds().includes(id)) {
+      this.selectedIds.update((ids) => ids.filter((value) => value !== id));
+      return;
+    }
+    const seat = this.seats().find((s) => s.id === id && s.status === 'Available');
+    if (!seat) return;
+    if (this.selectedIds().length >= 10) {
+      this.selectionIssue.set('limit');
+      return;
+    }
+    if (this.selection().some((s) => s.currency !== seat.currency)) {
+      this.selectionIssue.set('currency');
+      return;
+    }
+    this.selectedIds.update((ids) => [...ids, id]);
   }
   async refresh(): Promise<void> {
     const id = this.id;

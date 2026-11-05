@@ -63,7 +63,8 @@
         </p>
         <app-seat-map
           [seats]="store.seats()"
-          [selected]="store.selectedId()"
+          [selectedIds]="store.selectedIds()"
+          [disabled]="busy()"
           (choose)="store.select($event)"
         />
       </section>
@@ -73,34 +74,54 @@
           <h3>{{ ui.t('YOUR NIGHT', 'ليلتك') }}</h3>
         </div>
         @if (store.selected(); as seat) {
-          <div class="seat-choice">
-            <span class="eyebrow">{{ ui.t('SEAT / SECTION', 'المقعد / القسم') }}</span
-            ><strong>{{ seat.label }}</strong
-            ><span>{{ seat.tier }}</span>
-          </div>
+          <p class="small" role="status">
+            {{ store.selection().length }} / 10 {{ ui.t('seats selected', 'مقاعد مختارة') }}
+          </p>
+          <ul class="selected-seats">
+            @for (chosen of store.selection(); track chosen.id) {
+              <li>
+                <div>
+                  <strong>{{ chosen.label }}</strong
+                  ><span class="small"
+                    >{{ chosen.tier }} · {{ ui.money(chosen.amount, chosen.currency) }}</span
+                  >
+                </div>
+                <button
+                  class="button quiet small"
+                  [disabled]="busy()"
+                  (click)="store.select(chosen.id)"
+                  [attr.aria-label]="ui.t('Remove seat ', 'إزالة المقعد ') + chosen.label"
+                >
+                  {{ ui.t('Remove', 'إزالة') }}
+                </button>
+              </li>
+            }
+          </ul>
           <div class="row between rule price-line">
-            <span>{{ ui.t('One ticket', 'تذكرة واحدة') }}</span
-            ><span class="amount">{{ ui.money(seat.amount, seat.currency) }}</span>
+            <span>{{ ui.t('Total', 'المجموع') }}</span
+            ><span class="amount">{{ ui.money(store.total(), seat.currency) }}</span>
           </div>
-          @if (seat.status !== 'Available' && !bookingError()) {
+          @if (!store.available() && !bookingError()) {
             <p class="notice error" role="alert">
               {{
                 ui.t(
-                  'This seat was just taken. Choose another seat.',
-                  'حدا سبقك على هالمقعد. اختار مقعد ثاني.'
+                  'A selected seat was taken. Remove it or choose a replacement before reserving the whole group.',
+                  'مقعد من اختيارك صار غير متاح. احذفه أو اختار بديل قبل حجز المجموعة كاملة.'
                 )
               }}
             </p>
           }
           <button
             class="button primary full"
-            [disabled]="busy() || seat.status !== 'Available'"
+            [disabled]="busy() || !store.available()"
             (click)="reserve()"
           >
             {{
               busy()
-                ? ui.t('Saving your seat…', 'عم نحجزلك المقعد…')
-                : ui.t('Hold this seat', 'احجز هالمقعد مؤقتاً')
+                ? ui.t('Saving your seats…', 'عم نحجزلك المقاعد…')
+                : store.selection().length === 1
+                  ? ui.t('Hold this seat', 'احجز هالمقعد مؤقتاً')
+                  : ui.t('Hold these seats', 'احجز هالمقاعد مؤقتاً')
             }}<app-icon />
           </button>
         } @else {
@@ -119,14 +140,26 @@
             {{ ui.t('Choose a seat first', 'اختار مقعد بالأول') }}
           </button>
         }
+        @if (store.selectionIssue()) {
+          <p class="notice error" role="alert">
+            {{
+              store.selectionIssue() === 'limit'
+                ? ui.t('A booking can include up to 10 seats.', 'الحجز الواحد بيشمل حتى ١٠ مقاعد.')
+                : ui.t(
+                    'Choose seats in the same currency for one booking.',
+                    'اختار مقاعد بنفس العملة للحجز الواحد.'
+                  )
+            }}
+          </p>
+        }
         @if (bookingError()) {
           <p class="notice error" role="alert">{{ bookingError() }}</p>
         }
         <p class="small muted">
           {{
             ui.t(
-              'Your seat is held for 10 minutes while you check out. The price shown is the full ticket price.',
-              'بنحجزلك المقعد ١٠ دقايق لحد ما تكمّل الدفع. السعر المعروض هو السعر الكامل للتذكرة.'
+              'Choose up to 10 seats. Selection does not reserve them. We hold all selected seats together for 10 minutes after you confirm. One payment covers the whole booking.',
+              'اختار حتى ١٠ مقاعد. الاختيار لحاله مش حجز. بعد التأكيد بنحجز المجموعة كاملة ١٠ دقايق، وبتدفع المجموع مرة واحدة.'
             )
           }}
         </p>

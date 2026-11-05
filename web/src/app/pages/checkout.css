@@ -81,3 +81,25 @@
     font-size: 36px;
   }
 }
+
+.ticket.group .seat-label {
+  font-size: 24px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.ticket.group .ticket-main,
+.ticket.group .ticket-stub {
+  min-width: 0;
+}
+.ticket.group .ticket-main span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ticket.group .row {
+  flex-wrap: wrap;
+}
+.booking-lines {
+  padding-inline-start: 1.2rem;
+  overflow-wrap: anywhere;
+}

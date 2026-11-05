@@ -38,7 +38,7 @@ public sealed class ProjectionConsumer(IDbContextFactory<TicketFlowDbContext> co
                 break;
             case "notifications":
                 if (!await db.Set<CustomerNotification>().AnyAsync(x => x.OrderId == data.OrderId, ct))
-                    db.Add(new CustomerNotification { OrderId = data.OrderId, CustomerId = data.CustomerId, Message = "Your seat is confirmed. Your ticket is ready in My Tickets.", CreatedAt = now });
+                    db.Add(new CustomerNotification { OrderId = data.OrderId, CustomerId = data.CustomerId, Message = "Your booking is confirmed. Your ticket is ready in My Tickets.", CreatedAt = now });
                 break;
             case "analytics":
                 if (!await db.Set<RevenueFact>().AnyAsync(x => x.OrderId == data.OrderId, ct))

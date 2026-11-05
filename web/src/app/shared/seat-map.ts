@@ -36,6 +36,11 @@ export class SeatMapComponent {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly seats = input.required<Seat[]>();
   readonly selected = input('');
+  readonly selectedIds = input<string[]>([]);
+  readonly disabled = input(false);
+  isSelected(id: string): boolean {
+    return this.selectedIds().includes(id) || this.selected() === id;
+  }
   readonly choose = output<string>();
   readonly zoom = signal(1);
   readonly tier = signal('');
@@ -61,7 +66,7 @@ export class SeatMapComponent {
     );
   }
   status(seat: Seat): string {
-    return this.selected() === seat.id
+    return this.isSelected(seat.id) && seat.status === 'Available'
       ? this.ui.t('Selected', 'اختيارك')
       : seat.status === 'Sold'
         ? this.ui.t('Sold', 'مباع')
@@ -70,7 +75,8 @@ export class SeatMapComponent {
           : this.ui.t('Available', 'متاح');
   }
   pick(id: string): void {
-    if (this.seats().find((s) => s.id === id)?.status === 'Available') this.choose.emit(id);
+    if (!this.disabled() && this.seats().find((s) => s.id === id)?.status === 'Available')
+      this.choose.emit(id);
   }
   changeTier(event: Event): void {
     this.tier.set((event.target as HTMLSelectElement).value);
@@ -82,6 +88,7 @@ export class SeatMapComponent {
   }
   picker(event: Event): void {
     this.pick((event.target as HTMLSelectElement).value);
+    (event.target as HTMLSelectElement).value = '';
   }
   tabIndex(seat: Seat): number {
     return (this.focused() || this.rows()[0]?.seats[0]?.id) === seat.id ? 0 : -1;

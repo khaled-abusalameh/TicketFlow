@@ -1,8 +1,6 @@
 <div class="wrap tickets-page">
   <header class="page-head">
-    <span class="eyebrow">{{
-      ui.t('YOUR COLLECTION / ADMIT ONE', 'مجموعتك / دخول لشخص واحد')
-    }}</span>
+    <span class="eyebrow">{{ ui.t('YOUR COLLECTION / TICKETS', 'مجموعتك / التذاكر') }}</span>
     <h1>{{ ui.t('NIGHTS TO KEEP.', 'ليالي بتنحفظ.') }}</h1>
     <p class="muted">
       {{
@@ -47,10 +45,16 @@
         }
         @for (ticket of tickets(); track ticket.orderId) {
           <article class="ticket-item stack" [class.print-target]="printing() === ticket.orderId">
-            <div class="ticket">
+            <div class="ticket" [class.group]="(ticket.seats?.length || 1) > 1">
               <div class="ticket-main">
                 <div class="row between">
-                  <span class="eyebrow">TICKETFLOW / {{ ui.t('ADMIT ONE', 'دخول لشخص واحد') }}</span
+                  <span class="eyebrow"
+                    >TICKETFLOW /
+                    {{
+                      (ticket.seats?.length || 1) > 1
+                        ? ui.t('ADMIT ', 'دخول لـ ') + ticket.seats!.length
+                        : ui.t('ADMIT ONE', 'دخول لشخص واحد')
+                    }}</span
                   ><span class="badge" [class.success]="ticket.ready">{{
                     ticket.ready ? ui.t('✓ Ready', '✓ جاهزة') : ui.t('Preparing', 'قيد التجهيز')
                   }}</span>
@@ -76,7 +80,7 @@
                 >
               </div>
               <div class="ticket-stub">
-                <span class="eyebrow">{{ ui.t('SEAT', 'المقعد') }}</span
+                <span class="eyebrow">{{ ui.t('SEAT(S)', 'المقاعد') }}</span
                 ><strong class="seat-number">{{ ticket.seatLabel }}</strong>
                 @if (ticket.qrPayload) {
                   <app-qr [payload]="ticket.qrPayload" />
