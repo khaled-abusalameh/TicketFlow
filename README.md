@@ -28,9 +28,13 @@ Browser UI checks use explicit test-only fixtures: `cd web && npx playwright ins
 
 Open `/management` after signing in. Administrators approve accounts; venue managers maintain their assigned theatres, halls and seat counts; organizers create events only in assigned halls. Existing event seats remain unchanged when a hall layout changes. Public registration creates customer accounts only. [Setup, responsibility matrix and migration notes](docs/VENUE_MANAGEMENT.md) · [Verified screenshots and test evidence](docs/evidence/012-venue-management.md).
 
+## Group bookings
+
+Choose up to ten seats in one event for one atomic reservation, payment and group QR. Checkout shows every seat and price; the bilingual PDF includes the complete seat list. [Behavior, compatibility and deployment](docs/GROUP_BOOKINGS.md) · [Native and Compose verification](docs/evidence/013-group-bookings.md).
+
 ## API reference
 
-Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 36 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
+Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 37 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
 
 ## Architecture
 

@@ -1,0 +1,11 @@
+{
+  "eventId": "640f39f9-1195-46c7-a84c-c40f5e3d60c1",
+  "orderId": "bdd00196-ded4-4901-959e-a7013a0ac463",
+  "seats": "A01, A02",
+  "amount": 70,
+  "orders": 1,
+  "tickets": 1,
+  "notifications": 1,
+  "replaySameOrder": true,
+  "strangerDenied": true
+}

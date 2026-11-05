@@ -39,3 +39,7 @@ python scripts/verify-ticket-pdfs.py path/to/pdf-output
 The checker rasterizes each PDF with `pdftoppm`, requires one page, embedded fonts, selectable Arabic/English text, the expected seat/amount, and decodes the QR from the rendered image. The complete decoded payload must match the tickets API payload. `--pdftoppm` accepts an explicit executable path. CI runs this for both template fixtures and the actual Compose download. Local dependencies and rendered review files are under `E:\TicketFlow\tooling` and `E:\TicketFlow\work\pdf-review`.
 
 The checked-in [preview](../output/pdf/ticketflow-bilingual-demo.pdf) contains synthetic fixture data and an intentionally invalid admission signature. It demonstrates the layout and scannable QR, and cannot admit anyone. Real downloaded tickets and their QR values are private artifacts and must not be committed.
+
+## Group tickets
+
+Multi-seat orders produce one signed QR and one PDF with all seat labels, distinct tiers, aggregate amount and `ADMIT n`. The QR represents the entire group; individual check-in is outside this milestone. The fourth PDF fixture exercises ten maximum-length seat/tier names and verifies all labels remain on one page. [Group booking guide](GROUP_BOOKINGS.md).

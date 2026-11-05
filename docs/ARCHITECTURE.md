@@ -48,15 +48,15 @@ sequenceDiagram
     participant Pay as Simulated provider
     participant Worker
     participant Rabbit
-    Buyer->>API: Hold seat with JWT and Idempotency-Key
-    API->>SQL: Transaction: request fence, seat arbitration, hold, order, outbox
+    Buyer->>API: Hold 1–10 seats with JWT and Idempotency-Key
+    API->>SQL: Transaction: request fence, sorted seat arbitration, holds, order lines, outbox
     SQL-->>API: Commit or conflict
     API-->>Buyer: 201 receipt or 409 ProblemDetails
     Buyer->>API: Pay own order with Idempotency-Key
     API->>SQL: Validate owner and current payment intent
     API->>Pay: Charge outside SQL transaction
     Pay-->>API: Simulated reference
-    API->>SQL: Transaction: recheck hold, mark sold/paid, append outbox
+    API->>SQL: Transaction: recheck every hold, sell all seats, mark paid, append outbox
     API-->>Buyer: Paid receipt
     Worker->>SQL: Claim pending outbox row
     Worker->>Rabbit: Publish persistent event, await confirmation
@@ -101,7 +101,9 @@ flowchart LR
     Families --> Credentials[Rotating credential hashes]
     Events --> Seats
     Seats --> Holds
-    Holds --> Orders
+    Holds --> OrderSeats[Order seat and price snapshots]
+    Seats --> OrderSeats
+    Orders --> OrderSeats
     Keys[Customer + operation + idempotency key] --> Orders
     Orders --> Outbox
     Outbox --> Inbox[Consumer + message ID receipts]
@@ -129,3 +131,5 @@ flowchart LR
 ```
 
 `IVenueManagement` is the application boundary; its SQL adapter checks current permissions and serializes management mutations with a SQL application lock. The same transaction checks the hall revision and overlapping intervals before copying seats into the event. Later template edits cannot reshape sold or held event inventory. The shared lock deliberately favors correctness at this scale over parallel management throughput; it does not lock the booking hot path. Membership and hall foreign keys are enforced, while the event reference in the hall booking is a logical identifier. See [ADR 013](adr/013-venues-and-scoped-permissions.md) and the [responsibility matrix](VENUE_MANAGEMENT.md).
+
+Group orders retain one payment, expiry and projection identity while inventory ownership stays per seat. `OrderSeats` links all holds to their order; sorted inventory locks and one SQL commit prevent partial allocation/payment/expiry. Legacy primary seat/hold fields remain for client compatibility. [Group behavior and migration](GROUP_BOOKINGS.md).

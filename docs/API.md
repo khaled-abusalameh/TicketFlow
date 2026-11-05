@@ -92,7 +92,7 @@ Authentication routes allow 10 attempts/minute per IP. Booking, payment, ticket 
 
 ## SignalR contract (outside OpenAPI)
 
-Connect to `/hubs/seats` with the SignalR client's `accessTokenFactory`. JWT query-string transport is accepted only on that hub path when the browser transport requires it; never place tokens in REST URLs. `JoinEvent(eventId)` returns the current `SeatMap` and replaces the connection's previous event group. Receive `SeatChanged` messages with `{ eventId, seat, serverTime }`, where `seat` uses the same shape as the REST snapshot. Merge by revision to reject stale notifications. Reconnect and rejoin to obtain a fresh snapshot; connections close when authentication expires. OpenAPI covers the 36 HTTP operations, not the SignalR transport protocol.
+Connect to `/hubs/seats` with the SignalR client's `accessTokenFactory`. JWT query-string transport is accepted only on that hub path when the browser transport requires it; never place tokens in REST URLs. `JoinEvent(eventId)` returns the current `SeatMap` and replaces the connection's previous event group. Receive `SeatChanged` messages with `{ eventId, seat, serverTime }`, where `seat` uses the same shape as the REST snapshot. Merge by revision to reject stale notifications. Reconnect and rejoin to obtain a fresh snapshot; connections close when authentication expires. OpenAPI covers the 37 HTTP operations, not the SignalR transport protocol.
 
 ## Generate and review contracts
 
@@ -134,3 +134,7 @@ node scripts/check-api-compatibility.mjs
 ```
 
 Mutated test documents and comparison inputs stay in ignored `artifacts/api-contract`. Unknown/unavailable baseline commits fail instead of silently passing. Tooling checks HTTP contract compatibility; behavioral changes still need domain/integration tests and review. Production remains a simulated-payment demonstration, not a production-readiness certification.
+
+## Multi-seat reservations
+
+Use `POST /api/v1/events/{eventId}/group-holds` with `seatIds` (1–10 distinct IDs) and the normal UUID `Idempotency-Key`. The same set replays regardless of ordering; one unavailable seat rejects the whole group. Receipt `amount` is the sum and `seats` contains all lines. Legacy `seatId`/`holdId` identify only the primary line. [Group behavior and migration guide](GROUP_BOOKINGS.md).
