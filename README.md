@@ -40,6 +40,10 @@ Approve a Ticket inspector account, assign its venue, then open `/gate` to scan,
 
 Development-only [Scalar with JWT authorization](http://127.0.0.1:5057/scalar/v1) documents all 41 HTTP operations. See the [integration/versioning guide](docs/API.md) and [committed OpenAPI contract](docs/api/openapi.v1.json). Angular uses generated request functions and models; CI rejects server/spec/client drift and breaking changes against the PR/push baseline.
 
+## Booking management
+
+[My bookings](http://127.0.0.1:4207/bookings) supports whole-group cancellation, mandatory reasons, scoped operator permissions and durable **simulated** full refunds. Admitted tickets cannot be cancelled, including by an administrator. Paid seats release only after refund confirmation; old QR/PDF admission is rejected. See [policy, permissions and recovery](docs/CANCELLATIONS.md) and [verification evidence](docs/evidence/015-cancellations.md).
+
 ## Architecture
 
 The container stack is now defined in [compose.yaml](compose.yaml), with [setup and storage instructions](docs/COMPOSE.md). It includes Redis 8, two APIs, the worker, SQL, RabbitMQ, SSR frontend, Nginx and telemetry. Local Windows execution requires enabling firmware virtualization first; see the runbook for the observed blocker and E: disk requirements.

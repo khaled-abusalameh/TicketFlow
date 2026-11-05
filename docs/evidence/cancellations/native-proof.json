@@ -1,0 +1,15 @@
+{
+  "eventId": "87a654eb-981d-4a9d-81c5-34d2c380903c",
+  "refundedOrderId": "0b835424-262d-4521-9645-b237e111e114",
+  "admittedOrderId": "917ff7f4-a893-4cc1-a357-f2040eaa8c31",
+  "raceOrderId": "4ec57e80-e4b6-48a8-991f-36d201995f9b",
+  "raceWinner": "Admission",
+  "refundAmount": 70,
+  "refundReference": "sim-refund-0b835424-262d-4521-9645-b237e111e114",
+  "duplicateRefundReference": "unchanged",
+  "releasedSeatsRebooked": 2,
+  "oldQrStatus": 404,
+  "oldPdfStatus": 404,
+  "ownerAndAdminAdmittedCancellationStatus": 409,
+  "unrelatedCustomerStatus": 404
+}

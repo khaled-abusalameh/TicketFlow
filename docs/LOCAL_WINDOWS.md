@@ -67,3 +67,7 @@ Set-Location E:\TicketFlow\repo
 ```
 
 Stops validate that the recorded process belongs to this repository's service wrapper. RabbitMQ is stopped through its authenticated CLI; other project process trees are terminated. Interrupted SQL transactions roll back and durable worker jobs resume after restart. The shared SQL Server and existing Redis Windows services are untouched. The broker's loopback EPMD helper can remain available for a subsequent restart. Angular is stopped in its own terminal.
+
+## Booking cancellation and refunds
+
+Open <http://127.0.0.1:4207/bookings> after signing in. [Cancellation operations](CANCELLATIONS.md) explains current owner/operator permissions, the event-start cutoff, the strict admission exclusion and simulated refunds. Keep both API and worker running so pending refunds and owned Redis-token cleanup recover after interruption. The native migration was backed up and verified as recorded in [cancellation evidence](evidence/015-cancellations.md).

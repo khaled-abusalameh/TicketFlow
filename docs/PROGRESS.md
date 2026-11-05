@@ -70,3 +70,16 @@ SQL2022 connectivity was restored following the explicitly approved restart. Loc
 Delivered administrator-approved Ticket inspector accounts and scoped venue assignments, `/gate` camera/image/paste QR inspection, explicit whole-group entry confirmation, one immutable SQL admission per order, duplicate/retry outcomes, operator/time history and transactional revocation checks. Final application/test code **3346e07** passed Verify, API contract and complete Compose. Native concurrent inspector confirmation and direct SQL ledger assertions passed. [Evidence 014](evidence/014-ticket-admission.md) · [Arabic account setup and operating guide](TICKET_ADMISSION.md).
 
 The local additive migration was applied after an E: backup; updated API/worker and Angular application are available. This milestone is complete; stop here. Cancellation/refunds, partial arrivals, ticket splitting and re-entry remain separate tasks.
+
+
+## 2026-11-05 — Cancellation, simulated refunds and seat release complete
+
+Whole-group cancellation is available in **My bookings / حجوزاتي**, with a mandatory reason, a review/confirmation step and a persistent receipt. Owners cancel before event start; administrators and current scoped venue managers/event organizers can cancel unused orders later. Inspectors cannot cancel other customers' bookings. Any recorded admission blocks cancellation for everyone, including administrators.
+
+Paid orders enter RefundPending and immediately lose admission/PDF eligibility. A durable simulator refund processor acknowledges the full amount before atomically cancelling the order and releasing every owned seat. Failed/uncertain acknowledgements retry safely after process recovery; Redis cleanup compares original ownership tokens. Unpaid bookings cancel without a refund. Seat-map rowversions allow confirmed refund releases while rejecting stale notifications. Old paid projections cannot restore cancelled-ticket access.
+
+Final tested code **790117c**, following implementation **921d755 / 7ebe9c1**: [Verify 42001625475](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/42001625475), [API contract 42001625470](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/42001625470) and [Compose 42001625488](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/42001625488) all passed. Counts: 61 unit, 2 architecture, 84 integration, 20 Angular and 84 browser tests, plus real SQL/browser and full-stack workflows. The API now documents 44 operations.
+
+Native backup/migration and updated API/worker are running. A real two-seat refund, seat rebooking, old QR/PDF rejection, customer/admin refusal after entry and cancellation/admission race passed; SQL verified the ledgers directly. [Evidence](evidence/015-cancellations.md) · [Permissions, policy and recovery](CANCELLATIONS.md).
+
+**This milestone is complete; stop here.** Payment and refund remain simulated. Real provider integration, partial-group cancellation/refund, partial arrivals and admission undo/re-entry are separate work and were not started.
