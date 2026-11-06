@@ -26,6 +26,12 @@ English desktop and Arabic 390px mobile confirmation, stable request-key retry a
 
 .NET build and 14 local non-container integration checks, including bilingual PDF rendering, passed. Angular lint/build and 20 unit checks passed. SQL tests cover current scope, actor revocation after acceptance, admission/payment races, whole and partial refund reuse, lost acknowledgement recovery and concurrent preparation. Additional final checks cover separate currency totals, cross-event key collision, empty-event completion and zero-price seat acknowledgement.
 
-First implementation: 4847eba. API contract 42194994234 and Compose 42194994391 passed; Verify 42194994318 passed its SQL and browser steps. Final code/CI results will be recorded after the final verification run completes. The real full-stack event-cancellation scenario is now part of Compose CI, with the production auth rate-limit interval respected between scenarios.
+Final application/test code: **7dd87c5**, following implementation **4847eba** and end-to-end coverage **aa711b2**.
+
+- [Verify 42197708116](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/42197708116) passed: **61 unit, 2 architecture, 103 integration, 20 Angular and 91 mocked-browser checks**, plus the separate real SQL/browser job, build/lint/format and PDF validation.
+- [API contract 42197708056](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/42197708056) passed: **49 operations**, generated-client drift and compatibility checks.
+- [Compose 42197708098](https://github.com/khaled-abusalameh/TicketFlow/actions/runs/42197708098) passed: complete stack, repeatable migration, two API instances, real event-cancellation browser scenario, direct SQL assertions, PDF verification and telemetry.
+
+The first implementation also passed Verify 42194994318, API contract 42194994234 and Compose 42194994391. The final native journey was repeated against updated Release binaries; direct SQL assertions passed again. A final scope regression proves unassigned actors receive 404 for both whole and seat cancellation after event closure, without learning its cancellation state. The real full-stack event-cancellation scenario is now part of Compose CI, with the production auth rate-limit interval respected between scenarios.
 
 All financial operations remain simulated. In-flight real-provider compensation and reconciliation, external notifications, cancellation reversal and hall-schedule release are outside this milestone. No production-money or load claim is made.
