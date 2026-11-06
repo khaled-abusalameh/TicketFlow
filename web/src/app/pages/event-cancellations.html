@@ -60,7 +60,7 @@
       <p class="reference">
         <bdi>{{ item.event.id }}</bdi>
       </p>
-      <h3 role="status">{{ status(item.status) }}</h3>
+      <h3 aria-live="polite">{{ status(item.status) }}</h3>
       @if (item.status !== 'Preview') {
         <p class="notice success">
           {{

@@ -157,3 +157,7 @@ The current snapshot documents 46 operations. [Cancellation policy and recovery]
 ## Individual cancellation
 
 `POST /api/v1/bookings/{orderId}/seats/{seatId}/cancel` requires a stable UUID Idempotency-Key and reason, with the same owner/scoped operator permissions as whole cancellation. Only the target seat must be unused. `seatStatuses`, `refundedAmount` and `refundPendingAmount` expose progress; 200 can still mean pending. Whole cancellation conflicts after any partial request. [State, retry and deployment semantics](PARTIAL_CANCELLATIONS.md).
+
+## Whole-event cancellation
+
+The API now documents 49 operations. `GET /event-cancellations` lists manageable events; `GET /event-cancellations/{eventId}?offset=0` previews/monitors all totals with 100 booking rows per page; `POST /event-cancellations/{eventId}` accepts a future published event cancellation with Idempotency-Key and reason, returns 202/Location. Current manager/organizer scope or administrator required; any admission or elapsed start blocks cancellation. Sales and admission close atomically and remaining simulated refunds recover in the worker. [Contract and operational details](EVENT_CANCELLATIONS.md).

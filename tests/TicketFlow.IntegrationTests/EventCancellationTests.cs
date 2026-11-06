@@ -100,4 +100,56 @@ public sealed partial class CancellationTests
         Assert.Equal("Completed", (await Events.GetAsync(d.Admin.Id, d.Show.Id.Value, 0, Ct)).Value.Status);
         Assert.Empty((await Events.GetAsync(d.Admin.Id, d.Show.Id.Value, 100, Ct)).Value.Bookings);
     }
+    [Fact]
+    public async Task Event_monitor_separates_currencies_and_replays_committed_payment_without_compensation()
+    {
+        var d = await Seed();
+        var seat = TicketFlow.Domain.Booking.Seat.Create(d.Show.Id, "B01", "Balcony", Money.Create(12, "USD").Value).Value;
+        await using (var db = fixture.CreateContext()) { db.Add(seat); await db.SaveChangesAsync(); }
+        var held = await Booking().HoldAsync(new(d.Show.Id, seat.Id, new(d.Customer.Id), Guid.NewGuid()), Ct);
+        Assert.True(held.IsSuccess);
+        var otherId = new OrderId(held.Value.OrderId);
+        Assert.True((await Booking().CompletePaymentAsync(otherId, new(d.Customer.Id), "sim-usd", Ct)).IsSuccess);
+        var accepted = await Events.CancelAsync(d.Admin.Id, d.Show.Id.Value, Guid.NewGuid(), "Cancel both currency bookings", Ct);
+        Assert.True(accepted.IsSuccess); Assert.Equal(2, accepted.Value.Totals.Count);
+        Assert.Equal(70, accepted.Value.Totals.Single(x => x.Currency == "JOD").RemainingAmount);
+        Assert.Equal(12, accepted.Value.Totals.Single(x => x.Currency == "USD").RemainingAmount);
+        var gateway = new Gateway();
+        await Processor(gateway).PrepareEventOrderAsync(d.Show.Id, d.Order, Ct);
+        await Processor(gateway).PrepareEventOrderAsync(d.Show.Id, otherId, Ct);
+        foreach (var line in d.Seats) await Processor(gateway).ProcessSeatAsync(d.Order, line.Id, Ct);
+        await Processor(gateway).ProcessSeatAsync(otherId, seat.Id, Ct);
+        Assert.True((await Booking().CompletePaymentAsync(otherId, new(d.Customer.Id), "sim-usd", Ct)).IsSuccess);
+        Assert.False((await Booking().BeginPaymentAsync(otherId, new(d.Customer.Id), Guid.NewGuid(), Ct)).IsSuccess);
+        Assert.Equal("Completed", (await Events.GetAsync(d.Admin.Id, d.Show.Id.Value, 0, Ct)).Value.Status);
+    }
+    [Fact]
+    public async Task Event_without_orders_completes_immediately_and_request_key_cannot_cancel_two_events()
+    {
+        var d = await Seed();
+        var empty = TicketFlow.Domain.Events.Event.Schedule(new(d.Organizer.Id), "empty-" + Guid.NewGuid().ToString("N"), "Empty event", "Amman", clock.Now.AddDays(20), clock.Now).Value;
+        empty.Publish(1, clock.Now);
+        await using (var db = fixture.CreateContext())
+        { db.Add(empty); db.Add(TicketFlow.Domain.Booking.Seat.Create(empty.Id, "A01", "Stalls", Money.Create(35, "JOD").Value).Value); await db.SaveChangesAsync(); }
+        var key = Guid.NewGuid();
+        var results = await Task.WhenAll(Events.CancelAsync(d.Admin.Id, empty.Id.Value, key, "No event will proceed", Ct), Events.CancelAsync(d.Admin.Id, d.Show.Id.Value, key, "No event will proceed", Ct));
+        Assert.Single(results, x => x.IsSuccess); Assert.Single(results, x => x.Error?.Code == "event.conflict");
+        var result = await Events.CancelAsync(d.Admin.Id, empty.Id.Value, Guid.NewGuid(), "No event will proceed", Ct);
+        Assert.True(result.IsSuccess); Assert.Equal("Completed", result.Value.Status); Assert.Equal(0, result.Value.TotalBookings);
+    }
+
+    [Fact]
+    public async Task Zero_price_seat_still_requires_refund_completion_and_inventory_release()
+    {
+        var d = await Seed(otherAmount: 0); var gateway = new Gateway();
+        Assert.True((await Store.RequestSeatAsync(d.Customer.Id, d.Order.Value, d.Seats[0].Id.Value, Guid.NewGuid(), "Paid guest cancelled", Ct)).IsSuccess);
+        await Processor(gateway).ProcessSeatAsync(d.Order, d.Seats[0].Id, Ct);
+        Assert.True((await Events.CancelAsync(d.Admin.Id, d.Show.Id.Value, Guid.NewGuid(), "Close event including free seat", Ct)).IsSuccess);
+        await Processor(gateway).PrepareEventOrderAsync(d.Show.Id, d.Order, Ct);
+        var pending = (await Events.GetAsync(d.Admin.Id, d.Show.Id.Value, 0, Ct)).Value;
+        Assert.Equal(0, pending.Totals.Single().RemainingAmount); Assert.Equal("Processing", pending.Status);
+        await Processor(gateway).ProcessSeatAsync(d.Order, d.Seats[1].Id, Ct);
+        Assert.Equal("Completed", (await Events.GetAsync(d.Admin.Id, d.Show.Id.Value, 0, Ct)).Value.Status);
+    }
+
 }

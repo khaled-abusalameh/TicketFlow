@@ -80,3 +80,7 @@ Preserve RabbitMQ definitions, permissions and durable data with a broker-suppor
 | Lost live seat update | Proxy affinity/Upgrade headers, Redis, authenticated group, rowversion | Reconnect and reload SQL-backed snapshot; a browser notification is not the booking authority |
 
 No production deletion, real payment integration, backup restoration or firmware change was performed as part of this documentation milestone.
+
+## Whole-event cancellation recovery
+
+Use [the event cancellation guide](EVENT_CANCELLATIONS.md) and read-only `scripts/audit/event-cancellation-status.sql`. A cancelled event must remain closed while recovery runs. Upgrade all API/worker instances before accepting a cancellation; never roll back or delete the worklist/refund ledgers afterward. The monitor distinguishes prepared work from confirmed refunds, and the worker resumes automatically after restart.

@@ -36,6 +36,7 @@ export class EventCancellations {
   reason = '';
   private intent = { eventId: '', reason: '', key: '' };
   private polling = false;
+  private revision = 0;
   constructor() {
     void this.load();
     const destroy = inject(DestroyRef);
@@ -61,6 +62,7 @@ export class EventCancellations {
   }
   async open() {
     if (this.busy() || !this.eventId) return;
+    this.revision++;
     this.busy.set(true);
     this.selected.set(null);
     this.error.set('');
@@ -76,15 +78,16 @@ export class EventCancellations {
   }
   async refresh(offset?: number) {
     const current = this.selected();
-    if (!current) return;
+    if (!current || this.busy()) return;
+    const revision = ++this.revision;
     try {
       const next = await this.api.get(current.event.id, offset ?? current.offset);
-      if (this.selected()?.event.id === next.event.id) {
+      if (revision === this.revision && this.selected()?.event.id === next.event.id) {
         this.selected.set(next);
         this.error.set('');
       }
     } catch (e) {
-      this.error.set(problem(e, this.ui, 'Refund progress'));
+      if (revision === this.revision) this.error.set(problem(e, this.ui, 'Refund progress'));
     }
   }
   review() {
@@ -100,6 +103,7 @@ export class EventCancellations {
     if (!row?.canCancel || this.busy() || reason.length < 5 || reason.length > 300) return;
     if (this.intent.eventId !== row.event.id || this.intent.reason !== reason)
       this.intent = { eventId: row.event.id, reason, key: crypto.randomUUID() };
+    this.revision++;
     this.busy.set(true);
     this.confirmError.set('');
     try {

@@ -12,7 +12,7 @@
 | Inbox receipts | Keep through the maximum broker retry/dead-letter, outbox archive and backup-replay horizon | Do not prune before replayable messages. Projection business keys are an additional fence, not permission to discard deduplication history |
 | Idempotency records | Retain with the order; no expiry currently promised | Deletion can turn a retry into new work. Define a client-visible key lifetime and durable tombstone/rejection behavior before introducing TTL cleanup |
 | Orders, holds, tickets, notifications, revenue facts | No automated deletion; define business/privacy policy first | Ticket/revenue projections and customer history reference order identities; deleting individual views can alter retries, downloads or reporting |
-| Redis values | Existing short TTLs; rebuild from SQL | Seat cache is approximately two seconds, catalog details sixty seconds, with jitter. Group-version counters are not necessarily TTL-bounded. Do not `FLUSHALL` as SQL or broker maintenance |
+| Redis values | Existing short TTLs; rebuild from SQL | Seat cache is approximately two seconds with jitter, gated by authoritative event status. Event details now read SQL directly. Group-version counters are not necessarily TTL-bounded. Do not `FLUSHALL` as SQL or broker maintenance |
 | Logs, exports and backups | Restricted storage and explicit incident/business policy | Compose log rotation is implemented; native logs, downloaded CSV/PDF files and backups are not automatically expired |
 
 ## Safe maintenance procedure
@@ -40,3 +40,7 @@ Keep both `Admissions` and `SeatAdmissions` and their actor/request keys with th
 Retain `Cancellations` with orders and admissions, including actor/request keys, refund references and pending recovery fields. Foreign keys are restrictive. Never delete a pending row or reset its retry identity; this can lose recovery or duplicate a future real-provider effect. Reasons are user-supplied account data and must not appear in telemetry or public evidence. See [cancellation recovery](CANCELLATIONS.md).
 
 Retain SeatCancellations with original OrderSeats, refund IDs, actor/request keys, amounts and provider references for the full recovery horizon. Old APIs ignore seat cancellations; never roll back binaries or drop the ledger after accepting one. Restore requires admission and refund reconciliation before reopening.
+
+## Event cancellation worklist
+
+Retain EventCancellations and EventCancellationItems with their orders and full/seat refund histories. Their business keys protect fanout/restart idempotency. Never delete an unfinished item, reset a provider identity, or deploy old binaries that ignore event cancellation. See [event recovery](EVENT_CANCELLATIONS.md).

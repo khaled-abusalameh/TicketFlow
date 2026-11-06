@@ -1,0 +1,17 @@
+{
+  "eventId": "77f83368-d956-4ef4-8a7f-1210d66b3bfe",
+  "paidOrderId": "0b9ebc18-e9aa-40bd-94a7-9d7b36b4ba1c",
+  "unpaidOrderId": "84608d95-cd18-4037-a632-cb88b96e4fed",
+  "status": "Completed",
+  "totals": [
+    {
+      "currency": "JOD",
+      "paidAmount": 70,
+      "refundedAmount": 70,
+      "remainingAmount": 0
+    }
+  ],
+  "duplicateRequestAccepted": true,
+  "closedSales": true,
+  "closedAdmission": true
+}

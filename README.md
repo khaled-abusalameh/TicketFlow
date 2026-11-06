@@ -110,3 +110,5 @@ Start with a modular monolith. Add abstractions only where they protect a real b
 Independent seat tickets and separate arrivals: [operating guide](docs/INDEPENDENT_TICKETS.md) · [current verification](docs/evidence/016-independent-seat-tickets.md).
 
 Cancel one unused paid seat without affecting its group: [partial cancellation and simulated refund guide](docs/PARTIAL_CANCELLATIONS.md). Choose the seat in My bookings, review its price and confirm; entry permanently prevents cancellation of that seat.
+
+Cancel a whole future event, stop sales/admission and track remaining simulated refunds: [event cancellation guide](docs/EVENT_CANCELLATIONS.md). Open Event cancellation from Venues or Box office.

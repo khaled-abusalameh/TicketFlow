@@ -178,3 +178,7 @@ sequenceDiagram
 ## Individual seat refunds
 
 [Seat cancellation](PARTIAL_CANCELLATIONS.md) uses SeatCancellations with one durable refund identity per order/seat. Request acceptance disables only that QR, then the worker invokes the amount-aware partial-refund operation. Finalization checks admission/ownership, releases only the target seat and commits a seat-change outbox message. The original order charge and immutable prices remain unchanged; views subtract completed seat refunds for dashboard totals. Both cancellation paths share locks and cross-ledger idempotency checks to prevent overlapping full/partial refunds.
+
+## Event cancellation boundary
+
+[Event cancellation](EVENT_CANCELLATIONS.md) adds a SQL event lifecycle applock: booking/payment/admission take Shared, cancellation takes Exclusive. One transaction closes the event and persists the order worklist. RefundProcessor prepares bounded batches and reuses existing full/seat ledgers, creating only missing seat refunds. Current permissions guard acceptance and monitor reads; durable accepted jobs continue after role revocation. Event status also gates catalog, QR and PDF reads.

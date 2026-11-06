@@ -12,6 +12,7 @@ export default defineConfig({
           '**/groups-live.spec.ts',
           '**/gate-live.spec.ts',
           '**/cancellations-live.spec.ts',
+          '**/event-cancellations-live.spec.ts',
         ]),
   ],
   fullyParallel: false,

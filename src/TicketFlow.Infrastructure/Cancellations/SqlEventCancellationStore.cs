@@ -4,6 +4,7 @@ using TicketFlow.Application.Cancellations;
 using TicketFlow.Application.Catalog;
 using TicketFlow.Domain.Common;
 using TicketFlow.Domain.Events;
+using TicketFlow.Domain.Orders;
 using TicketFlow.Infrastructure.Admission;
 using TicketFlow.Infrastructure.Persistence;
 namespace TicketFlow.Infrastructure.Cancellations;
@@ -38,14 +39,20 @@ public sealed class SqlEventCancellationStore(IDbContextFactory<TicketFlowDbCont
         var full = await (from r in db.Set<CancellationRecord>().AsNoTracking() join o in db.Orders on r.OrderId equals o.Id where o.EventId == show.Id select r).ToListAsync(ct);
         var seats = await (from r in db.Set<SeatCancellationRecord>().AsNoTracking() join o in db.Orders on r.OrderId equals o.Id where o.EventId == show.Id select r).ToListAsync(ct);
         var items = await db.Set<EventCancellationItem>().AsNoTracking().Where(x => x.EventId == show.Id).ToListAsync(ct);
+        var fullByOrder = full.ToDictionary(x => x.OrderId);
+        var seatsByOrder = seats.ToLookup(x => x.OrderId);
+        var itemsByOrder = items.ToDictionary(x => x.OrderId);
         var rows = orders.Select(o =>
         {
-            var whole = full.SingleOrDefault(x => x.OrderId == o.Id);
-            var partial = seats.Where(x => x.OrderId == o.Id).ToArray();
-            var item = items.SingleOrDefault(x => x.OrderId == o.Id);
+            var whole = fullByOrder.GetValueOrDefault(o.Id);
+            var partial = seatsByOrder[o.Id].ToArray();
+            var item = itemsByOrder.GetValueOrDefault(o.Id);
             var paid = o.PaidAt is null ? 0 : o.Total.Amount;
             var refunded = whole?.CompletedAt is not null ? whole.RefundAmount : partial.Where(x => x.CompletedAt != null).Sum(x => x.RefundAmount);
-            var complete = item?.PreparedAt is not null && paid == refunded;
+            var complete = item?.PreparedAt is not null && (o.PaidAt is null
+                ? o.Status is OrderStatus.Cancelled or OrderStatus.Expired
+                : whole is not null ? whole.CompletedAt is not null
+                : partial.Length == o.SeatCount && partial.All(x => x.CompletedAt is not null));
             var attempts = Math.Max(item?.Attempts ?? 0, Math.Max(whole?.Attempts ?? 0, partial.Select(x => x.Attempts).DefaultIfEmpty().Max()));
             var retrying = !complete && (item?.LastError is not null || (whole is { CompletedAt: null, Attempts: > 1 }) || partial.Any(x => x.CompletedAt is null && x.Attempts > 1));
             var status = job is null ? "Preview" : complete ? "Completed" : retrying ? "Retrying" : item?.PreparedAt is null ? "Queued" : "RefundPending";
