@@ -1,0 +1,11 @@
+{
+  "orderId": "c132c8e1-448e-46d2-9113-9bc23cf6b36d",
+  "seatId": "320e5116-5df3-4d03-ac30-bacca0d693f7",
+  "refundAmount": 35,
+  "remainingQrUnchanged": true,
+  "admittedSeatRejected": true,
+  "cancelledQrRejected": true,
+  "cancelledPdfRejected": true,
+  "replayAmount": 35,
+  "replacementOrderId": "14caaf5e-8ab5-48cb-aa46-58f32a4fb4a3"
+}
