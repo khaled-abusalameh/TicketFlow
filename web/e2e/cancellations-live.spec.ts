@@ -218,15 +218,15 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
       )
       .toBe(35);
     const partialKey = seatHttp.request().headers()['idempotency-key'];
-    const replay = await request.post(
+    const partialReplay = await request.post(
       `/api/v1/bookings/${second.orderId}/seats/${target.seatId}/cancel`,
       {
         headers: { ...buyerHeaders, 'Idempotency-Key': partialKey },
         data: { reason: 'One member cannot attend' },
       },
     );
-    expect(replay.status()).toBe(200);
-    expect((await replay.json()).refundedAmount).toBe(35);
+    expect(partialReplay.status()).toBe(200);
+    expect((await partialReplay.json()).refundedAmount).toBe(35);
     for (const actorHeaders of [buyerHeaders, headers]) {
       expect(
         (
