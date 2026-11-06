@@ -180,6 +180,8 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
     await page.goto('/bookings/' + second.orderId);
     await expect(page.locator('.booking-detail')).toContainText('Entry recorded');
     await expect(page.locator('#cancel-reason')).toHaveCount(1);
+    // Full and partial scenarios share one buyer. Respect its 30/minute booking policy.
+    await new Promise((resolve) => setTimeout(resolve, 61000));
     const beforePartial = (
       await (await request.get('/api/v1/tickets', { headers: buyerHeaders })).json()
     ).find((t: { orderId: string }) => t.orderId === second.orderId);
