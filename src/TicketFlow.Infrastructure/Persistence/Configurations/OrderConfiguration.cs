@@ -25,7 +25,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.RefundReference).HasMaxLength(120).IsUnicode(false);
         builder.Property<byte[]>("RowVersion").IsRowVersion();
         builder.HasIndex(x => x.HoldId).IsUnique();
-        builder.HasIndex(x => x.SeatId).IsUnique().HasFilter("[Status] = 1");
+        // Original primary seat is historical after a partial refund; current ownership lives on Seats.
+        builder.HasIndex(x => x.SeatId);
         builder.HasIndex(x => new { x.CustomerId, x.CreatedAt, x.Id });
         builder.HasOne<Hold>().WithMany().HasForeignKey(x => x.HoldId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Seat>().WithMany().HasForeignKey(x => new { x.SeatId, x.EventId })

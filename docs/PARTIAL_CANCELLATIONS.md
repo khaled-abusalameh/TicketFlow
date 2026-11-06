@@ -38,8 +38,10 @@ The existing worker recovery loop processes both ledgers without requiring Rabbi
 
 ## Coordinated deployment
 
-Close admission/cancellation traffic and stop all old API and refund worker instances. Back up and verify SQL, then apply `20261106075805_SeatCancellations` and deploy API, worker and frontend together. Old binaries ignore the new cancellation ledger and are unsafe after partial refunds. Do not use a mixed-version rollout or downgrade after accepted seat cancellations. Retain both admission ledgers and both refund ledgers. After a restore, reconcile post-backup admissions/refund effects before reopening; prefer a forward fix.
+Close admission/cancellation traffic and stop all old API and refund worker instances. Back up and verify SQL, then apply `20261106075805_SeatCancellations` and `20261106083822_PartialSeatResale` and deploy API, worker and frontend together. Old binaries ignore the new cancellation ledger and are unsafe after partial refunds. Do not use a mixed-version rollout or downgrade after accepted seat cancellations. Retain both admission ledgers and both refund ledgers. After a restore, reconcile post-backup admissions/refund effects before reopening; prefer a forward fix.
 
 Native backup: `E:\TicketFlow\data\TicketFlow-before-seat-cancellation-20261106.bak`, copy-only/compressed/checksummed and RESTORE VERIFYONLY passed. All local source, tooling and evidence remain under E:.
 
 [Verification](evidence/017-partial-seat-cancellations.md) · [Whole cancellation policy](CANCELLATIONS.md) · [Independent tickets](INDEPENDENT_TICKETS.md)
+
+The resale migration changes the legacy unique filtered Orders.SeatId index to a non-unique lookup index. Orders.SeatId is a historical primary line, so multiple paid charge records can legitimately refer to that same seat after a partial refund/resale. Current ownership is enforced by the single Seats.SoldOrderId fence, rowversion and the existing atomic seat-lock/hold/payment transaction for every order line. A primary and a secondary seat resale are tested through payment completion. Do not recreate the old unique index after resale history exists.

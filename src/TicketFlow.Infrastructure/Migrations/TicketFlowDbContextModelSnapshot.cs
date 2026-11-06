@@ -202,9 +202,7 @@ namespace TicketFlow.Infrastructure.Migrations
                     b.HasIndex("HoldId")
                         .IsUnique();
 
-                    b.HasIndex("SeatId")
-                        .IsUnique()
-                        .HasFilter("[Status] = 1");
+                    b.HasIndex("SeatId");
 
                     b.HasIndex("SeatId", "EventId");
 

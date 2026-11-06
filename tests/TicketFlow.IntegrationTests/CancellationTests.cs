@@ -257,6 +257,28 @@ public sealed class CancellationTests(SqlServerFixture fixture)
         var whole = Store.RequestAsync(other.Customer.Id, other.Order.Value, Guid.NewGuid(), "Cancel all seats", Ct);
         await Task.WhenAll(partial, whole); Assert.NotEqual((await partial).IsSuccess, (await whole).IsSuccess);
     }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Refunded_primary_and_secondary_seats_can_be_sold_again_without_changing_the_original_charge(bool primary)
+    {
+        var data = await Seed();
+        await using var db = fixture.CreateContext();
+        var original = await db.Orders.SingleAsync(x => x.Id == data.Order);
+        var target = primary ? original.SeatId : data.Seats.Single(x => x.Id != original.SeatId).Id;
+        Assert.True((await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, target.Value, Guid.NewGuid(), "Resell this one seat", Ct)).IsSuccess);
+        await Processor(new Gateway()).ProcessSeatAsync(data.Order, target, Ct);
+        var nextBuyer = CustomerId.New();
+        var held = await Booking().HoldAsync(new(data.Show.Id, target, nextBuyer, Guid.NewGuid()), Ct);
+        Assert.True(held.IsSuccess, held.Error?.Message);
+        var sold = await Booking().CompletePaymentAsync(new(held.Value.OrderId), nextBuyer, "replacement-sale", Ct);
+        Assert.True(sold.IsSuccess, sold.Error?.Message);
+        Assert.Equal(new OrderId(held.Value.OrderId), (await db.Seats.SingleAsync(x => x.Id == target)).SoldOrderId);
+        Assert.Equal(1, await db.Seats.CountAsync(x => x.SoldOrderId == data.Order));
+        Assert.Equal(OrderStatus.Paid, original.Status); Assert.Equal(70, original.Total.Amount);
+        var oldCode = TicketCode.CreateSeat(Settings, data.Order.Value, data.Customer.Id, target.Value);
+        Assert.False((await Gate.AdmitAsync(data.Inspector.Id, new(data.Show.Id.Value, oldCode), Guid.NewGuid(), Ct)).IsSuccess);
+    }
     private async Task<Data> Seed(bool paid = true, ReservationMode mode = ReservationMode.Pessimistic, decimal otherAmount = 35)
     {
         var users = new[] { "Customer", "Inspector", "Organizer", "VenueManager", "Administrator" }.Select(role => new UserRecord
