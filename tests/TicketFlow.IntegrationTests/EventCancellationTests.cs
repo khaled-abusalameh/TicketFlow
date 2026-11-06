@@ -27,6 +27,8 @@ public sealed partial class CancellationTests
         var experience = new SqlExperienceStore(Contexts, Settings, clock);
         Assert.Empty(await experience.TicketsAsync(d.Customer.Id, Ct)); Assert.Null(await experience.ReadyTicketAsync(d.Order.Value, d.Customer.Id, Ct));
         Assert.True((await Store.GetAsync(d.Customer.Id, d.Order.Value, Ct)).Value.EventCancelled);
+        Assert.Equal("order.not_found", (await Store.RequestAsync(d.Inspector.Id, d.Order.Value, Guid.NewGuid(), "Unassigned after event closure", Ct)).Error?.Code);
+        Assert.Equal("order.not_found", (await Store.RequestSeatAsync(d.Inspector.Id, d.Order.Value, d.Seats[1].Id.Value, Guid.NewGuid(), "Unassigned after event closure", Ct)).Error?.Code);
         await using (var db = fixture.CreateContext())
         { var manager = await db.Set<UserRecord>().SingleAsync(x => x.Id == d.Manager.Id); manager.CanManageVenues = false; await db.SaveChangesAsync(); }
         Assert.False((await Events.GetAsync(d.Manager.Id, d.Show.Id.Value, 0, Ct)).IsSuccess);

@@ -95,8 +95,8 @@ public sealed partial class SqlCancellationStore(IDbContextFactory<TicketFlowDbC
             var order = await db.Orders.Include(x => x.Seats).SingleAsync(x => x.Id == identity.Id, ct);
             var show = await db.Events.SingleAsync(x => x.Id == order.EventId, ct);
             var operational = await OperatorAsync(db, actor, show, ct);
-            if (show.Status == EventStatus.Cancelled) return Result<BookingManagement>.Failure("cancellation.closed", "Event cancellation is already processing the remaining refunds.");
             if (order.CustomerId != new CustomerId(actor) && !operational) return Missing();
+            if (show.Status == EventStatus.Cancelled) return Result<BookingManagement>.Failure("cancellation.closed", "Event cancellation is already processing the remaining refunds.");
             if (await db.Set<SeatCancellationRecord>().AnyAsync(x => x.ActorId == actor && x.RequestKey == key, ct))
                 return Result<BookingManagement>.Failure("cancellation.conflict", "This key belongs to a seat cancellation.");
             var replay = await db.Set<CancellationRecord>().SingleOrDefaultAsync(x => x.ActorId == actor && x.RequestKey == key, ct);

@@ -30,8 +30,8 @@ public sealed partial class SqlCancellationStore
             var order = await db.Orders.Include(x => x.Seats).SingleAsync(x => x.Id == identity.Id, ct);
             var show = await db.Events.SingleAsync(x => x.Id == order.EventId, ct);
             var operational = await OperatorAsync(db, actor, show, ct);
-            if (show.Status == EventStatus.Cancelled) return Result<BookingManagement>.Failure("cancellation.closed", "Event cancellation is already processing the remaining refunds.");
             if (order.CustomerId != new CustomerId(actor) && !operational) return Missing();
+            if (show.Status == EventStatus.Cancelled) return Result<BookingManagement>.Failure("cancellation.closed", "Event cancellation is already processing the remaining refunds.");
             var line = order.Seats.SingleOrDefault(x => x.SeatId == new SeatId(seatId));
             if (line is null) return Missing();
             var replay = await db.Set<SeatCancellationRecord>().SingleOrDefaultAsync(x => x.ActorId == actor && x.RequestKey == key, ct);

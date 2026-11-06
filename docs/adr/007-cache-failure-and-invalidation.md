@@ -9,3 +9,7 @@ There are 64 bounded local single-flight stripes and a five-second Redis fill le
 Invalidation increments a group version; data keys include the version captured before loading. Thus an old in-flight fill cannot repopulate the currently visible key. Version keys currently have no TTL, a deliberate metadata/storage trade-off; a bounded catalog and an explicit maintenance policy are required before an unbounded multi-tenant deployment.
 
 Command transactions will emit durable invalidation events via the outbox. Until that integration is wired, these are standalone tested components, not a claim that the running skeleton has caching. Lost invalidation is bounded by each data TTL. Redis exceptions fall back to SQL and bypass cache for five seconds, with structured warnings. Cancellation remains cancellation, not an outage. The optional Redis reservation strategy has a different policy: fail closed, because a read-cache fallback does not authorize a sale.
+
+## Amendment — 2026-11-06 event cancellation
+
+Event details now consult SQL directly, and cached seat snapshots require an authoritative published-event check. This closes stale catalog access after cancellation even if cache invalidation fails. The original 60-second details-cache decision above is superseded; historical benchmark evidence remains unchanged. Booking/payment/admission additionally enforce the SQL event lifecycle lock.

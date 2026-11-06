@@ -148,7 +148,7 @@ Four authenticated `/gate` operations support assigned event discovery, QR previ
 
 ## Cancellation contract
 
-The current snapshot documents 46 operations. [Cancellation policy and recovery](CANCELLATIONS.md) defines the owner/operator scopes, mandatory reason and idempotency header. A 200 response with RefundPending is accepted work, not refund confirmation. Every admitted order is ineligible, including administrator requests. All payment/refund behavior remains simulated.
+The current snapshot documents 49 operations. [Cancellation policy and recovery](CANCELLATIONS.md) defines the owner/operator scopes, mandatory reason and idempotency header. A 200 response with RefundPending is accepted work, not refund confirmation. Every admitted order is ineligible, including administrator requests. All payment/refund behavior remains simulated.
 
 ## Independent seat tickets
 
