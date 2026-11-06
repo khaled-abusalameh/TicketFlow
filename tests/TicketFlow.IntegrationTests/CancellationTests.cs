@@ -175,7 +175,7 @@ public sealed class CancellationTests(SqlServerFixture fixture)
     [Fact]
     public async Task Seat_refund_preserves_other_ticket_releases_only_target_and_updates_revenue()
     {
-        var data = await Seed(); var key = Guid.NewGuid(); var gateway = new Gateway();
+        var data = await Seed(otherAmount: 50); var key = Guid.NewGuid(); var gateway = new Gateway();
         var target = data.Seats[0].Id; var other = data.Seats[1].Id;
         var experience = new SqlExperienceStore(Contexts, Settings, clock);
         var before = await experience.ReadyTicketAsync(data.Order.Value, data.Customer.Id, Ct);
@@ -189,10 +189,10 @@ public sealed class CancellationTests(SqlServerFixture fixture)
         Assert.True((await Gate.AdmitAsync(data.Inspector.Id, new(data.Show.Id.Value, otherCode), Guid.NewGuid(), Ct)).IsSuccess);
         await Processor(gateway).ProcessSeatAsync(data.Order, target, Ct);
         var result = (await Store.GetAsync(data.Customer.Id, data.Order.Value, Ct)).Value;
-        Assert.Equal(35, result.RefundedAmount); Assert.Equal(0, result.RefundPendingAmount); Assert.Equal(70, result.Amount);
+        Assert.Equal(35, result.RefundedAmount); Assert.Equal(0, result.RefundPendingAmount); Assert.Equal(85, result.Amount);
         Assert.Equal(35, Assert.Single(gateway.SeatRefunds.Values).Amount);
         var dashboard = await experience.DashboardAsync(data.Organizer.Id, Ct);
-        Assert.Equal(35, Assert.Single(dashboard.Revenue).Amount);
+        Assert.Equal(50, Assert.Single(dashboard.Revenue).Amount);
         Assert.Equal(1, Assert.Single(dashboard.Revenue).Tickets);
         Assert.False((await Store.RequestSeatAsync(data.Admin.Id, data.Order.Value, other.Value, Guid.NewGuid(), "Admin override requested", Ct)).IsSuccess);
         var replacement = await Booking().HoldAsync(new(data.Show.Id, target, CustomerId.New(), Guid.NewGuid()), Ct);
@@ -229,6 +229,8 @@ public sealed class CancellationTests(SqlServerFixture fixture)
         Assert.Equal("cancellation.conflict", (await Store.RequestAsync(data.Customer.Id, data.Order.Value, key, "One person cancelled", Ct)).Error?.Code);
         Assert.False((await Store.RequestAsync(data.Customer.Id, data.Order.Value, Guid.NewGuid(), "Whole after partial", Ct)).IsSuccess);
         var gateway = new Gateway(); await Processor(gateway).ProcessSeatAsync(data.Order, first, Ct);
+        clock.Now = data.Show.StartsAt.AddMinutes(1);
+        Assert.Equal("cancellation.forbidden", (await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, second.Value, Guid.NewGuid(), "Customer after start", Ct)).Error?.Code);
         Assert.True((await Store.RequestSeatAsync(data.Manager.Id, data.Order.Value, second.Value, Guid.NewGuid(), "Other person cancelled", Ct)).IsSuccess);
         await Processor(gateway).ProcessSeatAsync(data.Order, second, Ct);
         Assert.Equal(2, gateway.SeatRefunds.Count); Assert.Equal(70, gateway.SeatRefunds.Values.Sum(x => x.Amount));
@@ -255,12 +257,12 @@ public sealed class CancellationTests(SqlServerFixture fixture)
         var whole = Store.RequestAsync(other.Customer.Id, other.Order.Value, Guid.NewGuid(), "Cancel all seats", Ct);
         await Task.WhenAll(partial, whole); Assert.NotEqual((await partial).IsSuccess, (await whole).IsSuccess);
     }
-    private async Task<Data> Seed(bool paid = true, ReservationMode mode = ReservationMode.Pessimistic)
+    private async Task<Data> Seed(bool paid = true, ReservationMode mode = ReservationMode.Pessimistic, decimal otherAmount = 35)
     {
         var users = new[] { "Customer", "Inspector", "Organizer", "VenueManager", "Administrator" }.Select(role => new UserRecord
         { Id = Guid.NewGuid(), Email = Guid.NewGuid() + "@EXAMPLE.TEST", DisplayName = role, PasswordHash = "test-only", Role = role == "VenueManager" || role == "Administrator" ? "Customer" : role, CanManageVenues = role == "VenueManager", IsAdministrator = role == "Administrator" }).ToArray();
         var show = Event.Schedule(new(users[2].Id), "cancel-" + Guid.NewGuid().ToString("N"), "Cancellation show", "Amman", clock.Now.AddDays(10), clock.Now).Value;
-        var seats = new[] { "A01", "A02" }.Select(label => Seat.Create(show.Id, label, "Stalls", Money.Create(35, "JOD").Value).Value).ToArray(); show.Publish(2, clock.Now);
+        var seats = new[] { "A01", "A02" }.Select(label => Seat.Create(show.Id, label, "Stalls", Money.Create(label == "A02" ? otherAmount : 35, "JOD").Value).Value).ToArray(); show.Publish(2, clock.Now);
         var venue = new VenueRecord { Id = Guid.NewGuid(), Name = "Cancellation " + Guid.NewGuid(), Address = "Amman" };
         var hall = new HallRecord { Id = Guid.NewGuid(), VenueId = venue.Id, Name = "Main", Rows = 1, Columns = 2, Tier = "Stalls" };
         await using var db = fixture.CreateContext(); db.AddRange(users); db.Add(show); db.AddRange(seats); db.Add(venue); db.Add(hall);
