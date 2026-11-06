@@ -6,11 +6,13 @@ namespace TicketFlow.Infrastructure.Catalog;
 // Decorator keeps read-model SQL independent of cache policy; the extra hop is its explicit cost.
 public sealed class CachedEventCatalog(IEventCatalog inner, RedisReadCache cache) : IEventCatalog, ICatalogInvalidation
 {
+    // Event lifecycle is authoritative even when Redis is unavailable or a prior cache entry survives.
     public Task<EventDetails?> FindAsync(Guid eventId, CancellationToken cancellationToken)
-        => cache.GetAsync(Group(eventId), "details", TimeSpan.FromSeconds(60), ct => inner.FindAsync(eventId, ct), cancellationToken);
+        => inner.FindAsync(eventId, cancellationToken);
 
-    public Task<SeatMap?> SeatsAsync(Guid eventId, CancellationToken cancellationToken)
-        => cache.GetAsync(Group(eventId), "seats", TimeSpan.FromSeconds(2), ct => inner.SeatsAsync(eventId, ct), cancellationToken);
+    public async Task<SeatMap?> SeatsAsync(Guid eventId, CancellationToken cancellationToken)
+        => await inner.FindAsync(eventId, cancellationToken) is null ? null
+            : await cache.GetAsync(Group(eventId), "seats", TimeSpan.FromSeconds(2), ct => inner.SeatsAsync(eventId, ct), cancellationToken);
 
     public Task InvalidateAsync(Guid eventId, CancellationToken cancellationToken)
         => cache.InvalidateAsync(Group(eventId), cancellationToken);

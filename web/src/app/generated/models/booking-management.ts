@@ -12,6 +12,7 @@ export interface BookingManagement {
   cancellation: (null | CancellationView);
   currency: string;
   event: EventDetails;
+  eventCancelled?: boolean;
   orderId: string;
   refundPendingAmount?: number;
   refundedAmount?: number;

@@ -17,6 +17,12 @@ export type { CancelBooking$Params as CancelBooking$Params } from './fn/cancella
 export { cancelBooking as cancelBooking } from './fn/cancellations/cancel-booking';
 export type { CancelSeat$Params as CancelSeat$Params } from './fn/cancellations/cancel-seat';
 export { cancelSeat as cancelSeat } from './fn/cancellations/cancel-seat';
+export type { CancellableEvents$Params as CancellableEvents$Params } from './fn/event-cancellations/cancellable-events';
+export { cancellableEvents as cancellableEvents } from './fn/event-cancellations/cancellable-events';
+export type { EventCancellation$Params as EventCancellation$Params } from './fn/event-cancellations/event-cancellation';
+export { eventCancellation as eventCancellation } from './fn/event-cancellations/event-cancellation';
+export type { CancelEvent$Params as CancelEvent$Params } from './fn/event-cancellations/cancel-event';
+export { cancelEvent as cancelEvent } from './fn/event-cancellations/cancel-event';
 export type { ListEvents$Params as ListEvents$Params } from './fn/events/list-events';
 export { listEvents as listEvents } from './fn/events/list-events';
 export type { GetEvent$Params as GetEvent$Params } from './fn/events/get-event';

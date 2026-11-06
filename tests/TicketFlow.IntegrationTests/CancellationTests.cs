@@ -19,7 +19,7 @@ namespace TicketFlow.IntegrationTests;
 
 [Trait("Category", "Container")]
 [Collection("SQL Server")]
-public sealed class CancellationTests(SqlServerFixture fixture)
+public sealed partial class CancellationTests(SqlServerFixture fixture)
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
     private static readonly JwtSettings Settings = new("test", "test", new byte[64]);

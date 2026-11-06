@@ -58,6 +58,14 @@ public sealed class Event
         return Result<Unit>.Success(Unit.Value);
     }
 
+    public Result<Unit> CancelBeforeStart(DateTimeOffset now)
+    {
+        if (Status != EventStatus.Published || IsDeleted || StartsAt <= now)
+            return Result<Unit>.Failure("event.closed", "Only a published event before its start can be cancelled.");
+        Status = EventStatus.Cancelled;
+        return Result<Unit>.Success(Unit.Value);
+    }
+
     public Result<Unit> DeleteDraft()
     {
         if (Status != EventStatus.Draft)

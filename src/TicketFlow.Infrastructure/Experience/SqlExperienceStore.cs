@@ -3,6 +3,7 @@ using TicketFlow.Application.Booking;
 using TicketFlow.Application.Catalog;
 using TicketFlow.Application.Experience;
 using TicketFlow.Domain.Common;
+using TicketFlow.Domain.Events;
 using TicketFlow.Domain.Orders;
 using TicketFlow.Infrastructure.Admission;
 using TicketFlow.Infrastructure.Cancellations;
@@ -34,7 +35,7 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
         var rows = await (from order in db.Orders.AsNoTracking().Include(x => x.Seats)
                           join show in db.Events on order.EventId equals show.Id
                           join seat in db.Seats on order.SeatId equals seat.Id
-                          where order.CustomerId == new CustomerId(customerId) && order.Status == OrderStatus.Paid
+                          where order.CustomerId == new CustomerId(customerId) && order.Status == OrderStatus.Paid && show.Status == EventStatus.Published
                           orderby order.PaidAt descending, order.Id
                           select new { Order = order, Event = show, Seat = seat }).Take(100).ToListAsync(ct);
         var ids = rows.Select(x => x.Order.Id.Value).ToArray();
@@ -53,6 +54,7 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
         var order = await db.Orders.AsNoTracking().Include(o => o.Seats).SingleOrDefaultAsync(o => o.Id == new OrderId(orderId) && o.CustomerId == new CustomerId(customerId) && o.Status == OrderStatus.Paid, ct);
         if (order is null || !await db.Set<TicketDocument>().AnyAsync(t => t.OrderId == orderId && t.CustomerId == customerId, ct)) return null;
         var show = await db.Events.SingleAsync(e => e.Id == order.EventId, ct);
+        if (show.Status != EventStatus.Published) return null;
         var cancelled = await db.Set<SeatCancellationRecord>().AsNoTracking().Where(x => x.OrderId == order.Id).ToListAsync(ct);
         if (cancelled.Count == order.SeatCount) return null;
         return BuildTicket(order, new(show.Id.Value, show.Slug, show.Title, show.Venue, show.StartsAt), true,
@@ -121,7 +123,7 @@ public sealed class SqlExperienceStore(IDbContextFactory<TicketFlowDbContext> co
         await using var db = await contexts.CreateDbContextAsync(ct);
         var row = await (from order in db.Orders.AsNoTracking().Include(o => o.Seats)
                          join show in db.Events on order.EventId equals show.Id
-                         where order.Id == new OrderId(id) && order.Status == OrderStatus.Paid && show.OrganizerId == new CustomerId(organizerId)
+                         where order.Id == new OrderId(id) && order.Status == OrderStatus.Paid && show.Status == EventStatus.Published && show.OrganizerId == new CustomerId(organizerId)
                          select new { order, show }).SingleOrDefaultAsync(ct);
         if (row is null || !await db.Set<TicketDocument>().AnyAsync(t => t.OrderId == id, ct)) return null;
         if (requestedSeat is null && (row.order.SeatCount != 1 || !TicketCode.Valid(settings, code, id, row.order.CustomerId.Value))) return null;

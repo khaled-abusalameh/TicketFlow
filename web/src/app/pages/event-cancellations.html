@@ -1,0 +1,238 @@
+<div class="wrap bookings-page">
+  <header class="page-head">
+    <span class="eyebrow">{{
+      ui.t('BOX OFFICE / EVENT CANCELLATION', 'شباك التذاكر / إلغاء الفعالية')
+    }}</span>
+    <h1>{{ ui.t('CLOSE THE EVENT.', 'إلغاء الفعالية.') }}</h1>
+    <p class="muted">
+      {{
+        ui.t(
+          'Cancel before the start and before any ticket enters. Sales and admission stop immediately; remaining refunds continue automatically.',
+          'ألغِ قبل الموعد وقبل دخول أي تذكرة. يتوقف البيع والدخول فوراً، وتستمر معالجة الاسترجاعات المتبقية تلقائياً.'
+        )
+      }}
+    </p>
+    <p class="notice">
+      {{
+        ui.t(
+          'Demo payments and refunds only. No real funds move.',
+          'الدفع والاسترجاع تجريبيان فقط. لا تتحرك أموال حقيقية.'
+        )
+      }}
+    </p>
+  </header>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">{{ ui.t('Loading managed events…', 'جارٍ تحميل الفعاليات…') }}</p>
+  } @else {
+    <form class="lookup" (ngSubmit)="open()">
+      <label for="managed-event">{{ ui.t('Managed event', 'الفعالية ضمن صلاحيتك') }}</label>
+      <div class="row">
+        <select id="managed-event" name="event" [(ngModel)]="eventId" required [disabled]="busy()">
+          <option value="">{{ ui.t('Choose an event', 'اختر فعالية') }}</option>
+          @for (event of events(); track event.id) {
+            <option [value]="event.id">{{ event.title }} — {{ ui.date(event.startsAt) }}</option>
+          }</select
+        ><button class="button" [disabled]="busy() || !eventId">
+          {{ ui.t('View event', 'عرض الفعالية') }}
+        </button>
+      </div>
+      @if (!events().length) {
+        <p>
+          {{
+            ui.t(
+              'No events are assigned to you for management. Ask your administrator to check your venue permissions.',
+              'لا توجد فعاليات ضمن صلاحيتك الإدارية. راجع مدير النظام لتحديد صلاحيات المسرح.'
+            )
+          }}
+        </p>
+      }
+    </form>
+  }
+  @if (selected(); as item) {
+    <section class="booking-detail stack" aria-labelledby="event-title">
+      <div>
+        <h2 id="event-title">{{ item.event.title }}</h2>
+        <p>{{ item.event.venue }} · {{ ui.date(item.event.startsAt) }}</p>
+      </div>
+      <p class="reference">
+        <bdi>{{ item.event.id }}</bdi>
+      </p>
+      <h3 role="status">{{ status(item.status) }}</h3>
+      @if (item.status !== 'Preview') {
+        <p class="notice success">
+          {{
+            ui.t(
+              'Sales and admission are closed. This cancellation cannot be undone.',
+              'البيع والدخول متوقفان. لا يمكن التراجع عن هذا الإلغاء.'
+            )
+          }}
+        </p>
+        <p>{{ ui.t('Reason', 'السبب') }}: {{ item.reason }}</p>
+        <p>{{ ui.t('Requested', 'وقت الطلب') }}: {{ ui.date(item.requestedAt!) }}</p>
+        <label for="refund-progress"
+          >{{ ui.t('Completed bookings', 'الحجوزات المكتملة') }}: {{ item.completedBookings }} /
+          {{ item.totalBookings }}</label
+        >
+        <progress
+          id="refund-progress"
+          [value]="item.completedBookings"
+          [max]="item.totalBookings || 1"
+        ></progress>
+        <p>
+          {{ ui.t('Pending', 'قيد المعالجة') }}: {{ item.pendingBookings }} ·
+          {{ ui.t('Retrying', 'إعادة المحاولة') }}: {{ item.retryingBookings }}
+        </p>
+        <p class="muted">
+          {{
+            ui.t(
+              'Updates every 10 seconds. Retries reuse the original refund; you do not need to submit again.',
+              'تحديث كل ١٠ ثوانٍ. المحاولات تستخدم سجل الاسترجاع نفسه؛ لا تحتاج لإرسال طلب جديد.'
+            )
+          }}
+        </p>
+      } @else {
+        <p>{{ ui.t('Affected bookings', 'الحجوزات المشمولة') }}: {{ item.totalBookings }}</p>
+      }
+      <div class="refund-totals">
+        @for (total of item.totals; track total.currency) {
+          <dl>
+            <dt>{{ ui.t('Originally paid', 'المدفوع الأصلي') }}</dt>
+            <dd>{{ ui.money(total.paidAmount, total.currency) }}</dd>
+            <dt>{{ ui.t('Already refunded', 'المسترجع المؤكد') }}</dt>
+            <dd>{{ ui.money(total.refundedAmount, total.currency) }}</dd>
+            <dt>{{ ui.t('Remaining refund', 'المتبقي للاسترجاع') }}</dt>
+            <dd>
+              <strong>{{ ui.money(total.remainingAmount, total.currency) }}</strong>
+            </dd>
+          </dl>
+        }
+      </div>
+      <div class="row">
+        <button class="button quiet" type="button" [disabled]="busy()" (click)="refresh()">
+          {{ ui.t('Refresh status', 'تحديث الحالة') }}
+        </button>
+        @if (item.canCancel) {
+          <button class="button danger" type="button" [disabled]="busy()" (click)="review()">
+            {{ ui.t('Review cancellation', 'مراجعة الإلغاء') }}
+          </button>
+        } @else if (item.status === 'Preview') {
+          <p class="notice">{{ blocked(item.blockedReason) }}</p>
+        }
+      </div>
+    </section>
+    <section aria-labelledby="refund-bookings">
+      <h2 id="refund-bookings">{{ ui.t('Booking progress', 'متابعة الحجوزات') }}</h2>
+      <div class="booking-list">
+        @for (booking of item.bookings; track booking.orderId) {
+          <article>
+            <a class="reference" [routerLink]="['/bookings', booking.orderId]"
+              ><bdi>{{ booking.orderId }}</bdi></a
+            >
+            <strong>{{ status(booking.status) }}</strong>
+            <p>
+              {{ ui.t('Refunded', 'المسترجع') }}:
+              {{ ui.money(booking.refundedAmount, booking.currency) }} /
+              {{ ui.money(booking.paidAmount, booking.currency) }}
+            </p>
+            @if (booking.lastError) {
+              <p class="notice">
+                {{
+                  ui.t(
+                    'Processing will retry automatically. If this persists, contact your system operator.',
+                    'ستعاد المعالجة تلقائياً. إذا استمر التعثر، تواصل مع مسؤول تشغيل النظام.'
+                  )
+                }}
+              </p>
+            }
+          </article>
+        } @empty {
+          <p>{{ ui.t('No bookings on this page.', 'لا توجد حجوزات في هذه الصفحة.') }}</p>
+        }
+      </div>
+      <div class="row pager">
+        <button
+          class="button quiet"
+          [disabled]="busy() || item.offset === 0"
+          (click)="refresh(item.offset - 100)"
+        >
+          {{ ui.t('Previous', 'السابق') }}</button
+        ><button
+          class="button quiet"
+          [disabled]="busy() || item.offset + 100 >= item.totalBookings"
+          (click)="refresh(item.offset + 100)"
+        >
+          {{ ui.t('Next', 'التالي') }}
+        </button>
+      </div>
+    </section>
+  }
+  <dialog
+    #confirmation
+    aria-labelledby="confirm-event-title"
+    (cancel)="busy() ? $event.preventDefault() : null"
+  >
+    <h2 id="confirm-event-title">
+      {{ ui.t('Cancel the entire event?', 'إلغاء الفعالية كاملة؟') }}
+    </h2>
+    @if (selected(); as item) {
+      <p>
+        <strong>{{ item.event.title }}</strong>
+      </p>
+      <p>
+        {{
+          ui.t(
+            'All sales and admissions will stop. Every remaining paid seat will be refunded automatically. This cannot be undone.',
+            'سيتوقف البيع والدخول بالكامل. ستُسترجع قيمة كل مقعد مدفوع متبقٍ تلقائياً. لا يمكن التراجع.'
+          )
+        }}
+      </p>
+      @for (total of item.totals; track total.currency) {
+        <p>
+          {{ ui.t('Remaining refund', 'المتبقي للاسترجاع') }}:
+          <strong>{{ ui.money(total.remainingAmount, total.currency) }}</strong>
+        </p>
+      }
+      <p class="muted">
+        {{
+          ui.t(
+            'These totals may change if bookings finish before confirmation. The server recalculates remaining amounts.',
+            'قد تتغير الأرقام إذا اكتملت حجوزات قبل التأكيد. يعيد الخادم حساب المبالغ المتبقية.'
+          )
+        }}
+      </p>
+      <form (ngSubmit)="confirm()">
+        <label for="event-reason">{{
+          ui.t('Cancellation reason (5–300 characters)', 'سبب الإلغاء (٥–٣٠٠ حرف)')
+        }}</label>
+        <textarea
+          id="event-reason"
+          name="reason"
+          [(ngModel)]="reason"
+          rows="3"
+          required
+          minlength="5"
+          maxlength="300"
+          [disabled]="busy()"
+        ></textarea>
+        @if (confirmError()) {
+          <p class="notice error" role="alert">{{ confirmError() }}</p>
+        }
+        <div class="row">
+          <button type="button" class="button quiet" [disabled]="busy()" (click)="close()">
+            {{ ui.t('Keep event', 'إبقاء الفعالية') }}
+          </button>
+          <button class="button danger" [disabled]="busy() || reason.trim().length < 5">
+            {{
+              busy()
+                ? ui.t('Submitting…', 'جارٍ الإرسال…')
+                : ui.t('Confirm event cancellation', 'تأكيد إلغاء الفعالية')
+            }}
+          </button>
+        </div>
+      </form>
+    }
+  </dialog>
+</div>

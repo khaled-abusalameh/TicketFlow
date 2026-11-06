@@ -13,6 +13,9 @@
       </p>
     </div>
     <a class="button quiet" routerLink="/organizer">{{ ui.t('Box office', 'شباك التذاكر') }}</a>
+    <a class="button quiet" routerLink="/event-cancellations">{{
+      ui.t('Cancel an event / Refund progress', 'إلغاء فعالية / متابعة الاسترجاع')
+    }}</a>
   </header>
   @if (error()) {
     <p id="management-error" class="notice error" role="alert" tabindex="-1">{{ error() }}</p>

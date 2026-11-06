@@ -11,6 +11,9 @@ internal static class ApiDocumentation
     private sealed record Operation(string Id, string Summary, string Description, int[] Errors);
     private static readonly Dictionary<string, Operation> Operations = new()
     {
+        ["GET api/v1/event-cancellations"] = new("cancellableEvents", "List events managed by this account", "Current administrator, assigned venue manager or event organizer scope. Latest 200 published or cancelled events. Inspectors and customers receive no managed events.", []),
+        ["GET api/v1/event-cancellations/{eventId}"] = new("eventCancellation", "Preview or monitor an event cancellation", "Current management scope required. Totals include prior refunds, grouped by currency. Bookings are paginated 100 at a time with zero-based offset. Completion means every booking was prepared and all paid amounts refunded. Retry states recover automatically. No real funds move.", [400, 404]),
+        ["POST api/v1/event-cancellations/{eventId}"] = new("cancelEvent", "Cancel a future event and queue remaining refunds", "Requires a UUID Idempotency-Key and a 5–300 character reason. Current scoped manager, event organizer or administrator only. Published future events with no admission only. Atomically closes sales, payment commits and admission, and persists refund work. Existing full and seat refund identities are reused; only remaining paid seats get new refund intents. Retry the same key and reason after ambiguous responses. Returns 202; poll the Location. Simulated refunds only.", [400, 404, 409, 503]),
         ["GET api/v1/tickets/{id}/seats/{seatId}/download"] = new("downloadSeatTicket", "Download one seat ticket PDF", "Owner-only ready paid seat ticket, with its own signed TF2 QR. One bilingual PDF per seat. The order-level download contains one page per seat. Already admitted tickets remain readable but cannot admit again.", [404, 503]),
         ["POST api/v1/bookings/{orderId}/seats/{seatId}/cancel"] = new("cancelSeat", "Cancel one paid seat and simulate its refund", "Requires Idempotency-Key and a 5–300 character reason. Owner before event start or current scoped operator. Rejects admission of this seat or a legacy group admission. Immediately disables only this seat QR; releases its inventory only after durable simulated refund acknowledgement. Other seats remain usable. Retry the same intent/key; partial refunds never invoke the full-refund operation. Unpaid holds use whole-booking cancellation.", [400, 403, 404, 409, 503]),
         ["GET api/v1/bookings"] = new("myBookings", "List own bookings including cancellations", "Latest 100 bookings with authoritative cancellation eligibility and full-group refund state. Refunds are simulated; no real funds move.", []),
@@ -71,7 +74,7 @@ internal static class ApiDocumentation
                 schema.Required = schema.Properties.Keys.ToHashSet(StringComparer.Ordinal);
                 if (context.JsonTypeInfo.Type.Name is "BookingReceipt" or "TicketView") schema.Required.Remove("seats");
                 if (context.JsonTypeInfo.Type.Name == "BookingManagement")
-                { schema.Required.Remove("seatStatuses"); schema.Required.Remove("refundedAmount"); schema.Required.Remove("refundPendingAmount"); }
+                { schema.Required.Remove("eventCancelled"); schema.Required.Remove("seatStatuses"); schema.Required.Remove("refundedAmount"); schema.Required.Remove("refundPendingAmount"); }
                 if (context.JsonTypeInfo.Type.Name == "TicketView") schema.Required.Remove("seatTickets");
                 if (context.JsonTypeInfo.Type.Name is "GateTicket" or "AdmissionEntry") schema.Required.Remove("seatId");
                 if (context.JsonTypeInfo.Type.Name == "GroupHoldRequest" && schema.Properties["seatIds"] is OpenApiSchema selection)
@@ -84,7 +87,7 @@ internal static class ApiDocumentation
                     role.Enum = [JsonValue.Create("Customer"), JsonValue.Create("Organizer")];
                 // Web JSON accepts quoted numbers in requests, but responses always write numbers.
                 // Keep input SeatDraft flexible and document the actual numeric response contract.
-                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView" or "BookedSeat" or "BookingManagement" or "CancellationView" or "SeatTicket")
+                if (context.JsonTypeInfo.Type.Name is "SeatView" or "BookingReceipt" or "TicketView" or "TierSales" or "RevenueTotal" or "SalesDay" or "HallView" or "BookedSeat" or "BookingManagement" or "CancellationView" or "SeatTicket" or "EventCancellationView" or "EventRefundBooking" or "EventRefundTotal")
                     foreach (var property in context.JsonTypeInfo.Properties)
                         if (property.PropertyType == typeof(decimal) || property.PropertyType == typeof(int))
                             schema.Properties[property.Name] = new OpenApiSchema
@@ -143,7 +146,7 @@ internal static class ApiDocumentation
                     Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = problem } },
                 };
         }
-        if (description.Id is "holdSeat" or "holdSeats" or "payOrder" or "admitTicket" or "cancelBooking" or "cancelSeat")
+        if (description.Id is "holdSeat" or "holdSeats" or "payOrder" or "admitTicket" or "cancelBooking" or "cancelSeat" or "cancelEvent")
             Header(operation, "Idempotency-Key", true, "Non-zero UUID. Stable across retries of one logical operation.", "uuid", "11111111-2222-4333-8444-555555555555");
         if (description.Id is "refresh" or "logout") Header(operation, "X-TicketFlow-Request", true, "Same-origin CSRF header; value must be 1.", null, "1");
         if (description.Id == "getEvent") Header(operation, "If-None-Match", false, "Previously returned ETag, or *.", null, "\"previous-etag\"");

@@ -2,6 +2,12 @@ import { Routes } from '@angular/router';
 import { signedIn, organizerOnly } from './core/auth-guard';
 export const routes: Routes = [
   {
+    path: 'event-cancellations',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/event-cancellations').then((m) => m.EventCancellations),
+    title: 'Event cancellation — TicketFlow',
+  },
+  {
     path: 'gate',
     canActivate: [signedIn],
     loadComponent: () => import('./pages/gate').then((m) => m.Gate),

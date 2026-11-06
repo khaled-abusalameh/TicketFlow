@@ -25,6 +25,7 @@ internal static class ApiEndpoints
         app.MapManagement();
         app.MapAdmission();
         app.MapCancellations();
+        app.MapEventCancellations();
         var auth = app.MapGroup(AuthPath).RequireRateLimiting("login").WithTags("Authentication");
         auth.MapPost("/register", async (RegisterRequest request, IIdentityStore store, HttpContext context, CancellationToken ct) =>
         {

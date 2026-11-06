@@ -354,6 +354,63 @@ namespace TicketFlow.Infrastructure.Migrations
                     b.ToTable("Cancellations", (string)null);
                 });
 
+            modelBuilder.Entity("TicketFlow.Infrastructure.Cancellations.EventCancellationItem", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset?>("PreparedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("RetryAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("EventId", "OrderId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("PreparedAt", "RetryAt");
+
+                    b.ToTable("EventCancellationItems", (string)null);
+                });
+
+            modelBuilder.Entity("TicketFlow.Infrastructure.Cancellations.EventCancellationRecord", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("ActorId", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("EventCancellations", (string)null);
+                });
+
             modelBuilder.Entity("TicketFlow.Infrastructure.Cancellations.SeatCancellationRecord", b =>
                 {
                     b.Property<Guid>("OrderId")
@@ -1048,6 +1105,36 @@ namespace TicketFlow.Infrastructure.Migrations
                     b.HasOne("TicketFlow.Domain.Orders.Order", null)
                         .WithMany()
                         .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TicketFlow.Infrastructure.Cancellations.EventCancellationItem", b =>
+                {
+                    b.HasOne("TicketFlow.Infrastructure.Cancellations.EventCancellationRecord", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TicketFlow.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TicketFlow.Infrastructure.Cancellations.EventCancellationRecord", b =>
+                {
+                    b.HasOne("TicketFlow.Infrastructure.Security.UserRecord", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TicketFlow.Domain.Events.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

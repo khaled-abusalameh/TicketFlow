@@ -8,6 +8,7 @@ public sealed record CancellationView(string Status, decimal RefundAmount, strin
 public sealed record BookingManagement(Guid OrderId, EventDetails Event, IReadOnlyList<BookedSeat> Seats, string Status, decimal Amount, string Currency, bool CanCancel, string? BlockedReason, CancellationView? Cancellation)
 {
     public IReadOnlyList<SeatCancellationStatus> SeatStatuses { get; init; } = [];
+    public bool EventCancelled { get; init; }
     public decimal RefundedAmount { get; init; }
     public decimal RefundPendingAmount { get; init; }
 }

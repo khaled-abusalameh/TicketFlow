@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TicketFlow.Application.Cancellations;
 using TicketFlow.Domain.Common;
+using TicketFlow.Domain.Events;
 using TicketFlow.Domain.Orders;
 using TicketFlow.Infrastructure.Admission;
 namespace TicketFlow.Infrastructure.Cancellations;
@@ -22,12 +23,14 @@ public sealed partial class SqlCancellationStore
         try
         {
             await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource='ticketflow:management', @LockMode='Shared', @LockOwner='Transaction', @LockTimeout=5000; IF @r<0 THROW 51003, 'Cancellation busy', 1;", ct);
+            await EventLifecycleLock.SharedAsync(db, identity.EventId, ct);
             var resource = "ticketflow:cancel:" + actor + ":" + key;
             await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=5000; IF @r<0 THROW 51003, 'Cancellation busy', 1;", ct);
             await LockAsync(db, identity, ct);
             var order = await db.Orders.Include(x => x.Seats).SingleAsync(x => x.Id == identity.Id, ct);
             var show = await db.Events.SingleAsync(x => x.Id == order.EventId, ct);
             var operational = await OperatorAsync(db, actor, show, ct);
+            if (show.Status == EventStatus.Cancelled) return Result<BookingManagement>.Failure("cancellation.closed", "Event cancellation is already processing the remaining refunds.");
             if (order.CustomerId != new CustomerId(actor) && !operational) return Missing();
             var line = order.Seats.SingleOrDefault(x => x.SeatId == new SeatId(seatId));
             if (line is null) return Missing();

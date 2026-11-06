@@ -17,6 +17,9 @@
           : ui.t('Export revenue', 'تصدير الإيرادات')
       }}
     </button>
+    <a class="button quiet" routerLink="/event-cancellations">{{
+      ui.t('Cancel an event / Refund progress', 'إلغاء فعالية / متابعة الاسترجاع')
+    }}</a>
   </header>
   @if (loading()) {
     <div class="stack section" role="status" aria-busy="true">

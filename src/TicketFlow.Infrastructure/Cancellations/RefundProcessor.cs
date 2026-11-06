@@ -16,6 +16,7 @@ public sealed partial class RefundProcessor(IDbContextFactory<TicketFlowDbContex
 {
     public async Task RunBatchAsync(CancellationToken ct)
     {
+        await PrepareEventBatchAsync(ct);
         await using var db = await contexts.CreateDbContextAsync(ct);
         var now = clock.GetUtcNow();
         var ids = await db.Set<CancellationRecord>().Where(x => x.LeaseCleanupAt == null && x.RetryAt <= now)

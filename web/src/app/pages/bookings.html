@@ -56,6 +56,16 @@
         <h2 id="booking-title">{{ item.event.title }}</h2>
         <p>{{ item.event.venue }} · {{ ui.date(item.event.startsAt) }}</p>
       </div>
+      @if (item.eventCancelled) {
+        <p class="notice">
+          {{
+            ui.t(
+              'The event was cancelled. Sales and admission are closed. Remaining refunds are processed automatically.',
+              'أُلغيت الفعالية وتوقف البيع والدخول. تُعالج المبالغ المتبقية للاسترجاع تلقائياً.'
+            )
+          }}
+        </p>
+      }
       <code class="reference">{{ item.orderId }}</code>
       <div class="row between">
         <strong>{{ status(item.cancellation?.status || item.status) }}</strong

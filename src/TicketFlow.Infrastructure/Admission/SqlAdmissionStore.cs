@@ -54,6 +54,7 @@ public sealed class SqlAdmissionStore(IDbContextFactory<TicketFlowDbContext> con
             // Shared with management writes so revocation cannot race a successful admission.
             // Shared readers allow independent gates; only permission mutations take Exclusive.
             await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource='ticketflow:management', @LockMode='Shared', @LockOwner='Transaction', @LockTimeout=5000; IF @r<0 THROW 51003, 'Gate busy', 1;", ct);
+            await EventLifecycleLock.SharedAsync(db, new EventId(request.EventId), ct);
             var show = await (await AllowedAsync(db, actor, ct)).SingleOrDefaultAsync(x => x.Id == new EventId(request.EventId), ct);
             if (show is null) return Denied<GateTicket>();
             if (key is not null)

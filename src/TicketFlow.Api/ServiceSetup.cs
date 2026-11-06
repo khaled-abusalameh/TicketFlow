@@ -102,6 +102,7 @@ internal static class ServiceSetup
         builder.Services.AddSingleton<IPaymentGateway>(_ => new ResilientPaymentGateway(new UnstablePaymentSimulator(failureProbability)));
         builder.Services.AddScoped<BookingService>();
         builder.Services.AddScoped<TicketFlow.Application.Cancellations.ICancellationStore, TicketFlow.Infrastructure.Cancellations.SqlCancellationStore>();
+        builder.Services.AddScoped<TicketFlow.Application.Cancellations.IEventCancellationStore, TicketFlow.Infrastructure.Cancellations.SqlEventCancellationStore>();
         builder.Services.AddScoped<TicketFlow.Infrastructure.Cancellations.RefundProcessor>();
         builder.Services.AddSingleton<SeatRealtimePublisher>();
         return true;

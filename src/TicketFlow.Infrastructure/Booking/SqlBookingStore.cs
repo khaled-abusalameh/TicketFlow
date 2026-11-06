@@ -8,6 +8,7 @@ using TicketFlow.Domain.Booking;
 using TicketFlow.Domain.Common;
 using TicketFlow.Domain.Events;
 using TicketFlow.Domain.Orders;
+using TicketFlow.Infrastructure.Cancellations;
 using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
 using RedisException = StackExchange.Redis.RedisException;
@@ -35,6 +36,7 @@ public sealed class SqlBookingStore(
         var committed = false;
         try
         {
+            await EventLifecycleLock.SharedAsync(db, command.EventId, cancellationToken);
             await LockRequestAsync(db, command.CustomerId, command.IdempotencyKey, HoldOperation, cancellationToken);
             var canonical = command.EventId + "/" + string.Join(",", ids.Select(x => x.ToString()));
             var request = ids.Length == 1 ? canonical : "group/" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
@@ -86,7 +88,7 @@ public sealed class SqlBookingStore(
         {
             return Result<BookingReceipt>.Failure("seat.unavailable", "Another customer just reserved this seat.");
         }
-        catch (SqlException error) when (error.Number is 1205 or 1222 or 51002)
+        catch (SqlException error) when (error.Number is 1205 or 1222 or 51002 or 51003)
         {
             return Result<BookingReceipt>.Failure("booking.busy", "Booking is busy. Retry with the same idempotency key.");
         }
@@ -118,6 +120,11 @@ public sealed class SqlBookingStore(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var identity = await db.Orders.AsNoTracking().SingleOrDefaultAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
+        if (identity is null) return MissingOrder();
+        await EventLifecycleLock.SharedAsync(db, identity.EventId, cancellationToken);
+        if (!await db.Events.AnyAsync(x => x.Id == identity.EventId && x.Status == EventStatus.Published, cancellationToken))
+            return Result<BookingReceipt>.Failure("event.unavailable", "This event is closed for payment.");
         await LockRequestAsync(db, customerId, idempotencyKey, PaymentOperation, cancellationToken);
         var replay = await FindRequestAsync(db, customerId, idempotencyKey, PaymentOperation, cancellationToken);
         if (replay is not null && replay.Request != orderId.ToString()) return Conflict();
@@ -142,10 +149,15 @@ public sealed class SqlBookingStore(
             .SingleOrDefaultAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
         if (identity is null) return MissingOrder();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await EventLifecycleLock.SharedAsync(db, identity.EventId, cancellationToken);
         foreach (var line in identity.Seats.OrderBy(x => x.SeatId.Value)) await LockSeatAsync(db, line.SeatId, cancellationToken);
         var order = await db.Orders.Include(x => x.Seats).SingleAsync(x => x.Id == orderId && x.CustomerId == customerId, cancellationToken);
-        if (order.Status == OrderStatus.Paid)
+        // A concurrent retry of an already committed charge must not trigger whole-charge
+        // compensation after the event worker has begun its remaining-seat refunds.
+        if (order.PaidAt is not null)
             return order.PaymentReference == reference ? Result<BookingReceipt>.Success(ToReceipt(order)) : Conflict();
+        if (!await db.Events.AnyAsync(x => x.Id == identity.EventId && x.Status == EventStatus.Published, cancellationToken))
+            return Result<BookingReceipt>.Failure("event.unavailable", "This event is closed for payment.");
         var now = clock.GetUtcNow();
         var paid = order.Pay(reference, now);
         if (!paid.IsSuccess) return Result<BookingReceipt>.Failure(paid.Error!);
