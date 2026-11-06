@@ -45,3 +45,5 @@ The checked-in [preview](../output/pdf/ticketflow-bilingual-demo.pdf) contains s
 Each seat has an independent signed QR and bilingual PDF, including its own price and the shared booking reference. `GET /api/v1/tickets/{orderId}/seats/{seatId}/download` downloads that seat only. The existing order download returns a bundle with one page per seat. Both routes enforce ownership, Paid state and worker readiness; an unknown seat returns 404.
 
 The verifier checks every page, embedded fonts, Arabic/English text, seat/amount, and unique decoded QR payloads. Fixtures include a ten-page group and a two-page maximum-length group. See [independent ticket compatibility and deployment](INDEPENDENT_TICKETS.md).
+
+After a seat cancellation request, that seat is removed from ticket listing and PDF downloads immediately. The combined booking PDF contains remaining eligible seats only, preserving their original QR payloads. Previously downloaded cancelled QR codes are rejected at the online gate.

@@ -38,3 +38,5 @@ Keep both `Admissions` and `SeatAdmissions` and their actor/request keys with th
 ## Cancellation ledger
 
 Retain `Cancellations` with orders and admissions, including actor/request keys, refund references and pending recovery fields. Foreign keys are restrictive. Never delete a pending row or reset its retry identity; this can lose recovery or duplicate a future real-provider effect. Reasons are user-supplied account data and must not appear in telemetry or public evidence. See [cancellation recovery](CANCELLATIONS.md).
+
+Retain SeatCancellations with original OrderSeats, refund IDs, actor/request keys, amounts and provider references for the full recovery horizon. Old APIs ignore seat cancellations; never roll back binaries or drop the ledger after accepting one. Restore requires admission and refund reconciliation before reopening.

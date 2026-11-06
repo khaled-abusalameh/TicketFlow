@@ -1,6 +1,6 @@
 # Group bookings
 
-A customer can toggle **1–10 available seats from the same event and currency**, review individual prices and the aggregate, then reserve the entire selection. A group has one customer, order, ten-minute expiry and simulated payment. Each seat has its own signed ticket/QR and independent admission. Whole-order cancellation and simulated full refunds are supported before any seat enters; partial cancellation remains outside scope. See [independent tickets](INDEPENDENT_TICKETS.md).
+A customer can toggle **1–10 available seats from the same event and currency**, review individual prices and the aggregate, then reserve the entire selection. A group has one customer, order, ten-minute expiry and simulated payment. Each seat has its own signed ticket/QR and independent admission. Whole-order cancellation and simulated full refunds are supported before any seat enters; individual paid-seat refunds are available through [partial cancellation](PARTIAL_CANCELLATIONS.md). See [independent tickets](INDEPENDENT_TICKETS.md).
 
 ## API and compatibility
 

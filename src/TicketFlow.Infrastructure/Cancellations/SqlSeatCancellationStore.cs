@@ -45,8 +45,20 @@ public sealed partial class SqlCancellationStore
             if (order.Status != OrderStatus.Paid || await db.Set<CancellationRecord>().AnyAsync(x => x.OrderId == order.Id, ct))
                 return Result<BookingManagement>.Failure("cancellation.closed", "Only active paid seats support individual cancellation.");
             var now = clock.GetUtcNow();
-            db.Add(new SeatCancellationRecord { Id = Guid.NewGuid(), OrderId = order.Id, SeatId = line.SeatId, ActorId = actor, RequestKey = key, Reason = reason,
-                RefundAmount = line.Price.Amount, Currency = line.Price.Currency, PaymentReference = order.PaymentReference, RequestedAt = now, RetryAt = now });
+            db.Add(new SeatCancellationRecord
+            {
+                Id = Guid.NewGuid(),
+                OrderId = order.Id,
+                SeatId = line.SeatId,
+                ActorId = actor,
+                RequestKey = key,
+                Reason = reason,
+                RefundAmount = line.Price.Amount,
+                Currency = line.Price.Currency,
+                PaymentReference = order.PaymentReference,
+                RequestedAt = now,
+                RetryAt = now
+            });
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
             return Result<BookingManagement>.Success(await ViewAsync(db, order, show, actor, operational, ct));
         }

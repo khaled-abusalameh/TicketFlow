@@ -174,3 +174,7 @@ sequenceDiagram
     Refund->>SQL: Cancel + fenced seat release + ledger + outbox
     Refund-->>UI: Confirmed simulated refund
 ```
+
+## Individual seat refunds
+
+[Seat cancellation](PARTIAL_CANCELLATIONS.md) uses SeatCancellations with one durable refund identity per order/seat. Request acceptance disables only that QR, then the worker invokes the amount-aware partial-refund operation. Finalization checks admission/ownership, releases only the target seat and commits a seat-change outbox message. The original order charge and immutable prices remain unchanged; views subtract completed seat refunds for dashboard totals. Both cancellation paths share locks and cross-ledger idempotency checks to prevent overlapping full/partial refunds.

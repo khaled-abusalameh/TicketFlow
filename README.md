@@ -108,3 +108,5 @@ Four actual browser checkpoints, with the admission QR masked. The live race che
 Start with a modular monolith. Add abstractions only where they protect a real boundary. Do not add MediatR, a generic repository over EF Core, or a distributed service split by habit. Never replace SQL Server concurrency tests with an in-memory database and call them equivalent.
 
 Independent seat tickets and separate arrivals: [operating guide](docs/INDEPENDENT_TICKETS.md) · [current verification](docs/evidence/016-independent-seat-tickets.md).
+
+Cancel one unused paid seat without affecting its group: [partial cancellation and simulated refund guide](docs/PARTIAL_CANCELLATIONS.md). Choose the seat in My bookings, review its price and confirm; entry permanently prevents cancellation of that seat.

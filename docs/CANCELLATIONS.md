@@ -2,7 +2,7 @@
 
 ## الاستخدام
 
-افتح **حجوزاتي** من القائمة، أو **إدارة الحجوزات والاسترجاع** في صفحة التذاكر. اختر الحجز، اكتب سببًا من ٥ إلى ٣٠٠ حرف، ثم راجع المقاعد والمبلغ وأكّد الإلغاء. الحجز الجماعي يُلغى كاملًا؛ لا يوجد إلغاء مقعد منفرد أو إعادة تفعيل الحجز الملغي.
+افتح **حجوزاتي** من القائمة، أو **إدارة الحجوزات والاسترجاع** في صفحة التذاكر. اختر الحجز، اكتب سببًا من ٥ إلى ٣٠٠ حرف، ثم راجع المقاعد والمبلغ وأكّد الإلغاء. يمكن اختيار الحجز كاملًا أو مقعد مدفوع واحد. راجع [الإلغاء الجزئي](PARTIAL_CANCELLATIONS.md)؛ لا توجد إعادة تفعيل للحجز أو المقعد الملغي.
 
 **الدفع والاسترجاع تجريبيان فقط. لا توجد بوابة دفع حقيقية ولا تحويل أموال.** الحجز غير المدفوع يُلغى بلا استرجاع. الحجز المدفوع يسترد المبلغ كاملًا تجريبيًا، دون رسوم، وتبقى المقاعد محجوزة حتى تأكيد الاسترجاع. خلال المعالجة يتوقف الـQR فورًا. بعد التأكيد تتحرر المقاعد ويمكن حجزها بحجز جديد، بينما يظل الـQR وملف PDF القديمان غير صالحين للدخول. الملف المحمّل سابقًا لا يُحذف من جهاز صاحبه، لكن التحقق عبر الخادم يرفضه.
 
@@ -18,7 +18,7 @@
 | مدير المسرح | صلاحية العميل، أو ضمن نطاق إدارته | موافقة VenueManager الحالية + عضوية Manager في المسرح النشط |
 | منظّم الفعالية | صلاحية العميل، أو ضمن نطاق تنظيمه | حساب Organizer حالي + ملكية الفعالية + عضوية Organizer في المسرح النشط؛ الفعاليات القديمة غير المرتبطة بقاعة تتطلب ملكيتها |
 
-**بعد تسجيل الدخول يُمنع الإلغاء والاسترجاع للجميع، حتى مدير النظام.** يستطيع المخوّل إلغاء حجز غير مستخدم بعد بدء الفعالية بسبب عدم الحضور مثلًا، مع السبب المسجّل. البحث برقم الحجز لا يكشف بيانات خارج صلاحيات الحساب. تغيير الصلاحيات يُراجع من قاعدة البيانات في كل عملية، ولا تكفي صلاحية قديمة داخل JWT.
+**بعد تسجيل دخول مقعد يُمنع إلغاء ذلك المقعد والحجز الكامل للجميع، حتى مدير النظام. تبقى المقاعد الأخرى غير المستخدمة قابلة للإلغاء المنفرد.** يستطيع المخوّل إلغاء حجز غير مستخدم بعد بدء الفعالية بسبب عدم الحضور مثلًا، مع السبب المسجّل. البحث برقم الحجز لا يكشف بيانات خارج صلاحيات الحساب. تغيير الصلاحيات يُراجع من قاعدة البيانات في كل عملية، ولا تكفي صلاحية قديمة داخل JWT.
 
 ## API and state machine
 
@@ -34,7 +34,7 @@ stateDiagram-v2
     RefundPending --> Cancelled: refund acknowledged; release owned sales
 ```
 
-Persisted enum values 0–3 are preserved; `RefundPending` is appended as 4. A paid order must enter this state before `ConfirmRefund`. Admission and PDF/QR endpoints accept only Paid orders. Admission cannot be undone, and there is no partial-group cancellation, partial refund, offline refund or re-entry path.
+Persisted enum values 0–3 are preserved; `RefundPending` is appended as 4. A paid order must enter this state before `ConfirmRefund`. Admission and PDF/QR endpoints accept only Paid orders. Admission cannot be undone. Individual paid-seat refunds use a separate ledger without changing the original order charge; see [partial cancellation](PARTIAL_CANCELLATIONS.md). Offline refund and re-entry remain unavailable.
 
 The order is the cancellation business key. `Cancellations.OrderId` is unique; actor/request-key uniqueness detects cross-order key reuse. Repeating the accepted request returns existing state. A changed reason under the original actor/key returns 409. A newly authorized operator can read/replay the original cancellation but cannot overwrite its initiator, reason or refund. Client prices and refund amounts are never trusted.
 
@@ -71,4 +71,4 @@ ORDER BY RetryAt, OrderId;
 
 Tests cover all three reservation strategies, lost refund acknowledgements/process recovery, duplicate keys, owner/scoped-role revocation, admission/payment races, old projections, bilingual confirmation/accessibility, and a real SQL/browser cancellation → seat reuse → admission scenario. See the milestone evidence for actual run results.
 
-Independent seat admission checks both ledgers. Entry by even one group member blocks cancellation of the entire order, including administrator requests. Partial-seat cancellation/refund remains outside scope.
+Independent seat admission checks both ledgers. Entry by even one group member blocks cancellation of the entire order, including administrator requests. Unused paid seats can now be cancelled/refunded individually under [the seat cancellation policy](PARTIAL_CANCELLATIONS.md).

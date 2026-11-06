@@ -6,7 +6,7 @@ The gate previews and confirms one seat at a time. Only **Admitted** is a new en
 
 ## Booking and cancellation
 
-Per-seat ticketing does not create extra orders, payments, charges or revenue projections. Each page shows its seat price and the shared booking reference. Whole-order cancellation and simulated full refunds remain available under existing permission/time rules only before anyone enters. Once any seat enters, cancellation of the whole order is forbidden, including for administrators. Partial cancellation/refunds are not part of this feature. Payment/refund processing is still simulated.
+Per-seat ticketing does not create extra orders, payments, charges or revenue projections. Each page shows its seat price and the shared booking reference. Whole-order cancellation and simulated full refunds remain available under existing permission/time rules only before anyone enters. Once any seat enters, cancellation of the whole order is forbidden, including for administrators. [Individual cancellation/refunds](PARTIAL_CANCELLATIONS.md) are available for unused paid seats; other group members entering does not prevent cancellation of an unused seat. Payment/refund processing is still simulated.
 
 ## Contract and integrity
 

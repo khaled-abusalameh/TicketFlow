@@ -16,7 +16,7 @@
 
 An Inspector has access only to published events attached to halls in explicitly assigned active venues. This grants no global user administration, venue editing, event creation, organizer dashboard or revenue reporting. Administrators can operate the gate for all published events, including legacy events without hall allocation. Legacy events are not silently assigned to an inspector's venue. An administrator can inspect them explicitly.
 
-A ticket represents one seat within an order. Each confirmation admits only that seat once, so group members can arrive separately. Re-entry, undo and partial cancellation are unavailable. Whole-order cancellation/refund is blocked after any seat enters. Operators choose the correct event/date manually; no automatic door-opening time window is imposed. Event choices are capped at 200 and history at the latest 100 entries. Online SQL confirmation is mandatory; offline admission is deliberately unavailable.
+A ticket represents one seat within an order. Each confirmation admits only that seat once, so group members can arrive separately. Re-entry and undo are unavailable. Unused paid seats support [individual cancellation](PARTIAL_CANCELLATIONS.md); a seat with a pending/completed cancellation cannot enter. Whole-order cancellation/refund is blocked after any seat enters. Operators choose the correct event/date manually; no automatic door-opening time window is imposed. Event choices are capped at 200 and history at the latest 100 entries. Online SQL confirmation is mandatory; offline admission is deliberately unavailable.
 
 ## Camera and privacy
 
