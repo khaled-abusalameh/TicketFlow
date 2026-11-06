@@ -15,7 +15,7 @@ using TicketFlow.Infrastructure.Security;
 using TicketFlow.Infrastructure.Venues;
 namespace TicketFlow.Infrastructure.Cancellations;
 
-public sealed class SqlCancellationStore(IDbContextFactory<TicketFlowDbContext> contexts, TimeProvider clock) : ICancellationStore
+public sealed partial class SqlCancellationStore(IDbContextFactory<TicketFlowDbContext> contexts, TimeProvider clock) : ICancellationStore
 {
     private static Result<BookingManagement> Missing() => Result<BookingManagement>.Failure("order.not_found", "Booking not found or not assigned to this account.");
     private static async Task<bool> OperatorAsync(TicketFlowDbContext db, Guid actor, Event show, CancellationToken ct)
@@ -36,12 +36,23 @@ public sealed class SqlCancellationStore(IDbContextFactory<TicketFlowDbContext> 
     {
         var cancellation = await db.Set<CancellationRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.OrderId == order.Id, ct);
         var admitted = (await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct) || await db.Set<SeatAdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct));
-        var reason = admitted ? "admitted" : order.Status is not (OrderStatus.Pending or OrderStatus.Paid) ? "closed" : !operational && show.StartsAt <= clock.GetUtcNow() ? "event_started" : null;
+        var partial = await db.Set<SeatCancellationRecord>().AsNoTracking().Where(x => x.OrderId == order.Id).ToListAsync(ct);
+        var entries = await db.Set<SeatAdmissionRecord>().Where(x => x.OrderId == order.Id).Select(x => x.SeatId).ToListAsync(ct);
+        var oldAdmission = await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct);
+        var statuses = order.Seats.Select(line =>
+        {
+            var refund = partial.SingleOrDefault(x => x.SeatId == line.SeatId);
+            var entered = oldAdmission || entries.Contains(line.SeatId);
+            var blocked = entered ? "admitted" : refund is not null || cancellation is not null || order.Status != OrderStatus.Paid ? "closed" : !operational && show.StartsAt <= clock.GetUtcNow() ? "event_started" : null;
+            return new SeatCancellationStatus(line.SeatId.Value, refund is not null ? refund.CompletedAt is null ? "RefundPending" : "Refunded" : entered ? "Admitted" : order.Status.ToString(), blocked is null, blocked, refund is null ? null : SeatView(refund));
+        }).ToArray();
+        var reason = partial.Count > 0 ? "partial_cancellation" : admitted ? "admitted" : order.Status is not (OrderStatus.Pending or OrderStatus.Paid) ? "closed" : !operational && show.StartsAt <= clock.GetUtcNow() ? "event_started" : null;
         return new(order.Id.Value, new EventDetails(show.Id.Value, show.Slug, show.Title, show.Venue, show.StartsAt),
             order.Seats.OrderBy(x => x.Label).Select(x => new BookedSeat(x.SeatId.Value, x.Label, x.Tier, x.Price.Amount, x.Price.Currency)).ToArray(),
-            order.Status.ToString(), order.Total.Amount, order.Total.Currency, reason is null, reason,
+            partial.Count == order.SeatCount && partial.All(x => x.CompletedAt != null) ? "Cancelled" : order.Status.ToString(), order.Total.Amount, order.Total.Currency, reason is null, reason,
             cancellation is null ? null : new(cancellation.CompletedAt is null ? "RefundPending" : cancellation.PaymentReference is null ? "Cancelled" : "Refunded",
-                cancellation.RefundAmount, cancellation.Currency, cancellation.Reason, cancellation.RequestedAt, cancellation.CompletedAt, cancellation.RefundReference));
+                cancellation.RefundAmount, cancellation.Currency, cancellation.Reason, cancellation.RequestedAt, cancellation.CompletedAt, cancellation.RefundReference))
+        { SeatStatuses = statuses, RefundedAmount = partial.Where(x => x.CompletedAt != null).Sum(x => x.RefundAmount), RefundPendingAmount = partial.Where(x => x.CompletedAt == null).Sum(x => x.RefundAmount) };
     }
     public async Task<IReadOnlyList<BookingManagement>> MineAsync(Guid actor, CancellationToken ct)
     {
@@ -84,11 +95,15 @@ public sealed class SqlCancellationStore(IDbContextFactory<TicketFlowDbContext> 
             var show = await db.Events.SingleAsync(x => x.Id == order.EventId, ct);
             var operational = await OperatorAsync(db, actor, show, ct);
             if (order.CustomerId != new CustomerId(actor) && !operational) return Missing();
+            if (await db.Set<SeatCancellationRecord>().AnyAsync(x => x.ActorId == actor && x.RequestKey == key, ct))
+                return Result<BookingManagement>.Failure("cancellation.conflict", "This key belongs to a seat cancellation.");
             var replay = await db.Set<CancellationRecord>().SingleOrDefaultAsync(x => x.ActorId == actor && x.RequestKey == key, ct);
             if (replay is not null && (replay.OrderId != order.Id || replay.Reason != reason))
                 return Result<BookingManagement>.Failure("cancellation.conflict", "This request key belongs to a different cancellation intent.");
             var existing = await db.Set<CancellationRecord>().SingleOrDefaultAsync(x => x.OrderId == order.Id, ct);
             if (existing is not null) return Result<BookingManagement>.Success(await ViewAsync(db, order, show, actor, operational, ct));
+            if (await db.Set<SeatCancellationRecord>().AnyAsync(x => x.OrderId == order.Id, ct))
+                return Result<BookingManagement>.Failure("cancellation.conflict", "Cancel the remaining eligible seats individually after a partial cancellation.");
             if ((await db.Set<AdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct) || await db.Set<SeatAdmissionRecord>().AnyAsync(x => x.OrderId == order.Id, ct)))
                 return Result<BookingManagement>.Failure("cancellation.admitted", "An admitted ticket cannot be cancelled or refunded.");
             if (!operational && show.StartsAt <= clock.GetUtcNow())

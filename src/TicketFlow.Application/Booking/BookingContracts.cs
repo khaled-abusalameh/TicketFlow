@@ -22,5 +22,7 @@ public interface IPaymentGateway
 {
     // The provider's idempotency key is the order ID, regardless of client retries.
     Task<Result<PaymentReceipt>> ChargeAsync(OrderId orderId, Money total, CancellationToken cancellationToken);
+    Task RefundSeatAsync(Guid refundId, OrderId orderId, SeatId seatId, Money amount, PaymentReceipt receipt, CancellationToken cancellationToken)
+        => throw new NotSupportedException("This provider does not support partial refunds.");
     Task RefundAsync(OrderId orderId, PaymentReceipt receipt, CancellationToken cancellationToken);
 }

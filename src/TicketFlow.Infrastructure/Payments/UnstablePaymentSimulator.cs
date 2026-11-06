@@ -23,6 +23,12 @@ public sealed class UnstablePaymentSimulator : IPaymentGateway
             : Result<PaymentReceipt>.Success(new PaymentReceipt("sim-" + orderId));
     }
 
+    public Task RefundSeatAsync(Guid refundId, OrderId orderId, SeatId seatId, Money amount, PaymentReceipt receipt, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (refundId == Guid.Empty || amount.Amount < 0) throw new ArgumentException("Invalid seat refund.");
+        return Task.CompletedTask; // Simulator only; refundId is stable across recovery and retries.
+    }
     public Task RefundAsync(OrderId orderId, PaymentReceipt receipt, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

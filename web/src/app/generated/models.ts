@@ -36,6 +36,7 @@ export type { ProblemDetails } from './models/problem-details';
 export type { RegisterRequest } from './models/register-request';
 export type { RevenueTotal } from './models/revenue-total';
 export type { SalesDay } from './models/sales-day';
+export type { SeatCancellationStatus } from './models/seat-cancellation-status';
 export type { SeatDraft } from './models/seat-draft';
 export type { SeatMap } from './models/seat-map';
 export type { SeatTicket } from './models/seat-ticket';

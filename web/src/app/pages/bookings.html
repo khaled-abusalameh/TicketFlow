@@ -1,12 +1,14 @@
 <div class="wrap bookings-page">
   <header class="page-head">
-    <span class="eyebrow">{{ ui.t('YOUR BOOKINGS / CANCELLATIONS', 'حجوزاتك / الإلغاء') }}</span>
-    <h1>{{ ui.t('PLANS CAN CHANGE.', 'ممكن تتغيّر الخطط.') }}</h1>
+    <span class="eyebrow">{{
+      ui.t('YOUR BOOKINGS / CANCELLATIONS', 'ط­ط¬ظˆط²ط§طھظƒ / ط§ظ„ط¥ظ„ط؛ط§ط،')
+    }}</span>
+    <h1>{{ ui.t('PLANS CAN CHANGE.', 'ظ…ظ…ظƒظ† طھطھط؛ظٹظ‘ط± ط§ظ„ط®ط·ط·.') }}</h1>
     <p class="muted">
       {{
         ui.t(
-          'Cancel a whole booking before the event starts. Admitted tickets cannot be cancelled. Latest 100 bookings.',
-          'بتقدر تلغي الحجز كامل قبل بدء الفعالية. التذكرة اللي تسجّل دخولها ما بتنلغى. آخر ١٠٠ حجز.'
+          'Cancel a paid seat or a whole booking before the event starts. A seat that has entered cannot be cancelled. Latest 100 bookings.',
+          'ط¨طھظ‚ط¯ط± طھظ„ط؛ظٹ ظ…ظ‚ط¹ط¯ ظ…ط¯ظپظˆط¹ ط£ظˆ ط§ظ„ط­ط¬ط² ظƒط§ظ…ظ„ ظ‚ط¨ظ„ ط¨ط¯ط، ط§ظ„ظپط¹ط§ظ„ظٹط©. ط§ظ„ظ…ظ‚ط¹ط¯ ط§ظ„ظ„ظٹ ط¯ط®ظ„ طµط§ط­ط¨ظ‡ ظ…ط§ ط¨ظ†ظ„ط؛ظ‰. ط¢ط®ط± ظ،ظ ظ  ط­ط¬ط².'
         )
       }}
     </p>
@@ -14,7 +16,7 @@
       {{
         ui.t(
           'Demo payments and refunds only. No real funds are charged or returned.',
-          'الدفع والاسترجاع تجريبيان فقط. ما بنخصم ولا بنرجع أموال حقيقية.'
+          'ط§ظ„ط¯ظپط¹ ظˆط§ظ„ط§ط³طھط±ط¬ط§ط¹ طھط¬ط±ظٹط¨ظٹط§ظ† ظپظ‚ط·. ظ…ط§ ط¨ظ†ط®طµظ… ظˆظ„ط§ ط¨ظ†ط±ط¬ط¹ ط£ظ…ظˆط§ظ„ ط­ظ‚ظٹظ‚ظٹط©.'
         )
       }}
     </p>
@@ -26,7 +28,7 @@
     <p class="notice success" role="status">{{ notice() }}</p>
   }
   <form class="lookup" (ngSubmit)="open(lookupId)">
-    <label for="booking-id">{{ ui.t('Booking reference', 'رقم الحجز') }}</label>
+    <label for="booking-id">{{ ui.t('Booking reference', 'ط±ظ‚ظ… ط§ظ„ط­ط¬ط²') }}</label>
     <div class="row">
       <input
         id="booking-id"
@@ -36,13 +38,15 @@
         maxlength="36"
         placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
         dir="ltr"
-      /><button class="button" [disabled]="busy()">{{ ui.t('Find booking', 'بحث عن حجز') }}</button>
+      /><button class="button" [disabled]="busy()">
+        {{ ui.t('Find booking', 'ط¨ط­ط« ط¹ظ† ط­ط¬ط²') }}
+      </button>
     </div>
     <p class="small muted">
       {{
         ui.t(
-          'Owners see their own bookings. Administrators and assigned venue managers or event organizers can look up bookings they manage. Inspectors cannot cancel other customers’ bookings.',
-          'صاحب الحجز بيشوف حجوزاته. مدير النظام ومدير المسرح أو منظّم الفعالية المخوّل بيقدر يبحث عن الحجوزات ضمن صلاحيته. موظف الفحص ما بيقدر يلغي حجوزات الآخرين.'
+          'Owners see their own bookings. Administrators and assigned venue managers or event organizers can look up bookings they manage. Inspectors cannot cancel other customersâ€™ bookings.',
+          'طµط§ط­ط¨ ط§ظ„ط­ط¬ط² ط¨ظٹط´ظˆظپ ط­ط¬ظˆط²ط§طھظ‡. ظ…ط¯ظٹط± ط§ظ„ظ†ط¸ط§ظ… ظˆظ…ط¯ظٹط± ط§ظ„ظ…ط³ط±ط­ ط£ظˆ ظ…ظ†ط¸ظ‘ظ… ط§ظ„ظپط¹ط§ظ„ظٹط© ط§ظ„ظ…ط®ظˆظ‘ظ„ ط¨ظٹظ‚ط¯ط± ظٹط¨ط­ط« ط¹ظ† ط§ظ„ط­ط¬ظˆط²ط§طھ ط¶ظ…ظ† طµظ„ط§ط­ظٹطھظ‡. ظ…ظˆط¸ظپ ط§ظ„ظپط­طµ ظ…ط§ ط¨ظٹظ‚ط¯ط± ظٹظ„ط؛ظٹ ط­ط¬ظˆط²ط§طھ ط§ظ„ط¢ط®ط±ظٹظ†.'
         )
       }}
     </p>
@@ -50,9 +54,9 @@
   @if (selected(); as item) {
     <section class="booking-detail stack" aria-labelledby="booking-title">
       <div>
-        <span class="eyebrow">{{ ui.t('SELECTED BOOKING', 'الحجز المحدد') }}</span>
+        <span class="eyebrow">{{ ui.t('SELECTED BOOKING', 'ط§ظ„ط­ط¬ط² ط§ظ„ظ…ط­ط¯ط¯') }}</span>
         <h2 id="booking-title">{{ item.event.title }}</h2>
-        <p>{{ item.event.venue }} · {{ ui.date(item.event.startsAt) }}</p>
+        <p>{{ item.event.venue }} آ· {{ ui.date(item.event.startsAt) }}</p>
       </div>
       <code class="reference">{{ item.orderId }}</code>
       <div class="row between">
@@ -62,44 +66,114 @@
       <ul class="seat-list">
         @for (seat of item.seats; track seat.seatId) {
           <li>
-            <bdi>{{ seat.label }}</bdi> · {{ seat.tier }} ·
+            <bdi>{{ seat.label }}</bdi> آ· {{ seat.tier }} آ·
             {{ ui.money(seat.amount, seat.currency) }}
+            @for (state of item.seatStatuses || []; track state.seatId) {
+              @if (state.seatId === seat.seatId) {
+                <p>
+                  <strong>{{ status(state.status) }}</strong>
+                </p>
+                @if (state.cancellation; as refund) {
+                  <p>
+                    {{ ui.t('Seat refund', 'ط§ط³طھط±ط¬ط§ط¹ ط§ظ„ظ…ظ‚ط¹ط¯') }}:
+                    {{ ui.money(refund.refundAmount, refund.currency) }}
+                  </p>
+                  <p>{{ ui.t('Reason', 'ط§ظ„ط³ط¨ط¨') }}: {{ refund.reason }}</p>
+                  @if (refund.refundReference) {
+                    <p class="reference">{{ refund.refundReference }}</p>
+                  }
+                  @if (!refund.completedAt) {
+                    <p>
+                      {{
+                        ui.t(
+                          'QR disabled. The chair releases after confirmation; retries are automatic.',
+                          'ط±ظ…ط² ط§ظ„ظ…ظ‚ط¹ط¯ ظ…ظˆظ‚ظˆظپ. ط§ظ„ظƒط±ط³ظٹ ط¨طھط­ط±ط± ط¨ط¹ط¯ ط§ظ„طھط£ظƒظٹط¯طŒ ظˆط¥ط¹ط§ط¯ط© ط§ظ„ظ…ط­ط§ظˆظ„ط© طھظ„ظ‚ط§ط¦ظٹط©.'
+                        )
+                      }}
+                    </p>
+                  }
+                }
+              }
+            }
           </li>
         }
       </ul>
+      @if ((item.refundedAmount || 0) > 0 || (item.refundPendingAmount || 0) > 0) {
+        <p role="status">
+          {{ ui.t('Confirmed seat refunds', 'ط§ط³طھط±ط¬ط§ط¹ط§طھ ط§ظ„ظ…ظ‚ط§ط¹ط¯ ط§ظ„ظ…ط¤ظƒط¯ط©') }}:
+          {{ ui.money(item.refundedAmount || 0, item.currency) }} آ·
+          {{ ui.t('Pending', 'ظ‚ظٹط¯ ط§ظ„ظ…ط¹ط§ظ„ط¬ط©') }}:
+          {{ ui.money(item.refundPendingAmount || 0, item.currency) }}
+        </p>
+      }
       @if (item.cancellation; as cancellation) {
         <div class="notice" role="status">
           <p>
             <strong>{{ status(cancellation.status) }}</strong>
           </p>
           <p>
-            {{ ui.t('Refund amount', 'مبلغ الاسترجاع') }}:
+            {{ ui.t('Refund amount', 'ظ…ط¨ظ„ط؛ ط§ظ„ط§ط³طھط±ط¬ط§ط¹') }}:
             {{ ui.money(cancellation.refundAmount, cancellation.currency) }}
           </p>
-          <p>{{ ui.t('Reason', 'السبب') }}: {{ cancellation.reason }}</p>
-          <p>{{ ui.t('Requested', 'تاريخ الطلب') }}: {{ ui.date(cancellation.requestedAt) }}</p>
+          <p>{{ ui.t('Reason', 'ط§ظ„ط³ط¨ط¨') }}: {{ cancellation.reason }}</p>
+          <p>
+            {{ ui.t('Requested', 'طھط§ط±ظٹط® ط§ظ„ط·ظ„ط¨') }}:
+            {{ ui.date(cancellation.requestedAt) }}
+          </p>
           @if (cancellation.refundReference) {
             <p class="reference">
-              {{ ui.t('Reference', 'المرجع') }}: <bdi>{{ cancellation.refundReference }}</bdi>
+              {{ ui.t('Reference', 'ط§ظ„ظ…ط±ط¬ط¹') }}: <bdi>{{ cancellation.refundReference }}</bdi>
             </p>
           }
           @if (cancellation.completedAt) {
-            <p>{{ ui.t('Completed', 'تاريخ التأكيد') }}: {{ ui.date(cancellation.completedAt) }}</p>
+            <p>
+              {{ ui.t('Completed', 'طھط§ط±ظٹط® ط§ظ„طھط£ظƒظٹط¯') }}:
+              {{ ui.date(cancellation.completedAt) }}
+            </p>
           } @else {
             <p>
               {{
                 ui.t(
                   'Automatic retries are active. The QR is disabled; seats are released only when the refund is confirmed.',
-                  'إعادة المحاولة التلقائية مفعّلة. رمز الدخول موقوف، والمقاعد بتتحرر فقط بعد تأكيد الاسترجاع.'
+                  'ط¥ط¹ط§ط¯ط© ط§ظ„ظ…ط­ط§ظˆظ„ط© ط§ظ„طھظ„ظ‚ط§ط¦ظٹط© ظ…ظپط¹ظ‘ظ„ط©. ط±ظ…ط² ط§ظ„ط¯ط®ظˆظ„ ظ…ظˆظ‚ظˆظپطŒ ظˆط§ظ„ظ…ظ‚ط§ط¹ط¯ ط¨طھطھط­ط±ط± ظپظ‚ط· ط¨ط¹ط¯ طھط£ظƒظٹط¯ ط§ظ„ط§ط³طھط±ط¬ط§ط¹.'
                 )
               }}
             </p>
           }
         </div>
-      } @else if (item.canCancel) {
+      } @else if (canCancelAny(item)) {
+        @if (!item.canCancel) {
+          <p class="notice">{{ blocked(item.blockedReason) }}</p>
+        }
         <form class="stack" (ngSubmit)="review()">
+          <label for="cancel-target">{{
+            ui.t('What do you want to cancel?', 'ط´ظˆ ط¨ط¯ظƒ طھظ„ط؛ظٹطں')
+          }}</label>
+          <select
+            id="cancel-target"
+            name="cancelTarget"
+            [(ngModel)]="cancelSeatId"
+            [disabled]="busy()"
+          >
+            @if (item.canCancel) {
+              <option value="">{{ ui.t('Whole booking', 'ط§ظ„ط­ط¬ط² ظƒط§ظ…ظ„') }}</option>
+            }
+            @for (seat of item.seats; track seat.seatId) {
+              @for (state of item.seatStatuses || []; track state.seatId) {
+                @if (state.seatId === seat.seatId && state.canCancel) {
+                  <option [value]="seat.seatId">
+                    {{ ui.t('Seat', 'ط§ظ„ظ…ظ‚ط¹ط¯') }} {{ seat.label }} â€”
+                    {{ ui.money(seat.amount, seat.currency) }}
+                  </option>
+                }
+              }
+            }
+          </select>
           <label for="cancel-reason">{{
-            ui.t('Cancellation reason (5–300 characters)', 'سبب الإلغاء (٥–٣٠٠ حرف)')
+            ui.t(
+              'Cancellation reason (5â€“300 characters)',
+              'ط³ط¨ط¨ ط§ظ„ط¥ظ„ط؛ط§ط، (ظ¥â€“ظ£ظ ظ  ط­ط±ظپ)'
+            )
           }}</label>
           <textarea
             id="cancel-reason"
@@ -113,19 +187,27 @@
           ></textarea>
           <p class="small muted">
             {{
-              item.status === 'Paid'
+              cancelSeatId
                 ? ui.t(
-                    'The full amount will be refunded in the simulator. All seats in this booking are cancelled together.',
-                    'المبلغ كامل رح يُسترد تجريبيًا. كل مقاعد هذا الحجز بتنلغى مع بعض.'
+                    'Only this seat is cancelled and its price refunded. All other seats remain usable.',
+                    'ظپظ‚ط· ظ‡ط°ط§ ط§ظ„ظ…ظ‚ط¹ط¯ ط¨ظ†ظ„ط؛ظ‰ ظˆط¨ظ†ط³طھط±ط¬ط¹ ظ‚ظٹظ…طھظ‡. ط¨ط§ظ‚ظٹ ط§ظ„ظ…ظ‚ط§ط¹ط¯ ط¨طھط¸ظ„ طµط§ظ„ط­ط©.'
                   )
-                : ui.t(
-                    'This hold is unpaid. No refund is due; all held seats will be released.',
-                    'هذا الحجز غير مدفوع. ما إله استرجاع، ورح تتحرر كل مقاعده.'
-                  )
+                : item.status === 'Paid'
+                  ? ui.t(
+                      'The full amount will be refunded in the simulator. All seats in this booking are cancelled together.',
+                      'ط§ظ„ظ…ط¨ظ„ط؛ ظƒط§ظ…ظ„ ط±ط­ ظٹظڈط³طھط±ط¯ طھط¬ط±ظٹط¨ظٹظ‹ط§. ظƒظ„ ظ…ظ‚ط§ط¹ط¯ ظ‡ط°ط§ ط§ظ„ط­ط¬ط² ط¨طھظ†ظ„ط؛ظ‰ ظ…ط¹ ط¨ط¹ط¶.'
+                    )
+                  : ui.t(
+                      'This hold is unpaid. No refund is due; all held seats will be released.',
+                      'ظ‡ط°ط§ ط§ظ„ط­ط¬ط² ط؛ظٹط± ظ…ط¯ظپظˆط¹. ظ…ط§ ط¥ظ„ظ‡ ط§ط³طھط±ط¬ط§ط¹طŒ ظˆط±ط­ طھطھط­ط±ط± ظƒظ„ ظ…ظ‚ط§ط¹ط¯ظ‡.'
+                    )
             }}
           </p>
-          <button class="button danger" [disabled]="busy() || reason.trim().length < 5">
-            {{ ui.t('Review cancellation', 'مراجعة الإلغاء') }}
+          <button
+            class="button danger"
+            [disabled]="busy() || !eligible() || reason.trim().length < 5"
+          >
+            {{ ui.t('Review cancellation', 'ظ…ط±ط§ط¬ط¹ط© ط§ظ„ط¥ظ„ط؛ط§ط،') }}
           </button>
         </form>
       } @else {
@@ -133,26 +215,30 @@
       }
       <div class="row">
         <button class="button" type="button" [disabled]="busy()" (click)="refresh()">
-          {{ ui.t('Refresh status', 'تحديث الحالة') }}</button
-        ><a routerLink="/tickets">{{ ui.t('My tickets', 'تذاكري') }}</a>
+          {{ ui.t('Refresh status', 'طھط­ط¯ظٹط« ط§ظ„ط­ط§ظ„ط©') }}</button
+        ><a routerLink="/tickets">{{ ui.t('My tickets', 'طھط°ط§ظƒط±ظٹ') }}</a>
       </div>
     </section>
   }
   <section class="section" aria-labelledby="my-bookings">
-    <h2 id="my-bookings">{{ ui.t('My bookings', 'حجوزاتي') }}</h2>
+    <h2 id="my-bookings">{{ ui.t('My bookings', 'ط­ط¬ظˆط²ط§طھظٹ') }}</h2>
     @if (loading()) {
-      <p role="status">{{ ui.t('Loading bookings…', 'جاري تحميل الحجوزات…') }}</p>
+      <p role="status">
+        {{ ui.t('Loading bookingsâ€¦', 'ط¬ط§ط±ظٹ طھط­ظ…ظٹظ„ ط§ظ„ط­ط¬ظˆط²ط§طھâ€¦') }}
+      </p>
     } @else if (!rows().length) {
-      <p class="muted">{{ ui.t('No bookings yet.', 'ما عندك حجوزات لحد الآن.') }}</p>
-      <a routerLink="/">{{ ui.t('Explore events', 'تصفّح الفعاليات') }}</a>
+      <p class="muted">
+        {{ ui.t('No bookings yet.', 'ظ…ط§ ط¹ظ†ط¯ظƒ ط­ط¬ظˆط²ط§طھ ظ„ط­ط¯ ط§ظ„ط¢ظ†.') }}
+      </p>
+      <a routerLink="/">{{ ui.t('Explore events', 'طھطµظپظ‘ط­ ط§ظ„ظپط¹ط§ظ„ظٹط§طھ') }}</a>
     }
     <div class="booking-list">
       @for (row of rows(); track row.orderId) {
         <article>
           <h3>{{ row.event.title }}</h3>
-          <p>{{ row.event.venue }} · {{ ui.date(row.event.startsAt) }}</p>
+          <p>{{ row.event.venue }} آ· {{ ui.date(row.event.startsAt) }}</p>
           <p>
-            {{ row.seats.length }} {{ ui.t('seats', 'مقاعد') }} ·
+            {{ row.seats.length }} {{ ui.t('seats', 'ظ…ظ‚ط§ط¹ط¯') }} آ·
             {{ ui.money(row.amount, row.currency) }}
           </p>
           <p>
@@ -160,7 +246,7 @@
           </p>
           <code class="reference">{{ row.orderId }}</code
           ><button class="button" [disabled]="busy()" (click)="open(row.orderId)">
-            {{ ui.t('Manage booking', 'إدارة الحجز') }}
+            {{ ui.t('Manage booking', 'ط¥ط¯ط§ط±ط© ط§ظ„ط­ط¬ط²') }}
           </button>
         </article>
       }
@@ -168,24 +254,30 @@
   </section>
   <dialog #confirmation aria-labelledby="confirm-cancellation" (cancel)="close($event)">
     @if (selected(); as item) {
-      <h2 id="confirm-cancellation">{{ ui.t('Cancel every seat?', 'إلغاء كل المقاعد؟') }}</h2>
+      <h2 id="confirm-cancellation">
+        {{
+          cancelSeatId
+            ? ui.t('Cancel this seat?', 'ط¥ظ„ط؛ط§ط، ظ‡ط°ط§ ط§ظ„ظ…ظ‚ط¹ط¯طں')
+            : ui.t('Cancel every seat?', 'ط¥ظ„ط؛ط§ط، ظƒظ„ ط§ظ„ظ…ظ‚ط§ط¹ط¯طں')
+        }}
+      </h2>
       <p>{{ item.event.title }}</p>
       <ul class="seat-list">
-        @for (seat of item.seats; track seat.seatId) {
+        @for (seat of targetSeats(); track seat.seatId) {
           <li>
             <bdi>{{ seat.label }}</bdi>
           </li>
         }
       </ul>
       <p>
-        {{ ui.t('Simulated refund', 'الاسترجاع التجريبي') }}:
-        <strong>{{ ui.money(item.status === 'Paid' ? item.amount : 0, item.currency) }}</strong>
+        {{ ui.t('Simulated refund', 'ط§ظ„ط§ط³طھط±ط¬ط§ط¹ ط§ظ„طھط¬ط±ظٹط¨ظٹ') }}:
+        <strong>{{ ui.money(refundAmount(), item.currency) }}</strong>
       </p>
       <p>
         {{
           ui.t(
             'The ticket will stop working. Cancellation cannot be undone; released seats may be booked by someone else.',
-            'التذكرة رح تتوقف. الإلغاء ما برجع، والمقاعد المحررة ممكن يحجزها شخص ثاني.'
+            'ط§ظ„طھط°ظƒط±ط© ط±ط­ طھطھظˆظ‚ظپ. ط§ظ„ط¥ظ„ط؛ط§ط، ظ…ط§ ط¨ط±ط¬ط¹طŒ ظˆط§ظ„ظ…ظ‚ط§ط¹ط¯ ط§ظ„ظ…ط­ط±ط±ط© ظ…ظ…ظƒظ† ظٹط­ط¬ط²ظ‡ط§ ط´ط®طµ ط«ط§ظ†ظٹ.'
           )
         }}
       </p>
@@ -194,12 +286,12 @@
       }
       <div class="row">
         <button class="button" [disabled]="busy()" (click)="close()" autofocus>
-          {{ ui.t('Back', 'رجوع') }}</button
+          {{ ui.t('Back', 'ط±ط¬ظˆط¹') }}</button
         ><button class="button danger" [disabled]="busy()" (click)="confirm()">
           {{
             busy()
-              ? ui.t('Processing…', 'جاري المعالجة…')
-              : ui.t('Confirm cancellation', 'تأكيد الإلغاء')
+              ? ui.t('Processingâ€¦', 'ط¬ط§ط±ظٹ ط§ظ„ظ…ط¹ط§ظ„ط¬ط©â€¦')
+              : ui.t('Confirm cancellation', 'طھط£ظƒظٹط¯ ط§ظ„ط¥ظ„ط؛ط§ط،')
           }}
         </button>
       </div>

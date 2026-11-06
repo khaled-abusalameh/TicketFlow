@@ -15,6 +15,8 @@ export type { ManagedBooking$Params as ManagedBooking$Params } from './fn/cancel
 export { managedBooking as managedBooking } from './fn/cancellations/managed-booking';
 export type { CancelBooking$Params as CancelBooking$Params } from './fn/cancellations/cancel-booking';
 export { cancelBooking as cancelBooking } from './fn/cancellations/cancel-booking';
+export type { CancelSeat$Params as CancelSeat$Params } from './fn/cancellations/cancel-seat';
+export { cancelSeat as cancelSeat } from './fn/cancellations/cancel-seat';
 export type { ListEvents$Params as ListEvents$Params } from './fn/events/list-events';
 export { listEvents as listEvents } from './fn/events/list-events';
 export type { GetEvent$Params as GetEvent$Params } from './fn/events/get-event';

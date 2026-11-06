@@ -11,7 +11,7 @@ using TicketFlow.Infrastructure.Persistence;
 namespace TicketFlow.Infrastructure.Cancellations;
 
 // Simulator-only refunds: OrderId is the stable provider key, including recovery after process death.
-public sealed class RefundProcessor(IDbContextFactory<TicketFlowDbContext> contexts, IPaymentGateway payments,
+public sealed partial class RefundProcessor(IDbContextFactory<TicketFlowDbContext> contexts, IPaymentGateway payments,
     TimeProvider clock, ILogger<RefundProcessor> logger, RedisSeatLeases? leases = null)
 {
     public async Task RunBatchAsync(CancellationToken ct)
@@ -21,6 +21,9 @@ public sealed class RefundProcessor(IDbContextFactory<TicketFlowDbContext> conte
         var ids = await db.Set<CancellationRecord>().Where(x => x.LeaseCleanupAt == null && x.RetryAt <= now)
             .OrderBy(x => x.RetryAt).Select(x => x.OrderId).Take(20).ToListAsync(ct);
         foreach (var id in ids) await ProcessAsync(id, ct);
+        var seats = await db.Set<SeatCancellationRecord>().Where(x => x.LeaseCleanupAt == null && x.RetryAt <= now)
+            .OrderBy(x => x.RetryAt).Select(x => new { x.OrderId, x.SeatId }).Take(20).ToListAsync(ct);
+        foreach (var seat in seats) await ProcessSeatAsync(seat.OrderId, seat.SeatId, ct);
     }
     public async Task ProcessAsync(OrderId id, CancellationToken ct)
     {

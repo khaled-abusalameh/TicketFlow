@@ -117,6 +117,18 @@
             "format": "uuid",
             "type": "string"
           },
+          "refundPendingAmount": {
+            "type": "number"
+          },
+          "refundedAmount": {
+            "type": "number"
+          },
+          "seatStatuses": {
+            "items": {
+              "$ref": "#/components/schemas/SeatCancellationStatus"
+            },
+            "type": "array"
+          },
           "seats": {
             "items": {
               "$ref": "#/components/schemas/BookedSeat"
@@ -1026,6 +1038,45 @@
           "currency",
           "amount",
           "tickets"
+        ],
+        "type": "object"
+      },
+      "SeatCancellationStatus": {
+        "properties": {
+          "blockedReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "cancellation": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CancellationView"
+              }
+            ]
+          },
+          "seatId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seatId",
+          "status",
+          "canCancel",
+          "blockedReason",
+          "cancellation"
         ],
         "type": "object"
       },
@@ -2519,7 +2570,7 @@
     },
     "/api/v1/bookings/{orderId}/cancel": {
       "post": {
-        "description": "Non-zero UUID Idempotency-Key and reason (5\u2013300 characters) required. Owners before event start; authorized operators may cancel later. Any admission permanently forbids cancellation, including administrators. Pending bookings cancel without a refund. Paid bookings enter RefundPending, disabling admission; seats release atomically only after simulated refund acknowledgement. A durable worker retries failures. Repeat requests never issue a second logical refund. No partial-group cancellations or real funds.",
+        "description": "Non-zero UUID Idempotency-Key and reason (5\u2013300 characters) required. Owners before event start; authorized operators may cancel later. Any admission permanently forbids cancellation, including administrators. Pending bookings cancel without a refund. Paid bookings enter RefundPending, disabling admission; seats release atomically only after simulated refund acknowledgement. A durable worker retries failures. Repeat requests never issue a second logical refund. After any individual cancellation, cancel remaining seats individually. No real funds.",
         "operationId": "cancelBooking",
         "parameters": [
           {
@@ -2829,6 +2880,332 @@
           }
         ],
         "summary": "Cancel a whole booking and simulate its full refund",
+        "tags": [
+          "Cancellations"
+        ]
+      }
+    },
+    "/api/v1/bookings/{orderId}/seats/{seatId}/cancel": {
+      "post": {
+        "description": "Requires Idempotency-Key and a 5\u2013300 character reason. Owner before event start or current scoped operator. Rejects admission of this seat or a legacy group admission. Immediately disables only this seat QR; releases its inventory only after durable simulated refund acknowledgement. Other seats remain usable. Retry the same intent/key; partial refunds never invoke the full-refund operation. Unpaid holds use whole-booking cancellation.",
+        "operationId": "cancelSeat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "seatId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Non-zero UUID. Stable across retries of one logical operation.",
+            "example": "11111111-2222-4333-8444-555555555555",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional 1\u201364 ASCII letters/digits/hyphens. Invalid values are replaced; the response echoes the effective ID.",
+            "example": "docs-example-1",
+            "in": "header",
+            "name": "X-Correlation-ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingManagement"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 400,
+                  "title": "Bad Request",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 401,
+                  "title": "Missing, invalid or expired access token/session.",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true
+                        }
+                      ],
+                      "format": "int32",
+                      "nullable": true,
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "title": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "type": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired access token/session.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 403,
+                  "title": "Forbidden",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 404,
+                  "title": "Not Found",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 409,
+                  "title": "Conflict",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 429,
+                  "title": "Rate limit exceeded; retry after 60 seconds.",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true
+                        }
+                      ],
+                      "format": "int32",
+                      "nullable": true,
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "title": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "type": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Rate limit exceeded; retry after 60 seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait; currently 60.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "status": 503,
+                  "title": "Service Unavailable",
+                  "type": "about:blank"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Effective correlation ID for support/tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Cancel one paid seat and simulate its refund",
         "tags": [
           "Cancellations"
         ]

@@ -83,3 +83,17 @@ dialog .row,
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.75rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font: inherit;
+}
+.seat-list li p {
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}

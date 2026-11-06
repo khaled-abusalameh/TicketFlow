@@ -356,6 +356,76 @@ namespace TicketFlow.Infrastructure.Migrations
                     b.ToTable("Cancellations", (string)null);
                 });
 
+            modelBuilder.Entity("TicketFlow.Infrastructure.Cancellations.SeatCancellationRecord", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SeatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(3)");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("LeaseCleanupAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PaymentReference")
+                        .HasMaxLength(120)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("RefundAmount")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("RefundReference")
+                        .HasMaxLength(120)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("RetryAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("OrderId", "SeatId");
+
+                    b.HasIndex("Id")
+                        .IsUnique();
+
+                    b.HasIndex("ActorId", "RequestKey")
+                        .IsUnique();
+
+                    b.HasIndex("CompletedAt", "RetryAt");
+
+                    b.ToTable("SeatCancellations", (string)null);
+                });
+
             modelBuilder.Entity("TicketFlow.Infrastructure.Messaging.CustomerNotification", b =>
                 {
                     b.Property<Guid>("OrderId")
@@ -980,6 +1050,21 @@ namespace TicketFlow.Infrastructure.Migrations
                     b.HasOne("TicketFlow.Domain.Orders.Order", null)
                         .WithMany()
                         .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TicketFlow.Infrastructure.Cancellations.SeatCancellationRecord", b =>
+                {
+                    b.HasOne("TicketFlow.Infrastructure.Security.UserRecord", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TicketFlow.Domain.Orders.OrderSeat", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId", "SeatId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

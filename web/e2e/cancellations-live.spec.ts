@@ -178,8 +178,122 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
       expect((await denied.json()).type).toContain('cancellation.admitted');
     }
     await page.goto('/bookings/' + second.orderId);
-    await expect(page.locator('.booking-detail')).toContainText('Entry was recorded');
-    await expect(page.locator('#cancel-reason')).toHaveCount(0);
+    await expect(page.locator('.booking-detail')).toContainText('Entry recorded');
+    await expect(page.locator('#cancel-reason')).toHaveCount(1);
+    const beforePartial = (
+      await (await request.get('/api/v1/tickets', { headers: buyerHeaders })).json()
+    ).find((t: { orderId: string }) => t.orderId === second.orderId);
+    const target = beforePartial.seatTickets.find((s: { label: string }) => s.label === 'A02');
+    const preserved = beforePartial.seatTickets.find((s: { label: string }) => s.label === 'A01');
+    expect(
+      (
+        await request.post(`/api/v1/bookings/${second.orderId}/seats/${target.seatId}/cancel`, {
+          headers: { ...otherHeaders, 'Idempotency-Key': randomUUID() },
+          data: { reason: 'Not my seat booking' },
+        })
+      ).status(),
+    ).toBe(404);
+    await page.locator('#cancel-target').selectOption(target.seatId);
+    await page.locator('#cancel-reason').fill('One member cannot attend');
+    await page.getByRole('button', { name: 'Review cancellation', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('A02');
+    await expect(page.getByRole('dialog')).not.toContainText('A01');
+    await expect(page.getByRole('dialog')).toContainText('35');
+    const seatResponse = page.waitForResponse(
+      (r) => r.url().includes(`/seats/${target.seatId}/cancel`) && r.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
+    const seatHttp = await seatResponse;
+    expect(seatHttp.status()).toBe(200);
+    let partialResult = await seatHttp.json();
+    await expect
+      .poll(
+        async () => {
+          partialResult = await (
+            await request.get(`/api/v1/bookings/${second.orderId}`, { headers: buyerHeaders })
+          ).json();
+          return partialResult.refundedAmount;
+        },
+        { timeout: 30000 },
+      )
+      .toBe(35);
+    const partialKey = seatHttp.request().headers()['idempotency-key'];
+    const replay = await request.post(
+      `/api/v1/bookings/${second.orderId}/seats/${target.seatId}/cancel`,
+      {
+        headers: { ...buyerHeaders, 'Idempotency-Key': partialKey },
+        data: { reason: 'One member cannot attend' },
+      },
+    );
+    expect(replay.status()).toBe(200);
+    expect((await replay.json()).refundedAmount).toBe(35);
+    for (const actorHeaders of [buyerHeaders, headers]) {
+      expect(
+        (
+          await request.post(
+            `/api/v1/bookings/${second.orderId}/seats/${preserved.seatId}/cancel`,
+            {
+              headers: { ...actorHeaders, 'Idempotency-Key': randomUUID() },
+              data: { reason: 'Already entered seat' },
+            },
+          )
+        ).status(),
+      ).toBe(409);
+    }
+    expect(
+      (
+        await request.post('/api/v1/gate/inspect', {
+          headers,
+          data: { eventId: event.id, code: target.qrPayload },
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await request.get(`/api/v1/tickets/${second.orderId}/seats/${target.seatId}/download`, {
+          headers: buyerHeaders,
+        })
+      ).status(),
+    ).toBe(404);
+    const remaining = (
+      await (await request.get('/api/v1/tickets', { headers: buyerHeaders })).json()
+    ).find((t: { orderId: string }) => t.orderId === second.orderId);
+    expect(remaining.seatTickets).toHaveLength(1);
+    expect(remaining.seatTickets[0].qrPayload === preserved.qrPayload).toBe(true);
+    expect(
+      (
+        await request.get(`/api/v1/tickets/${second.orderId}/download`, { headers: buyerHeaders })
+      ).status(),
+    ).toBe(200);
+    const replacement = await pay([target.seatId]);
+    await page.getByRole('button', { name: 'Refresh status', exact: true }).click();
+    await expect(page.locator('.booking-detail')).toContainText('sim-seat-refund-');
+    await page
+      .locator('.booking-detail')
+      .screenshot({ path: info.outputPath('partial-refund.png') });
+    await writeFile(
+      info.outputPath('partial-refund-proof.json'),
+      JSON.stringify(
+        {
+          orderId: second.orderId,
+          seatId: target.seatId,
+          refundAmount: 35,
+          remainingQrUnchanged: true,
+          admittedSeatRejected: true,
+          cancelledQrRejected: true,
+          cancelledPdfRejected: true,
+          replayAmount: 35,
+          replacementOrderId: replacement.orderId,
+        },
+        null,
+        2,
+      ),
+    );
+    await writeFile(
+      info.outputPath('assert-partial-refund.sql'),
+      `IF (SELECT COUNT(*) FROM dbo.SeatCancellations WHERE OrderId='${second.orderId}' AND SeatId='${target.seatId}' AND CompletedAt IS NOT NULL AND RefundAmount=35)<>1 THROW 51230, 'One seat refund required', 1;
+IF (SELECT SoldOrderId FROM dbo.Seats WHERE Id='${target.seatId}')<>'${replacement.orderId}' THROW 51231, 'Cancelled seat not rebooked', 1;`,
+    );
     const third = await pay(seats.slice(2, 4).map((s: { id: string }) => s.id));
     const [raceCancel, raceAdmit] = await Promise.all([
       request.post(`/api/v1/bookings/${third.orderId}/cancel`, {
@@ -217,7 +331,7 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
 IF (SELECT COUNT(*) FROM dbo.Cancellations WHERE OrderId='${first.orderId}' AND RefundAmount=70 AND CompletedAt IS NOT NULL AND RefundReference IS NOT NULL)<>1 THROW 51210, 'One completed full refund required', 1;
 IF (SELECT Status FROM dbo.Orders WHERE Id='${first.orderId}')<>2 THROW 51211, 'Refunded order not cancelled', 1;
 IF EXISTS(SELECT 1 FROM dbo.SeatAdmissions WHERE OrderId='${first.orderId}') THROW 51212, 'Refunded order admitted', 1;
-IF (SELECT COUNT(*) FROM dbo.Seats WHERE SoldOrderId='${second.orderId}')<>2 THROW 51213, 'Released seats were not rebooked', 1;
+IF (SELECT COUNT(*) FROM dbo.Seats WHERE SoldOrderId='${second.orderId}')<>1 THROW 51213, 'Released seats were not rebooked', 1;
 IF (SELECT COUNT(*) FROM dbo.SeatAdmissions WHERE OrderId='${second.orderId}')<>1 THROW 51214, 'Admission missing', 1;
 IF EXISTS(SELECT 1 FROM dbo.Cancellations WHERE OrderId='${second.orderId}') THROW 51215, 'Admitted order cancelled', 1;
 IF EXISTS(SELECT 1 FROM dbo.Cancellations c JOIN dbo.SeatAdmissions a ON a.OrderId=c.OrderId WHERE c.OrderId='${third.orderId}') THROW 51216, 'Race permitted both actions', 1;

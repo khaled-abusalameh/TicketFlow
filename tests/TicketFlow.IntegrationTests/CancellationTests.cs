@@ -172,6 +172,89 @@ public sealed class CancellationTests(SqlServerFixture fixture)
         Assert.True((await Store.RequestAsync(first.Admin.Id, first.Order.Value, key, "Changed plans", Ct)).IsSuccess);
         Assert.Equal("cancellation.conflict", (await Store.RequestAsync(first.Admin.Id, second.Order.Value, key, "Changed plans", Ct)).Error?.Code);
     }
+    [Fact]
+    public async Task Seat_refund_preserves_other_ticket_releases_only_target_and_updates_revenue()
+    {
+        var data = await Seed(); var key = Guid.NewGuid(); var gateway = new Gateway();
+        var target = data.Seats[0].Id; var other = data.Seats[1].Id;
+        var experience = new SqlExperienceStore(Contexts, Settings, clock);
+        var before = await experience.ReadyTicketAsync(data.Order.Value, data.Customer.Id, Ct);
+        var otherCode = before!.SeatTickets.Single(x => x.SeatId == other.Value).QrPayload!;
+        var accepted = await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, target.Value, key, "One person cancelled", Ct);
+        Assert.True(accepted.IsSuccess, accepted.Error?.Message); Assert.Equal(35, accepted.Value.RefundPendingAmount);
+        Assert.False((await Gate.AdmitAsync(data.Inspector.Id, data.Qr, Guid.NewGuid(), Ct)).IsSuccess);
+        var pending = await experience.ReadyTicketAsync(data.Order.Value, data.Customer.Id, Ct);
+        Assert.Equal(other.Value, Assert.Single(pending!.SeatTickets).SeatId);
+        Assert.Equal(otherCode, pending.SeatTickets[0].QrPayload);
+        Assert.True((await Gate.AdmitAsync(data.Inspector.Id, new(data.Show.Id.Value, otherCode), Guid.NewGuid(), Ct)).IsSuccess);
+        await Processor(gateway).ProcessSeatAsync(data.Order, target, Ct);
+        var result = (await Store.GetAsync(data.Customer.Id, data.Order.Value, Ct)).Value;
+        Assert.Equal(35, result.RefundedAmount); Assert.Equal(0, result.RefundPendingAmount); Assert.Equal(70, result.Amount);
+        Assert.Equal(35, Assert.Single(gateway.SeatRefunds.Values).Amount);
+        var dashboard = await experience.DashboardAsync(data.Organizer.Id, Ct);
+        Assert.Equal(35, Assert.Single(dashboard.Revenue).Amount);
+        Assert.Equal(1, Assert.Single(dashboard.Revenue).Tickets);
+        Assert.False((await Store.RequestSeatAsync(data.Admin.Id, data.Order.Value, other.Value, Guid.NewGuid(), "Admin override requested", Ct)).IsSuccess);
+        var replacement = await Booking().HoldAsync(new(data.Show.Id, target, CustomerId.New(), Guid.NewGuid()), Ct);
+        Assert.True(replacement.IsSuccess, replacement.Error?.Message);
+        await Processor(gateway).ProcessSeatAsync(data.Order, target, Ct);
+        await using var db = fixture.CreateContext();
+        Assert.Equal(data.Order, (await db.Seats.SingleAsync(x => x.Id == other)).SoldOrderId);
+        Assert.Equal(new HoldId(replacement.Value.HoldId), (await db.Seats.SingleAsync(x => x.Id == target)).ActiveHoldId);
+    }
+    [Fact]
+    public async Task Seat_refund_recovers_lost_acknowledgement_with_same_id_amount_and_no_early_release()
+    {
+        var data = await Seed(true, ReservationMode.RedisTtl); var gateway = new Gateway { LoseFirstAcknowledgement = true };
+        Assert.True((await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, data.Seats[0].Id.Value, Guid.NewGuid(), "One person cancelled", Ct)).IsSuccess);
+        await Processor(gateway).ProcessSeatAsync(data.Order, data.Seats[0].Id, Ct);
+        await using (var db = fixture.CreateContext()) Assert.Equal(2, await db.Seats.CountAsync(x => x.SoldOrderId == data.Order));
+        clock.Now = clock.Now.AddMinutes(2);
+        await Task.WhenAll(Processor(gateway).ProcessSeatAsync(data.Order, data.Seats[0].Id, Ct), Processor(gateway).ProcessSeatAsync(data.Order, data.Seats[0].Id, Ct));
+        Assert.Equal(2, gateway.Calls); Assert.Single(gateway.SeatRefunds);
+        var view = (await Store.GetAsync(data.Customer.Id, data.Order.Value, Ct)).Value;
+        Assert.Equal(35, view.RefundedAmount);
+        Assert.True(view.SeatStatuses.Single(x => x.SeatId == data.Seats[1].Id.Value).CanCancel);
+    }
+    [Fact]
+    public async Task Seat_keys_scope_permissions_legacy_admission_and_final_seat_are_enforced()
+    {
+        var data = await Seed(); var key = Guid.NewGuid(); var first = data.Seats[0].Id; var second = data.Seats[1].Id;
+        Assert.False((await Store.RequestSeatAsync(data.Inspector.Id, data.Order.Value, first.Value, key, "Not my booking", Ct)).IsSuccess);
+        Assert.False((await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, Guid.NewGuid(), key, "Unknown seat", Ct)).IsSuccess);
+        Assert.False((await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, first.Value, Guid.Empty, "Missing request key", Ct)).IsSuccess);
+        Assert.True((await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, first.Value, key, "One person cancelled", Ct)).IsSuccess);
+        Assert.True((await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, first.Value, key, "One person cancelled", Ct)).IsSuccess);
+        Assert.Equal("cancellation.conflict", (await Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, second.Value, key, "One person cancelled", Ct)).Error?.Code);
+        Assert.Equal("cancellation.conflict", (await Store.RequestAsync(data.Customer.Id, data.Order.Value, key, "One person cancelled", Ct)).Error?.Code);
+        Assert.False((await Store.RequestAsync(data.Customer.Id, data.Order.Value, Guid.NewGuid(), "Whole after partial", Ct)).IsSuccess);
+        var gateway = new Gateway(); await Processor(gateway).ProcessSeatAsync(data.Order, first, Ct);
+        Assert.True((await Store.RequestSeatAsync(data.Manager.Id, data.Order.Value, second.Value, Guid.NewGuid(), "Other person cancelled", Ct)).IsSuccess);
+        await Processor(gateway).ProcessSeatAsync(data.Order, second, Ct);
+        Assert.Equal(2, gateway.SeatRefunds.Count); Assert.Equal(70, gateway.SeatRefunds.Values.Sum(x => x.Amount));
+        Assert.Equal("Cancelled", (await Store.GetAsync(data.Customer.Id, data.Order.Value, Ct)).Value.Status);
+        var experience = new SqlExperienceStore(Contexts, Settings, clock);
+        Assert.Empty(await experience.TicketsAsync(data.Customer.Id, Ct)); Assert.Null(await experience.ReadyTicketAsync(data.Order.Value, data.Customer.Id, Ct));
+        var old = await Seed();
+        await using var db = fixture.CreateContext(); db.Add(new AdmissionRecord { OrderId = old.Order, ActorId = old.Inspector.Id, RequestKey = Guid.NewGuid(), AdmittedAt = clock.Now }); await db.SaveChangesAsync();
+        Assert.Equal("cancellation.admitted", (await Store.RequestSeatAsync(old.Admin.Id, old.Order.Value, old.Seats[1].Id.Value, Guid.NewGuid(), "Legacy group already entered", Ct)).Error?.Code);
+    }
+    [Fact]
+    public async Task Seat_cancellation_races_admission_and_whole_cancellation_without_double_refunds()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var data = await Seed();
+            var cancel = Store.RequestSeatAsync(data.Customer.Id, data.Order.Value, data.Seats[0].Id.Value, Guid.NewGuid(), "Cancel one seat", Ct);
+            var admit = Gate.AdmitAsync(data.Inspector.Id, data.Qr, Guid.NewGuid(), Ct);
+            await Task.WhenAll(cancel, admit);
+            Assert.NotEqual((await cancel).IsSuccess, (await admit).IsSuccess);
+        }
+        var other = await Seed();
+        var partial = Store.RequestSeatAsync(other.Customer.Id, other.Order.Value, other.Seats[0].Id.Value, Guid.NewGuid(), "Cancel one seat", Ct);
+        var whole = Store.RequestAsync(other.Customer.Id, other.Order.Value, Guid.NewGuid(), "Cancel all seats", Ct);
+        await Task.WhenAll(partial, whole); Assert.NotEqual((await partial).IsSuccess, (await whole).IsSuccess);
+    }
     private async Task<Data> Seed(bool paid = true, ReservationMode mode = ReservationMode.Pessimistic)
     {
         var users = new[] { "Customer", "Inspector", "Organizer", "VenueManager", "Administrator" }.Select(role => new UserRecord
@@ -200,6 +283,15 @@ public sealed class CancellationTests(SqlServerFixture fixture)
     {
         public bool LoseFirstAcknowledgement { get; init; }
         public int Calls { get; private set; }
+        public Dictionary<Guid, Money> SeatRefunds { get; } = [];
+        public Task RefundSeatAsync(Guid refundId, OrderId orderId, SeatId seatId, Money amount, PaymentReceipt receipt, CancellationToken ct)
+        {
+            Calls++;
+            if (SeatRefunds.TryGetValue(refundId, out var prior)) Assert.Equal(prior, amount);
+            SeatRefunds[refundId] = amount;
+            if (LoseFirstAcknowledgement && Calls == 1) throw new TimeoutException("Acknowledgement lost after seat refund");
+            return Task.CompletedTask;
+        }
         public HashSet<OrderId> Refunded { get; } = [];
         public Task<Result<PaymentReceipt>> ChargeAsync(OrderId id, Money total, CancellationToken ct) => throw new NotSupportedException();
         public Task RefundAsync(OrderId id, PaymentReceipt receipt, CancellationToken ct)

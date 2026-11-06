@@ -35,7 +35,8 @@ export class Bookings {
   readonly confirmation = viewChild<ElementRef<HTMLDialogElement>>('confirmation');
   lookupId = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
   reason = '';
-  private intent = { orderId: '', reason: '', key: '' };
+  cancelSeatId = '';
+  private intent = { orderId: '', seatId: '', reason: '', key: '' };
   private polling = false;
   constructor() {
     void this.load();
@@ -45,8 +46,7 @@ export class Bookings {
         if (
           !this.busy() &&
           !this.polling &&
-          (this.selected()?.status === 'RefundPending' ||
-            this.rows().some((r) => r.status === 'RefundPending'))
+          (this.pending(this.selected()) || this.rows().some((r) => this.pending(r)))
         ) {
           this.polling = true;
           void this.refresh().finally(() => (this.polling = false));
@@ -54,6 +54,35 @@ export class Bookings {
       }, 5000);
       destroy.onDestroy(() => clearInterval(timer));
     });
+  }
+  pending(row: BookingManagement | null): boolean {
+    return (
+      row?.status === 'RefundPending' ||
+      !!row?.seatStatuses?.some((s) => s.status === 'RefundPending')
+    );
+  }
+  canCancelAny(row: BookingManagement): boolean {
+    return row.canCancel || !!row.seatStatuses?.some((s) => s.canCancel);
+  }
+  eligible(): boolean {
+    const row = this.selected();
+    return (
+      !!row &&
+      (this.cancelSeatId
+        ? !!row.seatStatuses?.some((s) => s.seatId === this.cancelSeatId && s.canCancel)
+        : row.canCancel)
+    );
+  }
+  targetSeats() {
+    return (
+      this.selected()?.seats.filter((s) => !this.cancelSeatId || s.seatId === this.cancelSeatId) ||
+      []
+    );
+  }
+  refundAmount(): number {
+    return this.selected()?.status === 'Paid'
+      ? this.targetSeats().reduce((sum, s) => sum + s.amount, 0)
+      : 0;
   }
   async load(): Promise<void> {
     this.loading.set(true);
@@ -67,14 +96,14 @@ export class Bookings {
       this.rows.set(await this.api.mine());
       const id = this.selected()?.orderId;
       if (id) {
-        const pending = this.selected()?.status === 'RefundPending';
+        const pending = this.pending(this.selected());
         const updated = await this.api.get(id);
         this.selected.set(updated);
-        if (pending && updated.cancellation?.status === 'Refunded')
+        if (pending && !this.pending(updated))
           this.notice.set(
             this.ui.t(
-              'Simulated refund confirmed. All seats have been released.',
-              'تم تأكيد الاسترجاع التجريبي وتحرير كل المقاعد.',
+              'Simulated refund confirmed. Review the receipt and individual seat statuses below.',
+              'تم تأكيد الاسترجاع التجريبي. راجع الإيصال وحالة كل مقعد بالأسفل.',
             ),
           );
       }
@@ -89,8 +118,12 @@ export class Bookings {
     this.notice.set('');
     this.selected.set(null);
     this.reason = '';
+    this.cancelSeatId = '';
     try {
-      this.selected.set(await this.api.get(id.trim()));
+      const row = await this.api.get(id.trim());
+      this.selected.set(row);
+      if (!row.canCancel)
+        this.cancelSeatId = row.seatStatuses?.find((s) => s.canCancel)?.seatId || '';
     } catch (e) {
       this.error.set(problem(e, this.ui, 'Booking access'));
     } finally {
@@ -100,15 +133,21 @@ export class Bookings {
   review(): void {
     const selected = this.selected();
     if (
-      !selected?.canCancel ||
+      !selected ||
+      !this.eligible() ||
       this.reason.trim().length < 5 ||
       this.reason.trim().length > 300 ||
       this.busy()
     )
       return;
-    if (this.intent.orderId !== selected.orderId || this.intent.reason !== this.reason.trim())
+    if (
+      this.intent.orderId !== selected.orderId ||
+      this.intent.reason !== this.reason.trim() ||
+      this.intent.seatId !== this.cancelSeatId
+    )
       this.intent = {
         orderId: selected.orderId,
+        seatId: this.cancelSeatId,
         reason: this.reason.trim(),
         key: crypto.randomUUID(),
       };
@@ -131,20 +170,35 @@ export class Bookings {
         this.intent.orderId,
         this.intent.reason,
         this.intent.key,
+        this.intent.seatId || undefined,
       );
       this.selected.set(result);
+      this.cancelSeatId = result.canCancel
+        ? ''
+        : result.seatStatuses?.find((s) => s.canCancel)?.seatId || '';
       this.rows.update((rows) => rows.map((r) => (r.orderId === result.orderId ? result : r)));
       this.confirmation()?.nativeElement.close();
       this.notice.set(
-        result.status === 'RefundPending'
+        this.intent.seatId
           ? this.ui.t(
-              'Cancellation accepted. Refund pending; seats stay reserved until confirmation. This page updates automatically.',
-              'تم قبول الإلغاء. الاسترجاع قيد المعالجة، والمقاعد بتظل محجوزة لحد التأكيد. الصفحة بتتحدث تلقائيًا.',
+              result.seatStatuses?.find((s) => s.seatId === this.intent.seatId)?.status ===
+                'RefundPending'
+                ? 'Seat cancellation accepted. Its refund is pending; other seats remain usable.'
+                : 'Seat refund confirmed and its chair released. Other seats are unchanged.',
+              result.seatStatuses?.find((s) => s.seatId === this.intent.seatId)?.status ===
+                'RefundPending'
+                ? 'تم قبول إلغاء المقعد واسترجاعه قيد المعالجة. باقي المقاعد بتظل صالحة.'
+                : 'تم تأكيد استرجاع المقعد وتحريره. باقي المقاعد بدون تغيير.',
             )
-          : this.ui.t(
-              'Booking cancelled. All seats have been released.',
-              'تم إلغاء الحجز وتحرير كل المقاعد.',
-            ),
+          : result.status === 'RefundPending'
+            ? this.ui.t(
+                'Cancellation accepted. Refund pending; seats stay reserved until confirmation. This page updates automatically.',
+                'تم قبول الإلغاء. الاسترجاع قيد المعالجة، والمقاعد بتظل محجوزة لحد التأكيد. الصفحة بتتحدث تلقائيًا.',
+              )
+            : this.ui.t(
+                'Booking cancelled. All seats have been released.',
+                'تم إلغاء الحجز وتحرير كل المقاعد.',
+              ),
       );
     } catch (e) {
       this.confirmError.set(
@@ -163,6 +217,7 @@ export class Bookings {
   }
   status(value: string): string {
     const names: Record<string, [string, string]> = {
+      Admitted: ['Entry recorded', 'تم تسجيل الدخول'],
       Pending: ['Unpaid hold', 'حجز مؤقت غير مدفوع'],
       Paid: ['Paid', 'مدفوع'],
       Cancelled: ['Cancelled', 'ملغي'],
@@ -174,16 +229,21 @@ export class Bookings {
     return name ? this.ui.t(...name) : value;
   }
   blocked(value: string | null | undefined): string {
-    return value === 'admitted'
+    return value === 'partial_cancellation'
       ? this.ui.t(
-          'Entry was recorded. This booking cannot be cancelled or refunded, including by an administrator.',
-          'تم تسجيل الدخول. هذا الحجز ما بنلغى ولا بسترد مبلغه، حتى من المدير.',
+          'Manage remaining seats individually after a partial cancellation.',
+          'بعد الإلغاء الجزئي، بتقدر تلغي المقاعد المتبقية كل واحد لحاله.',
         )
-      : value === 'event_started'
+      : value === 'admitted'
         ? this.ui.t(
-            'The event has started. Contact an authorized organizer or venue manager for an unused booking.',
-            'بدأت الفعالية. تواصل مع المنظّم أو مدير المسرح المخوّل بخصوص الحجز غير المستخدم.',
+            'Entry was recorded. The whole booking cannot be cancelled. Unused seats can be managed individually.',
+            'تم تسجيل الدخول. الحجز كامل ما بنلغى. بتقدر تدير المقاعد اللي ما دخل أصحابها كل واحد لحاله.',
           )
-        : this.ui.t('This booking is closed for cancellation.', 'هذا الحجز غير متاح للإلغاء.');
+        : value === 'event_started'
+          ? this.ui.t(
+              'The event has started. Contact an authorized organizer or venue manager for an unused booking.',
+              'بدأت الفعالية. تواصل مع المنظّم أو مدير المسرح المخوّل بخصوص الحجز غير المستخدم.',
+            )
+          : this.ui.t('This booking is closed for cancellation.', 'هذا الحجز غير متاح للإلغاء.');
   }
 }

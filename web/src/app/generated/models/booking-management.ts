@@ -4,6 +4,7 @@
 import { BookedSeat } from '../models/booked-seat';
 import { CancellationView } from '../models/cancellation-view';
 import { EventDetails } from '../models/event-details';
+import { SeatCancellationStatus } from '../models/seat-cancellation-status';
 export interface BookingManagement {
   amount: number;
   blockedReason: string | null;
@@ -12,6 +13,9 @@ export interface BookingManagement {
   currency: string;
   event: EventDetails;
   orderId: string;
+  refundPendingAmount?: number;
+  refundedAmount?: number;
+  seatStatuses?: Array<SeatCancellationStatus>;
   seats: Array<BookedSeat>;
   status: string;
 }

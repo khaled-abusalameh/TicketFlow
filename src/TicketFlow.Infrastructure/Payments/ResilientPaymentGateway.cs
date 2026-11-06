@@ -49,6 +49,8 @@ public sealed class ResilientPaymentGateway(IPaymentGateway inner) : IPaymentGat
         }
     }
 
+    public Task RefundSeatAsync(Guid refundId, OrderId orderId, SeatId seatId, Money amount, PaymentReceipt receipt, CancellationToken cancellationToken)
+        => inner.RefundSeatAsync(refundId, orderId, seatId, amount, receipt, cancellationToken);
     public Task RefundAsync(OrderId orderId, PaymentReceipt receipt, CancellationToken cancellationToken)
         => inner.RefundAsync(orderId, receipt, cancellationToken);
 

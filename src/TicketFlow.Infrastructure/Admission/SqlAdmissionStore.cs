@@ -6,6 +6,7 @@ using TicketFlow.Domain.Common;
 using TicketFlow.Domain.Events;
 using TicketFlow.Domain.Orders;
 using TicketFlow.Infrastructure.Experience;
+using TicketFlow.Infrastructure.Cancellations;
 using TicketFlow.Infrastructure.Messaging;
 using TicketFlow.Infrastructure.Persistence;
 using TicketFlow.Infrastructure.Security;
@@ -69,6 +70,7 @@ public sealed class SqlAdmissionStore(IDbContextFactory<TicketFlowDbContext> con
                 return Result<GateTicket>.Failure("ticket.upgrade_required", "This old group QR has been replaced. Download the individual seat tickets from My Tickets.");
             var line = order.Seats.SingleOrDefault(s => requestedSeat is null || s.SeatId == new SeatId(requestedSeat.Value));
             if (line is null || (requestedSeat is not null && !TicketCode.ValidSeat(settings, request.Code, orderId, order.CustomerId.Value, requestedSeat.Value))) return Missing<GateTicket>();
+            if (await db.Set<SeatCancellationRecord>().AnyAsync(x => x.OrderId == order.Id && x.SeatId == line.SeatId, ct)) return Missing<GateTicket>();
             if (key is not null && (
                 await db.Set<SeatAdmissionRecord>().AnyAsync(a => a.ActorId == actor && a.RequestKey == key && (a.OrderId != order.Id || a.SeatId != line.SeatId), ct)
                 || await db.Set<AdmissionRecord>().AnyAsync(a => a.ActorId == actor && a.RequestKey == key && (a.OrderId != order.Id || order.SeatCount != 1), ct)))
