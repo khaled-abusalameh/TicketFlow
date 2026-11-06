@@ -205,7 +205,9 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
     await page.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
     const seatHttp = await seatResponse;
     expect(seatHttp.status()).toBe(200);
-    let partialResult = await seatHttp.json();
+    let partialResult = await (
+      await request.get(`/api/v1/bookings/${second.orderId}`, { headers: buyerHeaders })
+    ).json();
     await expect
       .poll(
         async () => {
