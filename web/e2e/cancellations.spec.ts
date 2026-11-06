@@ -148,6 +148,8 @@ test('admitted booking exposes no cancellation action', async ({ page, context }
     }),
   );
   await page.goto('/bookings/' + ORDER_ID);
-  await expect(page.locator('.booking-detail')).toContainText('including by an administrator');
+  await expect(page.locator('.booking-detail')).toContainText(
+    'The whole booking cannot be cancelled',
+  );
   await expect(page.getByRole('button', { name: 'Review cancellation' })).toHaveCount(0);
 });

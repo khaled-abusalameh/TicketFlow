@@ -260,11 +260,15 @@ test('real group refund frees inventory, invalidates QR, and admission prevents 
     ).find((t: { orderId: string }) => t.orderId === second.orderId);
     expect(remaining.seatTickets).toHaveLength(1);
     expect(remaining.seatTickets[0].qrPayload === preserved.qrPayload).toBe(true);
-    expect(
-      (
-        await request.get(`/api/v1/tickets/${second.orderId}/download`, { headers: buyerHeaders })
-      ).status(),
-    ).toBe(200);
+    const remainingPdf = await request.get(`/api/v1/tickets/${second.orderId}/download`, {
+      headers: buyerHeaders,
+    });
+    expect(remainingPdf.status()).toBe(200);
+    await writeFile(info.outputPath('remaining-ticket.pdf'), await remainingPdf.body());
+    await writeFile(
+      info.outputPath('remaining-ticket.json'),
+      JSON.stringify({ qr: preserved.qrPayload, seat: 'A01', amount: '35.000 JOD' }),
+    );
     const replacement = await pay([target.seatId]);
     await page.getByRole('button', { name: 'Refresh status', exact: true }).click();
     await expect(page.locator('.booking-detail')).toContainText('sim-seat-refund-');
